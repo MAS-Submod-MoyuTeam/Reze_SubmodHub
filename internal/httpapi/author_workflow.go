@@ -114,6 +114,12 @@ on:
     # `+"`published`"+` fires only when a release actually goes out. `+"`created`"+` would
     # also fire for drafts, which have no downloadable assets yet.
     types: [published]
+  # Run the job by hand from the Actions tab to re-send a notification whose
+  # first attempt failed (redirect, DNS, outage) or to refresh the mod page
+  # after editing this file. A manual run carries the branch name instead of a
+  # release tag as the version, which the hub ignores: the owner/repo pair is
+  # the whole signal.
+  workflow_dispatch:
 
 # Nothing is written back to this repository.
 permissions: {}

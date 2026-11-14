@@ -290,6 +290,17 @@ func TestAuthorWorkflowKeepsBackslashesJSONSafe(t *testing.T) {
 	}
 }
 
+// A repository whose notification failed once (redirect, DNS, outage) must be
+// able to re-send it without cutting a new release, so the generated file has to
+// be runnable by hand as well as on `release: published`.
+func TestAuthorWorkflowCanBeRunManually(t *testing.T) {
+	body := renderAuthorWorkflow("https://hub.example", workflowPlatformRules{SharedSourceCode: true})
+
+	if !strings.Contains(body, "\n  workflow_dispatch:") {
+		t.Fatalf("workflow has no manual trigger:\n%s", body)
+	}
+}
+
 // A source-only mod has no asset name to embed, but the notification is still
 // the only push signal it can get: the file must be offered and must say that
 // the Release source archive is the package instead of describing patterns the
