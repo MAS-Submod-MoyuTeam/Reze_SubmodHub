@@ -22,7 +22,22 @@ func appendSpriteTuple(out *bytes.Buffer, spriteType int, spriteID string) {
 	out.WriteByte(0x86) // TUPLE2
 }
 
+// revertableNamespace is the module path Ren'Py pickles its revertable classes
+// under. Ren'Py 7 (Python 2) uses renpy.python; Ren'Py 8 (Python 3, the engine
+// MAS ships on Android and current desktop builds) uses renpy.revertable. A
+// fixture that only ever wrote one of them is exactly why the allowlist looked
+// correct in tests while every real Android save decoded to no gift state.
+const (
+	namespacePython     = "renpy.python"
+	namespaceRevertable = "renpy.revertable"
+)
+
 func persistentFixture(t *testing.T, includeUnlocked, includePending bool) []byte {
+	t.Helper()
+	return persistentFixtureInNamespace(t, namespacePython, includeUnlocked, includePending)
+}
+
+func persistentFixtureInNamespace(t *testing.T, namespace string, includeUnlocked, includePending bool) []byte {
 	t.Helper()
 	var pickle bytes.Buffer
 	pickle.Write([]byte{0x80, 2, 'c'})
@@ -31,11 +46,14 @@ func persistentFixture(t *testing.T, includeUnlocked, includePending bool) []byt
 	// A real MAS save always carries non-sprite state alongside the two gift
 	// maps. Leaving it out is what let the parser look healthy in tests while
 	// rejecting every save on disk.
-	appendRevertableSet(&pickle, "_seen_images")
+	appendRevertableSet(&pickle, namespace, "_seen_images")
+	// A real save also carries a utf-8 string routed through _codecs.encode,
+	// which reaches the unpickler as a genuinely unknown global.
+	appendCodecsEncode(&pickle)
 	if includeUnlocked {
 		appendUnicode(&pickle, "_mas_sprites_json_gifted_sprites")
 		pickle.Write([]byte{'c'})
-		pickle.WriteString("renpy.python\nRevertableDict\n")
+		pickle.WriteString(namespace + "\nRevertableDict\n")
 		pickle.Write([]byte{')', 0x81, 'q', 1, '}', '('})
 		appendSpriteTuple(&pickle, 2, "shirt_id")
 		appendUnicode(&pickle, "shirtgift")
@@ -44,7 +62,7 @@ func persistentFixture(t *testing.T, includeUnlocked, includePending bool) []byt
 	if includePending {
 		appendUnicode(&pickle, "_mas_filereacts_sprite_gifts")
 		pickle.Write([]byte{'c'})
-		pickle.WriteString("renpy.python\nRevertableDict\n")
+		pickle.WriteString(namespace + "\nRevertableDict\n")
 		pickle.Write([]byte{')', 0x81, 'q', 2, '}', '('})
 		appendUnicode(&pickle, "hatgift")
 		appendSpriteTuple(&pickle, 0, "hat_id")
@@ -60,28 +78,44 @@ func persistentFixture(t *testing.T, includeUnlocked, includePending bool) []byt
 	return compressed.Bytes()
 }
 
+// appendCodecsEncode writes "key": _codecs.encode(value, 'latin1') + REDUCE,
+// the shape Ren'Py 8 emits for non-ASCII strings.
+func appendCodecsEncode(out *bytes.Buffer) {
+	appendUnicode(out, "_mas_codecs_probe")
+	out.WriteByte('c')
+	out.WriteString("_codecs\nencode\n")
+	appendUnicode(out, "probe")
+	appendUnicode(out, "latin1")
+	out.WriteByte(0x86) // TUPLE2
+	out.WriteByte('R')  // REDUCE
+}
+
 // appendRevertableSet writes an empty value whose class is RevertableSet. Real
 // MAS saves carry sets (unlocked topics, seen images) next to the two gift maps,
 // and an allowlist that rejected the class failed the whole file — every badge
 // disappeared even though both maps were perfectly readable. Only the class name
 // reaches the parser, so the contents do not matter here.
-func appendRevertableSet(out *bytes.Buffer, name string) {
+func appendRevertableSet(out *bytes.Buffer, namespace, name string) {
 	appendUnicode(out, name)
 	out.WriteByte('c')
-	out.WriteString("renpy.python\nRevertableSet\n")
+	out.WriteString(namespace + "\nRevertableSet\n")
 	out.Write([]byte{')', 0x81, '}', 'b'}) // NEWOBJ, empty state, BUILD
 }
 
 func TestParseMASPersistentExtractsGiftState(t *testing.T) {
-	state, err := parseMASPersistent(persistentFixture(t, true, true))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if state.Unlocked[spriteIdentity{Type: 2, ID: "shirt_id"}] != "shirtgift" {
-		t.Fatalf("unlocked map = %#v", state.Unlocked)
-	}
-	if state.Pending[spriteIdentity{Type: 0, ID: "hat_id"}] != "hatgift" {
-		t.Fatalf("pending map = %#v", state.Pending)
+	for _, namespace := range []string{namespacePython, namespaceRevertable} {
+		t.Run(namespace, func(t *testing.T) {
+			state, err := parseMASPersistent(persistentFixtureInNamespace(t, namespace, true, true))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if state.Unlocked[spriteIdentity{Type: 2, ID: "shirt_id"}] != "shirtgift" {
+				t.Fatalf("unlocked map = %#v", state.Unlocked)
+			}
+			if state.Pending[spriteIdentity{Type: 0, ID: "hat_id"}] != "hatgift" {
+				t.Fatalf("pending map = %#v", state.Pending)
+			}
+		})
 	}
 }
 

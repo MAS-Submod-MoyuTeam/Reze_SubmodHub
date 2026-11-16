@@ -19,6 +19,12 @@ const (
 	maxPersistentUncompressed = 8 << 20
 	masUnlockedSpritesKey     = "_mas_sprites_json_gifted_sprites"
 	masPendingSpriteGiftsKey  = "_mas_filereacts_sprite_gifts"
+
+	persistentClassRoot        = "renpy.persistent.Persistent"
+	persistentClassPreferences = "renpy.preferences.Preferences"
+	persistentClassDict        = "renpy.revertable.RevertableDict"
+	persistentClassList        = "renpy.revertable.RevertableList"
+	persistentClassSet         = "renpy.revertable.RevertableSet"
 )
 
 type spriteIdentity struct {
@@ -38,6 +44,29 @@ type persistentPassiveObject struct {
 	list    []interface{}
 }
 
+// canonicalPersistentClass folds the two module paths Ren'Py has used for the
+// same classes into one identity. Ren'Py 7 (Python 2) pickles them as
+// renpy.python.*, Ren'Py 8 (Python 3, which MAS ships on Android) pickles them
+// as renpy.revertable.*. Matching on the full dotted name made every Android
+// save fail with "unsupported persistent global renpy.revertable.RevertableDict",
+// which the caller turns into "no gift badges at all" — the maps were readable
+// the whole time.
+func canonicalPersistentClass(key string) string {
+	switch key {
+	case "renpy.persistent.Persistent":
+		return persistentClassRoot
+	case "renpy.preferences.Preferences":
+		return persistentClassPreferences
+	case "renpy.python.RevertableDict", "renpy.revertable.RevertableDict":
+		return persistentClassDict
+	case "renpy.python.RevertableList", "renpy.revertable.RevertableList":
+		return persistentClassList
+	case "renpy.python.RevertableSet", "renpy.revertable.RevertableSet":
+		return persistentClassSet
+	}
+	return ""
+}
+
 func (o *persistentPassiveObject) PyNew(...interface{}) (interface{}, error) {
 	return &persistentPassiveObject{class: o.class, attrs: make(map[string]interface{}), entries: types.NewDict(), list: make([]interface{}, 0)}, nil
 }
@@ -51,7 +80,7 @@ func (o *persistentPassiveObject) Append(value interface{}) {
 }
 
 func (o *persistentPassiveObject) PyDictSet(key, value interface{}) error {
-	if o.class == "renpy.python.RevertableDict" {
+	if o.class == persistentClassDict {
 		o.entries.Set(key, value)
 		return nil
 	}
@@ -67,14 +96,14 @@ func (o *persistentPassiveObject) PyDictSet(key, value interface{}) error {
 }
 
 func (o *persistentPassiveObject) PySetState(value interface{}) error {
-	if o.class == "renpy.python.RevertableList" {
+	if o.class == persistentClassList {
 		return nil
 	}
 	// RevertableSet has no state worth reading: every gift map is a
 	// RevertableDict. Real saves do carry sets (unlocked topics, seen images),
 	// which arrive as REDUCE/NEWOBJ then PySetState; rejecting them used to fail
 	// the whole parse and hide every badge, so an empty state is accepted.
-	if o.class == "renpy.python.RevertableSet" {
+	if o.class == persistentClassSet {
 		return nil
 	}
 	state, ok := value.(*types.Dict)
@@ -134,19 +163,16 @@ func parseMASPersistent(compressed []byte) (result masPersistentSpriteState, par
 
 	unpickler := pickle.NewUnpickler(bytes.NewReader(data))
 	unpickler.FindClass = func(module, name string) (interface{}, error) {
-		switch module + "." + name {
-		case "renpy.persistent.Persistent", "renpy.preferences.Preferences",
-			// RevertableSet is allowlisted purely so a save that contains one
-			// still parses. Before this entry existed, the allowlist rejected it
-			// and the whole file failed with "unsupported persistent global",
-			// which the caller turns into "no badges at all" — the sprite maps
-			// were perfectly readable behind it. It carries no gift data.
-			"renpy.python.RevertableDict", "renpy.python.RevertableList", "renpy.python.RevertableSet":
-			return &persistentPassiveObject{class: module + "." + name}, nil
+		key := module + "." + name
+		if class := canonicalPersistentClass(key); class != "" {
+			return &persistentPassiveObject{class: class}, nil
+		}
+		switch key {
 		case "__builtin__.bool", "__builtin__.float", "__builtin__.long", "__builtin__.set",
-			"collections.defaultdict", "collections.deque", "datetime.date", "datetime.datetime", "datetime.timedelta":
+			"collections.defaultdict", "collections.deque", "datetime.date", "datetime.datetime",
+			"datetime.timedelta", "_codecs.encode":
 			// Ordinary saves contain these globals; reducers resolve to inert values.
-			return persistentPassiveCallable{kind: module + "." + name}, nil
+			return persistentPassiveCallable{kind: key}, nil
 		default:
 			return nil, fmt.Errorf("unsupported persistent global %s.%s", module, name)
 		}
@@ -156,7 +182,7 @@ func parseMASPersistent(compressed []byte) (result masPersistentSpriteState, par
 		return masPersistentSpriteState{}, err
 	}
 	obj, ok := root.(*persistentPassiveObject)
-	if !ok || obj.class != "renpy.persistent.Persistent" {
+	if !ok || obj.class != persistentClassRoot {
 		return masPersistentSpriteState{}, errors.New("persistent root object is invalid")
 	}
 	unlockedValue, unlockedOK := obj.attrs[masUnlockedSpritesKey]
@@ -177,7 +203,7 @@ func parseMASPersistent(compressed []byte) (result masPersistentSpriteState, par
 
 func passiveEntries(value interface{}) (*types.Dict, error) {
 	obj, ok := value.(*persistentPassiveObject)
-	if !ok || obj.class != "renpy.python.RevertableDict" || obj.entries == nil {
+	if !ok || obj.class != persistentClassDict || obj.entries == nil {
 		return nil, errors.New("value is not a Ren'Py dictionary")
 	}
 	return obj.entries, nil
