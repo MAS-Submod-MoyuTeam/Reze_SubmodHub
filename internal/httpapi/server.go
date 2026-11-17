@@ -318,7 +318,12 @@ type SiteSettings struct {
 	// falls back to defaultTagCatalog, while an empty slice is a deliberate (and,
 	// on write, rejected) empty catalog.
 	TagCatalog []TagGroup `json:"tag_catalog"`
-	Revision   uint64     `json:"revision"`
+	// I18nOverrides is the admin's runtime replacement for web UI dictionary
+	// entries. The dictionary itself stays in the frontend bundle (it is the
+	// baseline); this map only holds the keys somebody deliberately changed, so a
+	// release that adds strings is unaffected. nil means "no overrides at all".
+	I18nOverrides I18nOverrides `json:"i18n_overrides,omitempty"`
+	Revision      uint64        `json:"revision"`
 }
 
 type SettingsAuditEvent struct {
@@ -329,9 +334,14 @@ type SettingsAuditEvent struct {
 	TokenChanged     bool      `json:"token_changed,omitempty"`
 	// TagsChanged records a tag-catalog edit; PrunedModTags is how many mods lost
 	// a tag that no longer exists in the new catalog.
-	TagsChanged   bool   `json:"tags_changed,omitempty"`
-	PrunedModTags int    `json:"pruned_mod_tags,omitempty"`
-	Revision      uint64 `json:"revision"`
+	TagsChanged   bool `json:"tags_changed,omitempty"`
+	PrunedModTags int  `json:"pruned_mod_tags,omitempty"`
+	// I18nChanged records a UI-copy edit: how many dictionary keys the request
+	// touched and how many overrides remain afterwards.
+	I18nChanged    bool   `json:"i18n_changed,omitempty"`
+	I18nEditCount  int    `json:"i18n_edit_count,omitempty"`
+	I18nOverrideNo int    `json:"i18n_override_count,omitempty"`
+	Revision       uint64 `json:"revision"`
 }
 
 type Catalog struct {
@@ -540,6 +550,7 @@ func NewStoreHandler(s *Store) http.Handler {
 	mux.HandleFunc("/api/v1/app-update", s.appUpdateDescriptor)
 	mux.HandleFunc("/api/v1/source-policy", s.publicSourcePolicy)
 	mux.HandleFunc("/api/v1/tags", s.publicTagCatalog)
+	mux.HandleFunc("/api/v1/i18n", s.handlePublicI18n)
 	mux.HandleFunc("/api/v1/mods", s.listMods)
 	mux.HandleFunc("/api/v1/registrations/match", s.handleMatchRegistrations)
 	mux.HandleFunc("/api/v1/session", s.session)
@@ -549,6 +560,7 @@ func NewStoreHandler(s *Store) http.Handler {
 	mux.HandleFunc("/api/v1/admin/download-nodes", s.handleDeliveryNodes)
 	mux.HandleFunc("/api/v1/admin/download-nodes/", s.handleDeliveryNodes)
 	mux.HandleFunc("/api/v1/admin/settings", s.handleAdminSettings)
+	mux.HandleFunc("/api/v1/admin/i18n", s.handleAdminI18n)
 	mux.HandleFunc("/api/v1/admin/settings/export", s.handleAdminSettingsExport)
 	mux.HandleFunc("/api/v1/admin/settings/import", s.handleAdminSettingsImport)
 	mux.HandleFunc("/api/v1/admin/settings/github-proxy/test", s.handleAdminSettingsTestGitHubProxy)

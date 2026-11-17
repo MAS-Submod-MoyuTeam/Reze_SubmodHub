@@ -105,3 +105,34 @@ test('applyDocumentLang 同步 <html lang>，无 DOM 时不抛错', () => {
   }
   assert.doesNotThrow(() => applyDocumentLang('en'));
 });
+
+test('覆盖值优先于字典，且按语言分别取', () => {
+  const overrides = { 'header.catalog': { zh: '模组库', en: 'Library' } };
+  assert.equal(translate('zh', 'header.catalog', undefined, overrides), '模组库');
+  assert.equal(translate('en', 'header.catalog', undefined, overrides), 'Library');
+  // 没有覆盖的语言继续用字典原文。
+  assert.equal(translate('zh', 'header.appVersionTitle', { version: '2' }, overrides), '当前版本 v2');
+  assert.equal(translate('zh', 'header.catalog'), '模组目录');
+});
+
+test('all 覆盖只在具体语言没写时生效', () => {
+  const overrides = { 'header.catalog': { zh: '', all: 'Store' } };
+  assert.equal(translate('en', 'header.catalog', undefined, overrides), 'Store');
+  const withZh = { 'header.catalog': { zh: '模组库', all: 'Store' } };
+  assert.equal(translate('zh', 'header.catalog', undefined, withZh), '模组库');
+  assert.equal(translate('en', 'header.catalog', undefined, withZh), 'Store');
+});
+
+test('覆盖文本同样做插值，空覆盖等于没覆盖', () => {
+  const overrides = { 'pagination.pageOf': { en: 'page {page}/{totalPages}' } };
+  assert.equal(translate('en', 'pagination.pageOf', { page: 1, totalPages: 3 }, overrides), 'page 1/3');
+  const blank = { 'header.catalog': { zh: '   ', en: '' } };
+  assert.equal(translate('zh', 'header.catalog', undefined, blank), '模组目录');
+  assert.equal(translate('en', 'header.catalog', undefined, blank), 'Catalog');
+});
+
+test('覆盖能补字典里还没有的键', () => {
+  const overrides = { 'brand.newKey': { en: 'Fresh copy' } };
+  assert.equal(translate('en', 'brand.newKey', undefined, overrides), 'Fresh copy');
+  assert.equal(translate('zh', 'brand.newKey', undefined, overrides), 'brand.newKey');
+});

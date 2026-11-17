@@ -3,6 +3,7 @@
 
 import { DEFAULT_LANG, LANG_HTML_ATTRS, type Lang, type LocalizedText, type TVars } from './types';
 import { messages } from './dictionary';
+import { overrideTextFor, type OverrideMap } from './overrides';
 
 /** Matches `{name}` placeholders. `{{` escapes a literal brace. */
 const PLACEHOLDER = /\{\{|\}\}|\{([^{}\s]+)\}/g;
@@ -28,14 +29,19 @@ export function interpolate(template: string, vars?: TVars): string {
 }
 
 /**
- * Look a key up: requested lang → zh → the key itself.
+ * Look a key up: admin override → requested lang → zh → the key itself.
  *
  * Returning the key (instead of an empty string) is deliberate: a missing
  * translation shows up as `header.catalog` on screen, which is obvious in
  * review and in a bug report, and never produces a blank button.
+ *
+ * `overrides` is the server-held copy the admin edited in the 管理页「多语言」
+ * tag. It sits above the bundled dictionary so a translation fix does not need a
+ * release, while the dictionary stays the baseline that a release can change.
  */
-export function translate(lang: Lang, key: string, vars?: TVars): string {
-  const template = messages[lang]?.[key] ?? messages[DEFAULT_LANG][key];
+export function translate(lang: Lang, key: string, vars?: TVars, overrides?: OverrideMap | null): string {
+  const overridden = overrideTextFor(overrides, key, lang);
+  const template = overridden ?? messages[lang]?.[key] ?? messages[DEFAULT_LANG][key];
   if (template === undefined || template === '') return key;
   return interpolate(template, vars);
 }

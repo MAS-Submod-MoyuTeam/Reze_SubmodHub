@@ -83,6 +83,9 @@
 | `DELETE /admin/download-nodes/{id}` | 管理员+CSRF+同源 | `{revision}`；builtin不可删除，不删除网盘对象 |
 | `POST /admin/download-nodes/{id}/test` | 管理员+CSRF+同源 | `{revision}`；认证和目录元数据；不创建临时文件，不证明写权限或大包验收 |
 | `POST /admin/download-nodes/{id}/retry-mirrors` | 管理员+CSRF+同源 | `{revision}`；仅重置failed镜像，保留ready对象；节点GET以 `mirror_states`（模组归档）与 `app_asset_states`（应用自更新资产）分别返回当前revision状态数量 |
+| `GET /i18n` | 公开 | `{revision,default_language,locales,overrides}`；界面文案覆盖，`ETag` + `no-cache`，`304` 即可用本地缓存 |
+| `GET /admin/i18n` | 管理员 | 同上，另含 `coverage`（模组/标签的英文欠账）、`override_bytes`、`override_limit_bytes` |
+| `PATCH /admin/i18n` | 管理员+CSRF+同源 | `{revision,edits:[{key,values}]}`；`values:{}` 删除覆盖；整批校验后一次落库，成功递增共享 revision |
 | `GET /session` | 登录可选 | `{user,roles,csrf_token}`；未登录 `user:null` |
 | `POST /auth/flarum/login` | 公开 | HTTPS；`{identification,password}`；建立会话，密码不回显 |
 | `POST /auth/logout` | 登录 | 结束当前会话 |
@@ -404,6 +407,28 @@ journal 事务阶段为 `planned -> prepared -> applying -> committing -> commit
   - `409`（`settings_conflict` / `github_sync_max_age_env_override`）走「重新加载」提示，不要显示成普通失败；其余错误码（`credential_required`、`node_type_immutable`、`unsupported_settings_document` 等）原样展示。
 
 两种模式的扫描、审核、自动发布流程完全一致，前端其余交互不变。
+
+### 多语言覆盖（界面文案）
+
+界面文案的基线留在前端字典（`web/src/i18n/messages/*.ts`），服务端只保存「被改过的那几条」，运行时盖在基线上。因此发版新增的键会自动出现在管理页，删掉一条覆盖就退回代码原文——不需要把整份字典搬进数据库，也不会出现「数据库里的旧词典吃掉新文案」。
+
+- `GET /api/v1/i18n`（公开）返回 `{revision, default_language, locales, overrides}`，`overrides` 形如 `{key: {zh, en, all}}` 且只含非空值。响应带 `ETag`（`"<revision>-<条目数>"`）与 `Cache-Control: no-cache`，前端每次加载拉一次、`304` 时沿用本地缓存；这个接口是公开的，所以不能带任何目录不可见内容。
+- `GET /api/v1/admin/i18n`（仅管理员）多给三块信息：
+  - `coverage.mods_total` / `coverage.mods_missing_english_summary`：目录可见的模组数（已发布且最新版本已发布）与其中缺英文简介的条数。
+  - `coverage.tags_total` / `coverage.tags_missing_english_name`：标签数，以及没有**显式**英文显示名的条数——中文回退不算有英文。
+  - `coverage.override_keys` / `override_bytes` / `override_limit_bytes`：覆盖条目数、序列化字节数与上限（256 KiB）。
+- `PATCH /api/v1/admin/i18n`（管理员 + CSRF + 同源）接受 `{revision, edits:[{key, values}]}`：
+  - `values` 是 `{zh?, en?, all?}`。`all` 是伪语言，具体语言没写时由它补位，所以它必须同时满足各语言基线里的占位符。
+  - `values: {}`（或全是空白）表示删除这条覆盖，退回字典原文；批量里的空值不会留下空条目。
+  - 键名必须是 `命名空间.语义` 的点分形式，否则 400 `invalid_i18n_key`；值里允许换行，其他控制字符与大小写变体（`ZH`）返回 400 `invalid_i18n_values`；整份超限返回 400 `i18n_overrides_too_large`。
+  - **整批先校验再落库**：任何一条不合法的编辑都不会写入半份。成功后共享 `revision` 加一，响应就是 `GET /admin/i18n` 的完整结构，管理页直接用它刷新。
+  - 与站点设置共用同一个修订号：保存译文后管理页必须采用响应里的 `revision`，否则下一张卡片会拿过期号提交、自己制造一次 `409 settings_conflict`。
+- 占位符只在浏览器侧校验：基线模板在前端 bundle 里，服务端没有可比对的文本，只校验形状与上限。因此管理页保存前必须挡住占位符与基线不一致的行——缺了 `{count}` 句子照样能渲染，只是少一段信息，评审很难发现。
+- 管理页据此拆成「站点设置 / 多语言」两栏，默认仍落在站点设置；多语言栏支持按键名、任一语言原文搜索，按命名空间与「已覆盖 / 占位符问题」筛选，逐行给出基线占位。
+- 多语言栏还能导出/导入一份**只含译文覆盖**的 JSON（`web/src/i18n/override-file.ts`；不新增接口，写入仍走上面的 `PATCH`）：
+  - 导出内容 = 已保存的覆盖 + 基线原文，形如 `{format:"submodhub-i18n-overrides", version:1, exported_at, locales:["zh","en"], entries:[{key, baseline:{zh,en}, values:{…}}]}`。`baseline` 是给人看的上下文，导入时忽略；未保存的草稿不进文件。
+  - 导入语义只有一条：**文件里出现的键按文件写（空值 = 删掉该键的覆盖、退回基线），文件里没出现的键保持原样**。既能整份搬运，也能只导入一个子集；整表导出→原样导入是幂等的。
+  - 导入前先解析并与当前覆盖比对，把「新增 / 改写 / 删除 / 一致 / 跳过」的条数摆出来，点确认才写库。`format`、`version`、键名形状、语言名、值类型任一不对就整份拒绝；字典里不存在的键只跳过并计数（键随版本变化，语言名是我们自己的契约）。文件体积上限 2 MiB。
 
 ### 权限与防护规则
 - 当模组配置为 `github_releases` 时：

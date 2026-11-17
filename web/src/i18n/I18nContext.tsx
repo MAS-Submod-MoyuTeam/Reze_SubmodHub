@@ -18,19 +18,26 @@ import {
   readStoredLang,
   resolveLangPreference,
 } from './languagePreference';
+import { parseOverrideMap, type OverrideMap } from './overrides';
 import { applyDocumentLang, resolveLocalized, translate } from './translate';
+import { apiBase } from '../apiBase';
+import { fetchI18nOverrides } from '../../../ui/i18n-api';
 
 export interface I18nContextValue {
   /** 当前界面语言。 */
   lang: Lang;
   /** 切换语言；会持久化到 localStorage。 */
   setLang: (lang: Lang) => void;
-  /** 文案查表 + `{name}` 插值。缺失时依次回退 en 之外的中文，再回退键名本身。 */
+  /** 文案查表 + `{name}` 插值。查找顺序：服务端覆盖 → 当前语言 → 中文 → 键名本身。 */
   t: (key: string, vars?: TVars) => string;
   /** 渲染服务端多语言文本的唯一入口：请求语言 → 中文 → 第一个非空值 → ''。 */
   resolve: (text: LocalizedText | string | null | undefined) => string;
   /** `t` 的别名糖：format(template, vars) 与 t(key, vars) 完全等价。 */
   format: (key: string, vars?: TVars) => string;
+  /** 服务端保存的界面文案覆盖；加载完成前为空对象（此时一切走代码里的基线）。 */
+  overrides: OverrideMap;
+  /** 重新拉取覆盖文档。管理页保存译文后调用，本页立即生效。 */
+  reloadOverrides: () => Promise<void>;
 }
 
 const I18nContext = createContext<I18nContextValue | null>(null);
@@ -48,13 +55,30 @@ export const LangProvider: React.FC<{ children: React.ReactNode; initialLang?: L
   initialLang: initial,
 }) => {
   const [lang, setLangState] = useState<Lang>(initial ?? initialLang);
+  // 覆盖文档是[基线之外的增量]：拿不到就继续用基线，界面不该因为一次网络失败
+  // 变成键名。因此失败时保持空对象，不写错误状态。
+  const [overrides, setOverrides] = useState<OverrideMap>({});
+
+  const reloadOverrides = useCallback(async () => {
+    try {
+      const state = await fetchI18nOverrides(apiBase());
+      setOverrides(parseOverrideMap(state.overrides));
+    } catch {
+      /* 保持现有覆盖：一次失败的刷新不该把已经生效的译文撤掉 */
+    }
+  }, []);
+
+  // 首帧先按基线渲染，覆盖文档到达后再刷新文案；比页面上少一段内容要可接受。
+  useEffect(() => {
+    void reloadOverrides();
+  }, [reloadOverrides]);
 
   // `<html lang>` 同时决定读屏发音与 CJK 字体的字形选择，必须跟着语言走。
   // 标题与 meta 描述一并改写：`index.html` 里只能写死一种语言，而浏览器标签页
   // 和分享卡片都是用户可见的。
   useEffect(() => {
-    applyDocumentLang(lang, (key) => translate(lang, key));
-  }, [lang]);
+    applyDocumentLang(lang, (key) => translate(lang, key, undefined, overrides));
+  }, [lang, overrides]);
 
   // 同一浏览器多标签页时保持一致：另一个标签切换语言，这里跟着变。
   useEffect(() => {
@@ -75,15 +99,17 @@ export const LangProvider: React.FC<{ children: React.ReactNode; initialLang?: L
   }, []);
 
   const value = useMemo<I18nContextValue>(() => {
-    const t = (key: string, vars?: TVars) => translate(lang, key, vars);
+    const t = (key: string, vars?: TVars) => translate(lang, key, vars, overrides);
     return {
       lang,
       setLang,
       t,
       resolve: (text) => resolveLocalized(text, lang),
       format: t,
+      overrides,
+      reloadOverrides,
     };
-  }, [lang, setLang]);
+  }, [lang, setLang, overrides, reloadOverrides]);
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 };
@@ -104,5 +130,7 @@ export function useI18n(): I18nContextValue {
     t,
     resolve: (text) => resolveLocalized(text, DEFAULT_LANG),
     format: t,
+    overrides: {},
+    reloadOverrides: async () => {},
   };
 }

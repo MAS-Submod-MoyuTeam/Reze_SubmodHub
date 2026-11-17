@@ -45,6 +45,11 @@ type settingsTransferSettings struct {
 	GitHubProxyTemplate string     `json:"github_proxy_template"`
 	GitHubSyncMaxAge    string     `json:"github_sync_max_age"`
 	TagCatalog          []TagGroup `json:"tag_catalog"`
+	// I18nOverrides is the UI-copy override map. A pointer so an import can tell
+	// "leave the translations alone" (field absent or null) from "replace them"
+	// (an object; `{}` clears every override). A document exported before this
+	// field existed must not silently wipe the admin's translations.
+	I18nOverrides *I18nOverrides `json:"i18n_overrides,omitempty"`
 	// GitHubToken is import-only: a non-nil value replaces the stored token, ""
 	// clears it, and an absent field keeps whatever the deployment already has.
 	GitHubToken *string `json:"github_token,omitempty"`
@@ -149,6 +154,7 @@ func (s *Store) settingsTransferLocked() settingsTransferDocument {
 			// would silently turn a default into an explicit setting.
 			GitHubSyncMaxAge: s.Catalog.Settings.GitHubSyncMaxAge,
 			TagCatalog:       s.effectiveTagCatalogLocked(),
+			I18nOverrides:    overridePointer(s.Catalog.Settings.I18nOverrides),
 		},
 	}
 	nodes := make([]settingsTransferNode, 0, len(s.Catalog.DeliveryNodes))
@@ -228,9 +234,20 @@ func (s *Store) handleAdminSettingsImport(w http.ResponseWriter, r *http.Request
 		writeTagError(w, err)
 		return
 	}
+	// Absent/null keeps the installed translations; a present object replaces
+	// them (`{}` clears every override).
+	var i18nOverrides *I18nOverrides
+	if doc.Settings.I18nOverrides != nil {
+		normalized, err := normalizeI18nOverrides(*doc.Settings.I18nOverrides)
+		if err != nil {
+			writeTagError(w, err)
+			return
+		}
+		i18nOverrides = &normalized
+	}
 
 	s.mu.Lock()
-	importErr := s.applySettingsImportLocked(doc, session.User.ID, tpl, maxAge, tagCatalog)
+	importErr := s.applySettingsImportLocked(doc, session.User.ID, tpl, maxAge, tagCatalog, i18nOverrides)
 	resp := s.siteSettingsLocked()
 	s.mu.Unlock()
 
@@ -245,7 +262,7 @@ func (s *Store) handleAdminSettingsImport(w http.ResponseWriter, r *http.Request
 // document and applies it in one save. Everything that can be rejected is
 // checked before the first mutation; only a save failure needs a rollback.
 // Callers must hold s.mu for writing.
-func (s *Store) applySettingsImportLocked(doc settingsTransferDocument, actorID, tpl, maxAge string, catalog []TagGroup) *settingsImportError {
+func (s *Store) applySettingsImportLocked(doc settingsTransferDocument, actorID, tpl, maxAge string, catalog []TagGroup, i18nOverrides *I18nOverrides) *settingsImportError {
 	if s.GitHubSyncMaxAgeOverride != nil {
 		// The deployment environment owns this field; silently ignoring the
 		// document would make the next export disagree with the import.
@@ -352,15 +369,21 @@ func (s *Store) applySettingsImportLocked(doc settingsTransferDocument, actorID,
 	// tags nobody can select any more disappear in the same save.
 	prunedTags := s.pruneModTagsForCatalogLocked(catalog)
 	s.Catalog.DeliveryNodes = nodes
+	i18nEdited := i18nOverrides != nil && !i18nOverridesEqual(prev.I18nOverrides, *i18nOverrides)
+	if i18nOverrides != nil {
+		s.Catalog.Settings.I18nOverrides = *i18nOverrides
+	}
 	s.Catalog.Settings.Revision = newRev
 	s.Catalog.SettingsAudit = append(s.Catalog.SettingsAudit, SettingsAuditEvent{
-		ActorID:          actorID,
-		At:               time.Now().UTC(),
+		ActorID:        actorID,
+		At:             time.Now().UTC(),
 		PreviousTemplate: prev.GitHubProxyTemplate,
 		NewTemplate:      tpl,
 		TokenChanged:     tokenProvided,
 		TagsChanged:      tagsChanged,
 		PrunedModTags:    len(prunedTags),
+		I18nChanged:      i18nEdited,
+		I18nOverrideNo:   len(s.Catalog.Settings.I18nOverrides),
 		Revision:         newRev,
 	})
 

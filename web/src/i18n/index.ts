@@ -34,3 +34,46 @@ export {
 export type { LangStorage } from './languagePreference';
 
 export { applyDocumentLang, interpolate, resolveLocalized, translate } from './translate';
+
+export {
+  OVERRIDE_ALL,
+  baselineTemplateFor,
+  buildRows,
+  cleanOverrideValues,
+  collectPlaceholders,
+  filterRows,
+  namespacesOf,
+  overrideStats,
+  overrideTextFor,
+  overrideValuesEqual,
+  parseOverrideMap,
+  placeholderMismatch,
+  rowProblems,
+} from './overrides';
+export type {
+  BaselineDictionary,
+  OverrideFilter,
+  OverrideMap,
+  OverrideRow,
+  OverrideStats,
+  OverrideValues,
+  PlaceholderProblem,
+  RowQuery,
+} from './overrides';
+
+export {
+  I18N_FILE_FORMAT,
+  I18N_FILE_MAX_BYTES,
+  I18N_FILE_VERSION,
+  buildOverrideFile,
+  diffOverrideImport,
+  overrideFileName,
+  parseOverrideFile,
+} from './override-file';
+export type {
+  OverrideFile,
+  OverrideFileEntry,
+  OverrideFileIssue,
+  OverrideFileParse,
+  OverrideImportDiff,
+} from './override-file';

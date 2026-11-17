@@ -385,13 +385,10 @@ func TestSettingsImportRollsBackWhenSaveFails(t *testing.T) {
 	}
 
 	s.mu.RLock()
-	after := settingsTransferDocument{
-		Settings: settingsTransferSettings{
-			GitHubProxyTemplate: s.Catalog.Settings.GitHubProxyTemplate,
-			GitHubSyncMaxAge:    s.Catalog.Settings.GitHubSyncMaxAge,
-			TagCatalog:          s.Catalog.Settings.TagCatalog,
-		},
-	}
+	// Compare the exported settings document rather than a hand-picked subset:
+	// a field added to settings (UI-copy overrides) must survive the rollback too,
+	// and the export is the contract that proves it.
+	after := s.settingsTransferLocked()
 	revision := s.Catalog.Settings.Revision
 	auditLen := len(s.Catalog.SettingsAudit)
 	nodeCount := len(s.Catalog.DeliveryNodes)
