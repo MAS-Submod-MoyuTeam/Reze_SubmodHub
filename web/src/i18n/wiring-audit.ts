@@ -137,12 +137,154 @@ function referencedKeys(files: string[]): { exact: Set<string>; prefixes: Set<st
   return { exact, prefixes };
 }
 
+/**
+ * 这些文案里的花括号是给用户看的**后端模板语法**，不是 i18n 占位符。
+ *
+ * `{url}` 由 `internal/github/proxy.go` 替换成真实地址，把它「插值掉」反而等于
+ * 写错文档；所以调用点的插值契约检查必须跳过这两条。
+ */
+export const LITERAL_BRACE_KEYS = new Set(['admin.proxyPlaceholder', 'admin.proxyHint']);
+
+/** `t(` / `format(` / `translate(` 的调用起点；`obj.t(` 这种成员调用不算。 */
+const CALL_OPEN = /(?<![\w$.])(?:t|format|translate)\(/g;
+
+/**
+ * 全文去注释，保留换行，行号与原文一致。
+ *
+ * 调用点的变量对象可能跨多行（`t('x', {\n  a,\n})`），逐行扫描会把它当成
+ * 「没传变量」而误报，所以这里必须拿到完整文本。注释剥离逻辑与 `codeLines`
+ * 保持同一套规则，避免两处判断不一致。
+ */
+function strippedText(file: string): string {
+  const out: string[] = [];
+  let inBlock = false;
+  for (const raw of readFileSync(file, 'utf-8').split('\n')) {
+    let code = raw;
+    if (inBlock) {
+      const closeAt = code.indexOf('*/');
+      if (closeAt === -1) {
+        out.push('');
+        continue;
+      }
+      code = code.slice(closeAt + 2);
+      inBlock = false;
+    }
+    for (;;) {
+      const open = code.indexOf('/*');
+      if (open === -1) break;
+      const close = code.indexOf('*/', open + 2);
+      if (close === -1) {
+        code = code.slice(0, open);
+        inBlock = true;
+        break;
+      }
+      code = code.slice(0, open) + code.slice(close + 2);
+    }
+    let quote: string | null = null;
+    for (let i = 0; i < code.length; i += 1) {
+      const ch = code[i];
+      if (quote) {
+        if (ch === '\\') i += 1;
+        else if (ch === quote) quote = null;
+        continue;
+      }
+      if (ch === "'" || ch === '"' || ch === '`') {
+        quote = ch;
+        continue;
+      }
+      if (ch === '/' && code[i + 1] === '/') {
+        code = code.slice(0, i);
+        break;
+      }
+    }
+    out.push(code);
+  }
+  return out.join('\n');
+}
+
+/** 取 `(` 之后到配对右括号之间的实参文本。 */
+function callArguments(text: string, openParen: number): string | null {
+  let depth = 0;
+  let quote: string | null = null;
+  for (let i = openParen; i < text.length; i += 1) {
+    const ch = text[i];
+    if (quote) {
+      if (ch === '\\') i += 1;
+      else if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === '`') {
+      quote = ch;
+      continue;
+    }
+    if (ch === '(') depth += 1;
+    else if (ch === ')') {
+      depth -= 1;
+      if (depth === 0) return text.slice(openParen + 1, i);
+    }
+  }
+  return null;
+}
+
+/** 按顶层逗号切分实参，忽略括号/字符串里的逗号。 */
+function splitArguments(args: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let current = '';
+  let quote: string | null = null;
+  for (let i = 0; i < args.length; i += 1) {
+    const ch = args[i];
+    if (quote) {
+      current += ch;
+      if (ch === '\\') {
+        current += args[i + 1] ?? '';
+        i += 1;
+      } else if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === '`') {
+      quote = ch;
+      current += ch;
+      continue;
+    }
+    if ('([{'.includes(ch)) depth += 1;
+    if (')]}'.includes(ch)) depth -= 1;
+    if (ch === ',' && depth === 0) {
+      parts.push(current);
+      current = '';
+      continue;
+    }
+    current += ch;
+  }
+  if (current.trim()) parts.push(current);
+  return parts.map((part) => part.trim()).filter(Boolean);
+}
+
+/** 对象字面量的键名，支持 `{ name }` 简写与 `'name':` 引号键。 */
+function literalKeys(literal: string): string[] {
+  const inner = literal.trim().replace(/^\{/, '').replace(/\}$/, '');
+  return splitArguments(inner)
+    .map((entry) => {
+      const match = /^(?:'([^']+)'|"([^"]+)"|([A-Za-z_$][\w$]*))\s*(?::|$)/.exec(entry);
+      return match ? (match[1] ?? match[2] ?? match[3]) : null;
+    })
+    .filter((name): name is string => Boolean(name));
+}
+
+function lineNumberOf(text: string, index: number): number {
+  let line = 1;
+  for (let i = 0; i < index && i < text.length; i += 1) if (text[i] === '\n') line += 1;
+  return line;
+}
+
 export type Audit = {
   missing: string[];
   unresolvedPrefix: string[];
   onlyZh: string[];
   onlyEn: string[];
   placeholderMismatch: string[];
+  /** 调用点漏传占位符：界面会直接显示 `{value}` 这类花括号原文。 */
+  callPlaceholderMismatch: string[];
   unused: string[];
   cjk: string[];
 };
@@ -204,5 +346,35 @@ export function auditUi(root: string | string[], messagesDir: string): Audit {
     }
   }
 
-  return { missing, unresolvedPrefix, onlyZh, onlyEn, placeholderMismatch, unused, cjk };
+  // 调用点必须传齐模板里的占位符，否则界面会原样渲染花括号。
+  const callPlaceholderMismatch: string[] = [];
+  for (const file of files) {
+    const text = strippedText(file);
+    for (const match of text.matchAll(CALL_OPEN)) {
+      const start = match.index ?? 0;
+      const argsText = callArguments(text, start + match[0].length - 1);
+      if (!argsText) continue;
+      const args = splitArguments(argsText);
+      const keyIndex = args.findIndex((arg) => /^'[A-Za-z0-9_.]+'$|^"[A-Za-z0-9_.]+"$/.test(arg));
+      if (keyIndex === -1) continue;
+      const key = args[keyIndex].slice(1, -1);
+      const template = zh.get(key) ?? en.get(key);
+      if (template === undefined || LITERAL_BRACE_KEYS.has(key)) continue;
+      const varsText = args[keyIndex + 1];
+      // 展开对象（`{ ...vars }`）无法静态判定，交给 review 兜底。
+      if (varsText !== undefined && varsText.includes('...')) continue;
+      const provided = varsText && varsText.trim().startsWith('{') ? literalKeys(varsText) : [];
+      const missing = [...placeholders(template)].filter((name) => !provided.includes(name)).sort();
+      if (!missing.length) continue;
+      const relRoot = roots.find((dir) => file.startsWith(dir)) ?? roots[0];
+      const rel = relative(relRoot, file).replace(/\\/g, '/');
+      const shown = roots.length > 1 && relRoot !== roots[0] ? `${basename(relRoot)}/${rel}` : rel;
+      // 审计输出是给开发者看的，刻意保持 ASCII：本文件同样受「无中文 UI 字面量」约束。
+      callPlaceholderMismatch.push(
+        `${shown}:${lineNumberOf(text, start)} ${key} missing ${missing.map((name) => `{${name}}`).join(', ')}`,
+      );
+    }
+  }
+
+  return { missing, unresolvedPrefix, onlyZh, onlyEn, placeholderMismatch, callPlaceholderMismatch, unused, cjk };
 }

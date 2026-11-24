@@ -14,7 +14,7 @@ const basePack: Spritepack = {
   giftname: 'testgift',
   complete: true,
   missing: [],
-  preview: '',
+  preview_url: '',
 };
 
 function view(spritepacks: Spritepack[], onDeleteSpritepack: (file: string) => Promise<void>) {
@@ -132,6 +132,25 @@ test('InstalledView delete dialog keeps the reason when deletion fails', async (
     const alert = dialog.querySelector('[role="alert"]');
     assert.ok(alert, 'the failure reason should be rendered inside the dialog');
     assert.match(alert.textContent || '', /access denied/);
+  } finally {
+    await dom.close();
+  }
+});
+
+// 缩略图按 URL 取（`preview_url` → 本地资源通道），不再随扫描结果内联 base64。
+// 内联几十张原图会把 Android 端桥接层的字符串转义撑爆（见 spritethumbs.go）。
+test('InstalledView loads sprite previews from a URL instead of inlined data', async () => {
+  const dom = mountTestDom('<div id="root"></div>');
+  try {
+    await dom.paint(view([
+      { ...basePack, file: 'with-preview.json', name: 'With Preview', preview_url: '/__spritethumb__/acs-demo.png' },
+      { ...basePack, file: 'no-preview.json', name: 'No Preview' },
+    ], async () => {}));
+    const image = dom.document.querySelector<HTMLImageElement>('img[alt="With Preview"]');
+    assert.ok(image, 'a pack with preview_url should render an <img>');
+    assert.equal(image.getAttribute('src'), 'http://localhost/__spritethumb__/acs-demo.png');
+    assert.equal(dom.document.querySelector('img[alt="No Preview"]'), null, 'a pack without preview_url keeps the placeholder');
+    assert.match(dom.document.getElementById('root')!.textContent || '', /无预览/);
   } finally {
     await dom.close();
   }

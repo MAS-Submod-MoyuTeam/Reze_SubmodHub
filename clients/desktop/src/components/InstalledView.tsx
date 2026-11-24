@@ -26,6 +26,47 @@ import { m } from './Motion';
 import { overlayVariants } from '../../../../ui/motion-presets';
 import { useI18n } from '../i18n';
 import { darkSegmentClass } from './segmentStyles';
+
+/**
+ * 精灵包缩略图。
+ *
+ * 图不在列表响应里：`preview_url` 指向客户端本地资源通道
+ * （`/__spritethumb__/<name>.png`，Go 侧现做降采样），由 <img> 自己取。
+ * 之前的实现把整张 PNG 内联成 base64 随扫描结果回传，几十个精灵包就是几十 MB
+ * 的 JSON，Android 端在 WailsJSBridge 的字符串转义里直接 OOM。
+ *
+ * 取不到图（权限丢失、文件被删、非 PNG）时退回占位图，不渲染破图。
+ */
+function SpritepackThumb({ item, fallbackLabel }: { item: Spritepack; fallbackLabel: string }) {
+  const [failed, setFailed] = useState(false);
+  const origin = typeof window !== 'undefined' && window.location ? window.location.origin : '';
+  let src = '';
+  if (item.preview_url && !failed) {
+    try {
+      src = origin ? new URL(item.preview_url, origin).href : item.preview_url;
+    } catch {
+      src = '';
+    }
+  }
+  if (!src) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-1 text-neutral-600">
+        <ImageIcon className="w-6 h-6" />
+        <span className="text-[10px]">{fallbackLabel}</span>
+      </div>
+    );
+  }
+  return (
+    <img
+      src={src}
+      alt={item.name}
+      className="w-full h-full object-contain drop-shadow-xs transition-transform duration-200 group-hover:scale-105"
+      loading="lazy"
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
 interface InstalledViewProps {
   installedMods: InstalledItem[];
   spritepacks: Spritepack[];
@@ -481,19 +522,7 @@ export const InstalledView: React.FC<InstalledViewProps> = ({
                       className="group flex gap-3.5 p-3.5 bg-neutral-900/60 hover:bg-neutral-900 border border-neutral-800/80 hover:border-neutral-700/80 rounded-xl transition-all shadow-xs min-w-0"
                     >
                       <div className="w-24 h-24 shrink-0 bg-neutral-950 rounded-lg border border-neutral-800/80 overflow-hidden flex items-center justify-center p-1 relative">
-                        {item.preview ? (
-                          <img
-                            src={item.preview}
-                            alt={item.name}
-                            className="w-full h-full object-contain drop-shadow-xs transition-transform duration-200 group-hover:scale-105"
-                            loading="lazy"
-                          />
-                        ) : (
-                          <div className="flex flex-col items-center justify-center gap-1 text-neutral-600">
-                            <ImageIcon className="w-6 h-6" />
-                            <span className="text-[10px]">{t('installedView.noPreview')}</span>
-                          </div>
-                        )}
+                        <SpritepackThumb item={item} fallbackLabel={t('installedView.noPreview')} />
                       </div>
                       <div className="min-w-0 flex-1 flex flex-col justify-between">
                         <div className="space-y-1.5">

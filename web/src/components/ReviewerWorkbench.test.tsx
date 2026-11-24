@@ -103,7 +103,7 @@ test('reviewer requests server pages, retries failures, and refreshes the last f
     await act(async () => { releaseOld!(); });
     await settle();
     assert.match(nav().textContent!, /共 2 条/, 'old all-state response cannot overwrite published filter');
-    await click('审核与下架审计流水');
+    await click('审核历史');
     const audit = container.querySelector('nav[aria-label="审计流水分页"]')!;
     await click('最后一页', audit);
     assert.ok(requests.includes('/api/v1/review/audit?page=3&page_size=20'));
@@ -191,10 +191,15 @@ async function mountReviewPage(options: {
   availability?: { shared: boolean; platforms: string[] };
   versionExtra?: Record<string, unknown>;
   scanReport?: Record<string, unknown>;
+  fileDiffs?: Record<string, unknown>;
+  baselineVersion?: Record<string, unknown>;
+  scanReports?: Record<string, unknown>;
 } = {}) {
   const availability = options.availability ?? { shared: false, platforms: [] };
   const versionExtra = options.versionExtra ?? {};
   const scanReport = options.scanReport ?? { files: [] };
+  const fileDiffs = options.fileDiffs;
+  const baselineVersion = options.baselineVersion;
   const dom = new JSDOM('<div id="root"></div>', { url: 'http://localhost/' });
   const oldWindow = globalThis.window;
   const oldDocument = globalThis.document;
@@ -221,7 +226,16 @@ async function mountReviewPage(options: {
       return new Response(archive, { status: 200, headers: { 'Content-Type': 'application/zip', 'X-Archive-SHA256': digest, 'Content-Disposition': 'attachment; filename="m1_1.0.0.zip"' } });
     }
     if (url.pathname.endsWith('/s1')) {
-      return Response.json({ submission: row, mod: { summary: '待审说明' }, version: { id: 'v1', dependencies: [], size_bytes: archive.length, sha256: digest, ...versionExtra }, scan_report: scanReport, archive_availability: availability });
+      return Response.json({
+        submission: row,
+        mod: { summary: '待审说明' },
+        version: { id: 'v1', dependencies: [], size_bytes: archive.length, sha256: digest, ...versionExtra },
+        scan_report: scanReport,
+        ...(options.scanReports ? { scan_reports: options.scanReports } : {}),
+        ...(fileDiffs ? { file_diffs: fileDiffs } : {}),
+        ...(baselineVersion ? { baseline_version: baselineVersion } : {}),
+        archive_availability: availability,
+      });
     }
     throw Error('unexpected request ' + path);
   }) as typeof fetch;
@@ -379,5 +393,79 @@ test('giftname card reports a conflict instead of claiming a clean scan', async 
     assert.doesNotMatch(harness.container.textContent!, /未检测到重复注册冲突/);
   } finally {
     await harness.restore();
+  }
+});
+
+// The summary line used to restate the submitted build's own file count, so a
+// build that dropped one script and rewrote another read exactly like one that
+// only added a translation file. What a reviewer decides on is the difference
+// against the previous version.
+test('file changes compare against the previous version instead of restating the file count', async () => {
+  const harness = await mountReviewPage({
+    scanReport: {
+      files: [
+        { source: 'a.rpy', target: 'game/Submods/mod/a.rpy', size: 2048, sha256: 'a2'.repeat(32), class: 'script' },
+        { source: 'new.rpy', target: 'game/Submods/mod/new.rpy', size: 512, sha256: 'c'.repeat(64), class: 'script' },
+      ],
+    },
+    baselineVersion: { id: 'v0', version: '1.0.0' },
+    fileDiffs: {
+      scan_v1: {
+        baseline_version_id: 'v0',
+        baseline_version: '1.0.0',
+        added: [{ source: 'new.rpy', target: 'game/Submods/mod/new.rpy', class: 'script', size: 512 }],
+        removed: [{ source: 'gone.rpy', target: 'game/Submods/mod/gone.rpy', class: 'script', size: 64 }],
+        modified: [{ source: 'a.rpy', target: 'game/Submods/mod/a.rpy', class: 'script', size: 2048, previous_size: 1024, previous_sha256: 'a1'.repeat(32) }],
+      },
+    },
+  });
+  try {
+    const text = harness.container.textContent!;
+    assert.match(text, /文件变化（对比上一版本）/, 'the heading says what is being compared');
+    assert.match(text, /基线版本 1\.0\.0/);
+    assert.match(text, /新增 1 个；删除 1 个；修改 1 个/);
+    assert.match(text, /game\/Submods\/mod\/new\.rpy/);
+    assert.match(text, /game\/Submods\/mod\/gone\.rpy/, 'a dropped file is reported');
+    assert.match(text, /game\/Submods\/mod\/a\.rpy/);
+    assert.match(text, /1\.0 KB → 2\.0 KB/, 'the modified row shows what the size became');
+    assert.doesNotMatch(text, /个文件；不支持路径/, 'the old file-count line is gone');
+  } finally {
+    await harness.restore();
+  }
+});
+
+// "No rows" has three different meanings and the page must not collapse them: a
+// first release, an unchanged build, and a build whose baseline report was
+// retired all produce an empty list.
+test('file changes distinguish a first release from an unchanged build and a missing baseline', async () => {
+  const firstRelease = await mountReviewPage({
+    fileDiffs: { scan_v1: { added: [], removed: [], modified: [] } },
+  });
+  try {
+    assert.match(firstRelease.container.textContent!, /首个版本：没有可对比的历史版本/);
+    assert.doesNotMatch(firstRelease.container.textContent!, /完全一致/);
+  } finally {
+    await firstRelease.restore();
+  }
+
+  const unchanged = await mountReviewPage({
+    fileDiffs: { scan_v1: { baseline_version_id: 'v0', baseline_version: '1.0.0', added: [], removed: [], modified: [] } },
+  });
+  try {
+    assert.match(unchanged.container.textContent!, /与 1\.0\.0 相比，安装目标与文件内容完全一致/);
+    assert.equal(unchanged.container.querySelector('[data-diff-state="unchanged"]') !== null, true);
+  } finally {
+    await unchanged.restore();
+  }
+
+  const retiredBaseline = await mountReviewPage({
+    fileDiffs: { scan_v1: { baseline_version_id: 'v0', baseline_version: '1.0.0', baseline_report_missing: true, added: [], removed: [], modified: [] } },
+  });
+  try {
+    const text = retiredBaseline.container.textContent!;
+    assert.match(text, /基线版本 1\.0\.0 的扫描报告已不在服务端/);
+    assert.doesNotMatch(text, /完全一致/, 'a missing baseline must not read as "nothing changed"');
+  } finally {
+    await retiredBaseline.restore();
   }
 });

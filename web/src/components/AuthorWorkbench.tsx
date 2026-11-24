@@ -13,7 +13,6 @@ import {
   platformModeTradeoff,
   formatLastSyncTime,
   getGitHubRepoUrl,
-  onDemandModeTradeoff,
   WORKFLOW_FILE_PATH,
 } from './sourceConfig';
 import { formatVersionCreatedAt } from './versionDate';
@@ -53,6 +52,7 @@ import {
   RefreshCw,
   EyeOff,
   Copy,
+  HelpCircle,
 } from 'lucide-react';
 import { AnimatePresence, m } from './Motion';
 import { overlayVariants, panelVariants } from '../../../ui/motion-presets';
@@ -138,13 +138,18 @@ export const AuthorWorkbench: React.FC = () => {
   // 所以「默认」只能落在这里，不能落在按需抓取上。
   const [newGitHubAction, setNewGitHubAction] = useState(true);
   const [newGitHubSplitPlatforms, setNewGitHubSplitPlatforms] = useState(false);
+  // 分平台适配的取舍只在作者主动点问号时展开：它解释的是「留空等于不兼容」，
+  // 属于按需阅读的说明，不该常驻占版面。
+  const [showSplitTradeoff, setShowSplitTradeoff] = useState(false);
+  // 本站托管的发行平台与 GitHub 段用同一个开关：全平台兼容就是两个平台都发，
+  // 按平台适配才展开勾选。两处叫法、默认值、问号位置因此完全一致。
+  const [newLocalSplitPlatforms, setNewLocalSplitPlatforms] = useState(false);
+  const [showLocalSplitTradeoff, setShowLocalSplitTradeoff] = useState(false);
   const [newPlatformRules, setNewPlatformRules] = useState<Record<AssetPlatform, { regex: string; sourceCode: boolean }>>({
     windows: { regex: '', sourceCode: false },
     android: { regex: '', sourceCode: false },
   });
-  // 两种版本发现方式的取舍必须如实展示给作者：清单模式用“多维护一个文件”换“零延迟”。
-  // 窗口引用服务端实际生效的值，避免文案与设置页不一致。
-  const onDemandTradeoff = onDemandModeTradeoff(refreshWindowText);
+  // 分平台适配的取舍必须如实展示给作者：留空的平台就是不兼容该平台。
   const splitPlatformTradeoff = platformModeTradeoff();
   const [isCopyingWorkflow, setIsCopyingWorkflow] = useState(false);
   const [isSyncingReleases, setIsSyncingReleases] = useState(false);
@@ -193,8 +198,10 @@ export const AuthorWorkbench: React.FC = () => {
         if (cancelled) return;
         setTagGroups(catalog.groups);
       })
-      .catch(() => {
-        if (!cancelled) setTagCatalogError(t('tagCatalog.loadFailed'));
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setTagCatalogError(t('tagCatalog.loadFailed', { error: error instanceof Error ? error.message : 'unknown_error' }));
+        }
       })
       .finally(() => {
         if (!cancelled) setTagCatalogLoading(false);
@@ -259,12 +266,11 @@ export const AuthorWorkbench: React.FC = () => {
   const workflowRulesReady = newGitHubSplitPlatforms
     ? configuredSplitPlatforms.length > 0
     : Boolean(actionRules.shared || actionRules.shared_source_code);
-  // 第 1 步的说明按「有没有文件名正则」切换：源码包模式下没有正则可确认。
-  const workflowHasPattern = Boolean(actionRules.shared || actionRules.windows || actionRules.android);
-  // 第 1 步逐条展示「这条规则匹配什么」：有正则展示正则，没有正则但有源码包
-  // 兜底就写源码包，两者都没有才是未填写。
-  const workflowMatcherLabel = (regex: string, sourceCode: boolean) =>
-    regex.trim() || (sourceCode ? t('author.sourceCodePackage') : t('author.notFilled'));
+  // 第 1 步展示的是「文件分发方式」这一件事：Action 文件里写哪些规则完全由它决定，
+  // 所以这里只说当前状态，不再复述正则本身。
+  const compatStateText = newGitHubSplitPlatforms
+    ? t('author.compatSplit', { list: configuredSplitPlatforms.map((platform) => assetPlatformLabel(platform)).join(t('common.listSeparator')) })
+    : t('author.compatShared');
 
 
   const handleCreateDraftSubmit = async (e: React.FormEvent) => {
@@ -405,7 +411,12 @@ export const AuthorWorkbench: React.FC = () => {
     setNewPriority(mod.recommended_priority);
     setNewTags(mod.tags);
     // 发布平台只保留真的能单独出包的两个平台；早期草稿的声明集合原样回显。
-    setNewPlatforms(localPlatformDeclaration(mod.supported_platforms));
+    // 声明不满两个平台时回显成「按平台适配」，否则回显成「全平台兼容」——
+    // 与 GitHub 段同一套开关，作者打开编辑器看到的是自己当时选的那个。
+    const declaredPlatforms = localPlatformDeclaration(mod.supported_platforms);
+    setNewPlatforms(declaredPlatforms);
+    setNewLocalSplitPlatforms(declaredPlatforms.length < ASSET_PLATFORMS.length);
+    setShowLocalSplitTradeoff(false);
     setNewSourceType(mod.source_type || 'local');
     setNewGitHubOwner(mod.github_owner || '');
     setNewGitHubRepo(mod.github_repo || '');
@@ -446,6 +457,8 @@ export const AuthorWorkbench: React.FC = () => {
     setNewPriority(20);
     setNewTags([]);
     setNewPlatforms(['windows', 'android']);
+    setNewLocalSplitPlatforms(false);
+    setShowLocalSplitTradeoff(false);
     setNewSourceType('local');
     setNewGitHubOwner('');
     setNewGitHubRepo('');
@@ -1541,32 +1554,86 @@ export const AuthorWorkbench: React.FC = () => {
                 </div>
               </div>
 
-              {/* 本站上传的发布平台由作者声明：它同时决定目录展示与分平台上传的按钮。
-                  GitHub 源由分平台规则派生，所以这里只对本地源出现。 */}
+              {/* 本站上传的发行平台与 GitHub 段是同一个开关：全平台兼容 = 两个平台都发，
+                  按平台适配 = 自己决定发哪几个（GitHub 段另外还要为每个平台配文件名）。
+                  GitHub 段的平台集合由分平台规则派生，所以这套开关只对本地源出现。 */}
               {newSourceType === 'local' && (
                 <div>
-                  <label className="block font-medium text-neutral-700 mb-1">{t('author.platformLabel')}</label>
-                  <div className="grid grid-cols-2 gap-2 p-1 bg-neutral-100 rounded border border-neutral-200">
-                    {ASSET_PLATFORMS.map((platform) => {
-                      const selected = newPlatforms.includes(platform);
-                      return (
-                        <button
-                          key={platform}
-                          type="button"
-                          aria-pressed={selected}
-                          onClick={() => setNewPlatforms((current) => toggleLocalPlatform(current, platform))}
-                          className={valueSegmentClass(selected)}
-                        >
-                          {assetPlatformLabel(platform)}
-                        </button>
-                      );
-                    })}
+                  <label className="block font-medium text-neutral-700 mb-1">{t('author.distributionLabel')}</label>
+                  <div className="flex items-center gap-1.5">
+                    <div className="grid flex-1 grid-cols-2 gap-2 p-1 bg-white rounded border border-neutral-200">
+                      <button
+                        type="button"
+                        aria-pressed={!newLocalSplitPlatforms}
+                        onClick={() => {
+                          setNewLocalSplitPlatforms(false);
+                          // 全平台兼容就是两个平台都在，切回来时把勾选补全，
+                          // 免得提交的集合还是上一次按平台适配留下的子集。
+                          setNewPlatforms((current) => (current.length === ASSET_PLATFORMS.length ? current : [...ASSET_PLATFORMS]));
+                        }}
+                        className={valueSegmentClass(!newLocalSplitPlatforms)}
+                      >
+                        {t('author.distributionShared')}
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={newLocalSplitPlatforms}
+                        onClick={() => setNewLocalSplitPlatforms(true)}
+                        className={valueSegmentClass(newLocalSplitPlatforms)}
+                      >
+                        {t('author.distributionSplit')}
+                      </button>
+                    </div>
+                    {/* 问号在两种模式下都在：全平台兼容时它说明「什么时候该改成
+                        按平台适配」，按平台适配时它说明取舍。外层固定宽度，两种
+                        模式下都不会把分段控件挤得动一下。 */}
+                    <div className="w-5 shrink-0">
+                      <button
+                        type="button"
+                        aria-expanded={showLocalSplitTradeoff}
+                        aria-label={t('author.distributionHelp')}
+                        onClick={() => setShowLocalSplitTradeoff((current) => !current)}
+                        className="flex h-5 w-5 items-center justify-center rounded-full text-neutral-400 hover:text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                      >
+                        <HelpCircle className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
-                  <p className="mt-1 text-[11px] text-neutral-500">
-                    {t('author.platformHint')}
-                  </p>
-                  {newPlatforms.length === 0 && (
-                    <p className="mt-1 text-[11px] text-rose-700">{t('author.platformRequiredHint')}</p>
+                  {showLocalSplitTradeoff && (newLocalSplitPlatforms ? (
+                    <div className="mt-2 rounded border border-emerald-300 bg-white p-2.5 text-[11px] space-y-1">
+                      <p className="text-emerald-800">{t('author.benefit', { text: t('author.localSplitBenefit') })}</p>
+                      <p className="text-amber-800">{t('author.cost', { text: t('author.localSplitCost') })}</p>
+                    </div>
+                  ) : (
+                    <p className="mt-2 rounded border border-emerald-300 bg-white p-2.5 text-[11px] text-neutral-700">
+                      {t('author.distributionSharedHelp')}
+                    </p>
+                  ))}
+                  {newLocalSplitPlatforms && (
+                    <>
+                      <div className="mt-2 grid grid-cols-2 gap-2 p-1 bg-white rounded border border-neutral-200">
+                        {ASSET_PLATFORMS.map((platform) => {
+                          const selected = newPlatforms.includes(platform);
+                          return (
+                            <button
+                              key={platform}
+                              type="button"
+                              aria-pressed={selected}
+                              onClick={() => setNewPlatforms((current) => toggleLocalPlatform(current, platform))}
+                              className={valueSegmentClass(selected)}
+                            >
+                              {assetPlatformLabel(platform)}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <p className="mt-1 text-[11px] text-neutral-500">
+                        {t('author.platformHint')}
+                      </p>
+                      {newPlatforms.length === 0 && (
+                        <p className="mt-1 text-[11px] text-rose-700">{t('author.platformRequiredHint')}</p>
+                      )}
+                    </>
                   )}
                 </div>
               )}
@@ -1600,15 +1667,8 @@ export const AuthorWorkbench: React.FC = () => {
 
                   <div>
                     <label className="block font-medium text-neutral-700 mb-1">{t('author.discoveryLabel')}</label>
+                    {/* 推荐项排左边：默认值就在这一侧，作者不看文案也能先选中它。 */}
                     <div className="grid grid-cols-2 gap-2 p-1 bg-white rounded border border-neutral-200">
-                      <button
-                        type="button"
-                        aria-pressed={!newGitHubAction}
-                        onClick={() => setNewGitHubAction(false)}
-                        className={valueSegmentClass(!newGitHubAction)}
-                      >
-                        {t('author.discoveryOnDemand')}
-                      </button>
                       <button
                         type="button"
                         aria-pressed={newGitHubAction}
@@ -1617,104 +1677,117 @@ export const AuthorWorkbench: React.FC = () => {
                       >
                         {t('author.discoveryWorkflow')}
                       </button>
+                      <button
+                        type="button"
+                        aria-pressed={!newGitHubAction}
+                        onClick={() => setNewGitHubAction(false)}
+                        className={valueSegmentClass(!newGitHubAction)}
+                      >
+                        {t('author.discoveryOnDemand')}
+                      </button>
                     </div>
                   </div>
 
-                  <div
-                    className={`rounded border p-2.5 text-[11px] space-y-1 ${
-                      newGitHubAction ? 'border-emerald-300 bg-white' : 'border-amber-200 bg-amber-50'
-                    }`}
-                  >
-                    {newGitHubAction ? (
-                      <>
-                        <p className="text-emerald-800">{t('author.workflowBenefit')}</p>
-                        <p className="text-amber-800">{t('author.workflowCost')}</p>
-                        <div className="mt-2 pt-2 border-t border-emerald-200 space-y-1.5">
-                          <p className="text-neutral-800 font-medium">{workflowHasPattern ? t('author.step1Title') : t('author.step1TitleSource')}</p>
-                          <p className="text-neutral-600">
-                            {workflowHasPattern ? t('author.step1Body') : t('author.step1BodySource')}
-                          </p>
-                          {newGitHubSplitPlatforms ? (
-                            <ul className="list-disc pl-4 text-neutral-600">
-                              <li>{t('author.step1Windows')}<code className="bg-neutral-100 px-1 rounded">{workflowMatcherLabel(newPlatformRules.windows.regex, newPlatformRules.windows.sourceCode)}</code></li>
-                              <li>{t('author.step1Android')}<code className="bg-neutral-100 px-1 rounded">{workflowMatcherLabel(newPlatformRules.android.regex, newPlatformRules.android.sourceCode)}</code></li>
-                            </ul>
-                          ) : (
-                            <p className="text-neutral-600">
-                              {t('author.step1Shared')}<code className="bg-neutral-100 px-1 rounded">{workflowMatcherLabel(newGitHubAssetRegex, newGitHubSourceCode)}</code>
-                            </p>
-                          )}
-                          <p className="text-neutral-800 font-medium pt-1">{t('author.step2Title')}</p>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <button
-                              type="button"
-                              disabled={isCopyingWorkflow || !workflowRulesReady}
-                              onClick={async () => {
-                                setIsCopyingWorkflow(true);
+                  {/* 按需抓取不需要作者做任何事，所以这里不再展开它的好处与代价；
+                      只有选了「发版通知」才有多一个文件要放。 */}
+                  {newGitHubAction && (
+                    <div className="rounded border border-emerald-300 bg-white p-2.5 text-[11px] space-y-1">
+                      <p className="text-emerald-800">{t('author.workflowBenefit')}</p>
+                      <p className="text-amber-800">{t('author.workflowCost')}</p>
+                      <div className="mt-2 pt-2 border-t border-emerald-200 space-y-1.5">
+                        <p className="text-neutral-800 font-medium">{t('author.step1Title')}</p>
+                        {/* 第 1 步只报状态：Action 文件里写哪几条规则，完全由下面的
+                            「发行平台」决定，所以这里不复述正则本身。 */}
+                        <p className={workflowRulesReady ? 'text-neutral-600' : 'text-amber-800'}>
+                          {workflowRulesReady
+                            ? t('author.compatState', { state: compatStateText })
+                            : t('author.compatMissing')}
+                        </p>
+                        {!workflowRulesReady && (
+                          <p className="text-neutral-600">{t('author.compatGuide')}</p>
+                        )}
+                        <p className="text-neutral-800 font-medium pt-1">{t('author.step2Title')}</p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={isCopyingWorkflow || !workflowRulesReady}
+                            onClick={async () => {
+                              setIsCopyingWorkflow(true);
+                              try {
+                                const snippet = await fetchWorkflowTemplate(actionRules);
+                                if (!snippet) return;
                                 try {
-                                  const snippet = await fetchWorkflowTemplate(actionRules);
-                                  if (!snippet) return;
-                                  try {
-                                    await navigator.clipboard.writeText(snippet.content);
-                                    showToast('success', t('author.workflowCopied', { path: snippet.path }));
-                                  } catch {
-                                    showToast('error', t('author.clipboardFailed'));
-                                  }
-                                } finally {
-                                  setIsCopyingWorkflow(false);
+                                  await navigator.clipboard.writeText(snippet.content);
+                                  showToast('success', t('author.workflowCopied', { path: snippet.path }));
+                                } catch {
+                                  showToast('error', t('author.clipboardFailed'));
                                 }
-                              }}
-                              className="flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
-                            >
-                              <Copy className="w-3 h-3" />
-                              {isCopyingWorkflow ? t('author.fetching') : t('author.copyAction')}
-                            </button>
-                            <span className="text-neutral-500 font-mono text-[10px]">{WORKFLOW_FILE_PATH}</span>
-                          </div>
-                          {!workflowRulesReady && (
-                            <p className="text-amber-800">{t('author.regexFirst')}</p>
-                          )}
-                          <p className="text-neutral-500">
-                            {t('author.workflowNote')}
-                          </p>
+                              } finally {
+                                setIsCopyingWorkflow(false);
+                              }
+                            }}
+                            className="flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                          >
+                            <Copy className="w-3 h-3" />
+                            {isCopyingWorkflow ? t('author.fetching') : t('author.copyAction')}
+                          </button>
+                          <span className="text-neutral-500 font-mono text-[10px]">{WORKFLOW_FILE_PATH}</span>
                         </div>
-                      </>
-                    ) : (
-                      <>
-                        <p className="text-neutral-800">{t('author.benefit')}{onDemandTradeoff.benefit}</p>
-                        <p className="text-amber-800">{t('author.cost')}{onDemandTradeoff.cost}</p>
-                      </>
-                    )}
-                  </div>
+                      </div>
+                    </div>
+                  )}
 
                   <div>
                     <label className="block font-medium text-neutral-700 mb-1">{t('author.distributionLabel')}</label>
-                    <div className="grid grid-cols-2 gap-2 p-1 bg-white rounded border border-neutral-200">
-                      <button
-                        type="button"
-                        aria-pressed={!newGitHubSplitPlatforms}
-                        onClick={() => setNewGitHubSplitPlatforms(false)}
-                        className={valueSegmentClass(!newGitHubSplitPlatforms)}
-                      >
-                        {t('author.distributionShared')}
-                      </button>
-                      <button
-                        type="button"
-                        aria-pressed={newGitHubSplitPlatforms}
-                        onClick={() => setNewGitHubSplitPlatforms(true)}
-                        className={valueSegmentClass(newGitHubSplitPlatforms)}
-                      >
-                        {t('author.distributionSplit')}
-                      </button>
+                    <div className="flex items-center gap-1.5">
+                      <div className="grid flex-1 grid-cols-2 gap-2 p-1 bg-white rounded border border-neutral-200">
+                        <button
+                          type="button"
+                          aria-pressed={!newGitHubSplitPlatforms}
+                          onClick={() => setNewGitHubSplitPlatforms(false)}
+                          className={valueSegmentClass(!newGitHubSplitPlatforms)}
+                        >
+                          {t('author.distributionShared')}
+                        </button>
+                        <button
+                          type="button"
+                          aria-pressed={newGitHubSplitPlatforms}
+                          onClick={() => setNewGitHubSplitPlatforms(true)}
+                          className={valueSegmentClass(newGitHubSplitPlatforms)}
+                        >
+                          {t('author.distributionSplit')}
+                        </button>
+                      </div>
+                      {/* 问号在两种模式下都在：全平台兼容时它说明「什么时候该改成
+                          按平台适配」，按平台适配时它说明取舍。外层固定宽度，两种
+                          模式下都不会把分段控件挤得动一下。 */}
+                      <div className="w-5 shrink-0">
+                        <button
+                          type="button"
+                          aria-expanded={showSplitTradeoff}
+                          aria-label={t('author.distributionHelp')}
+                          onClick={() => setShowSplitTradeoff((current) => !current)}
+                          className="flex h-5 w-5 items-center justify-center rounded-full text-neutral-400 hover:text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                        >
+                          <HelpCircle className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
                   </div>
 
+                  {showSplitTradeoff && (newGitHubSplitPlatforms ? (
+                    <div className="rounded border border-emerald-300 bg-white p-2.5 text-[11px] space-y-1">
+                      <p className="text-emerald-800">{t('author.benefit', { text: splitPlatformTradeoff.benefit })}</p>
+                      <p className="text-amber-800">{t('author.cost', { text: splitPlatformTradeoff.cost })}</p>
+                    </div>
+                  ) : (
+                    <p className="rounded border border-emerald-300 bg-white p-2.5 text-[11px] text-neutral-700">
+                      {t('author.distributionSharedHelp')}
+                    </p>
+                  ))}
+
                   {newGitHubSplitPlatforms ? (
                     <>
-                      <div className="rounded border border-emerald-300 bg-white p-2.5 text-[11px] space-y-1">
-                        <p className="text-emerald-800">{t('author.benefit')}{splitPlatformTradeoff.benefit}</p>
-                        <p className="text-amber-800">{t('author.cost')}{splitPlatformTradeoff.cost}</p>
-                      </div>
                       {ASSET_PLATFORMS.map((platform) => {
                         const label = assetPlatformLabel(platform);
                         const rule = newPlatformRules[platform];
@@ -1759,9 +1832,6 @@ export const AuthorWorkbench: React.FC = () => {
                           ? t('author.splitSupported', { list: configuredSplitPlatforms.map((platform) => assetPlatformLabel(platform)).join(t('common.listSeparator')) })
                           : t('author.splitNeedsOne')}
                       </p>
-                      <p className="text-[11px] text-neutral-500">
-                        {t('author.splitExplain')}
-                      </p>
                     </>
                   ) : (
                     <>
@@ -1776,7 +1846,7 @@ export const AuthorWorkbench: React.FC = () => {
                       className="w-full text-xs px-2.5 py-1.5 rounded border border-neutral-300 focus:outline-none focus:border-emerald-600 bg-white font-mono"
                     />
                     <p className="mt-1 text-[11px] text-neutral-500">
-                      {t('author.assetRegexHint')}<code className="bg-neutral-100 px-1 py-0.5 rounded">^MyMod.*\.zip$</code>
+                      {t('author.assetRegexHint')}
                     </p>
                   </div>
 
@@ -1795,9 +1865,6 @@ export const AuthorWorkbench: React.FC = () => {
                       </span>
                     </label>
                   </div>
-                  <p className="text-[11px] text-neutral-500">
-                    {t('author.sharedNote')}
-                  </p>
                     </>
                   )}
                 </div>
@@ -1848,7 +1915,7 @@ export const AuthorWorkbench: React.FC = () => {
 
               <div>
                 <label className="block font-medium text-neutral-700 mb-1">
-                  {t('author.descriptionLabel', { lang: LANG_SHORT_LABELS[summaryLang] })}
+                  {t('author.descriptionLabel')}
                 </label>
                 <textarea
                   rows={6}
@@ -1857,9 +1924,6 @@ export const AuthorWorkbench: React.FC = () => {
                   onChange={(e) => setNewDescription((current) => withLocalizedValue(current, summaryLang, e.target.value))}
                   className="w-full text-xs px-2.5 py-1.5 rounded border border-neutral-300 focus:outline-none focus:border-emerald-600 font-mono"
                 />
-                <p className="mt-1 text-[11px] text-neutral-400">
-                  {t('author.descriptionHint')}
-                </p>
               </div>
 
               <div>
@@ -1871,7 +1935,6 @@ export const AuthorWorkbench: React.FC = () => {
                   placeholder={t('author.authorNamePlaceholder')}
                   className="w-full text-xs px-2.5 py-1.5 rounded border border-neutral-300 focus:outline-none focus:border-emerald-600"
                 />
-                <p className="mt-1 text-[11px] text-neutral-400">{t('author.authorNameHint')}</p>
               </div>
                   </div>
 

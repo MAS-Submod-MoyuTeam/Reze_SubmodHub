@@ -260,7 +260,7 @@ journal 事务阶段为 `planned -> prepared -> applying -> committing -> commit
 ### 分平台归档（本站上传源）
 `POST /api/v1/author/versions/{id}/archive?platform=windows|android`：为该版本上传**一个平台**的归档。
 - 作者工作台在版本**还没有任何归档**时先选这个版本的出包形状：`全平台共用一个包` 或 `按平台分别上传`；形状一旦落盘就不能换（混用返回 409 `archive_shape_conflict`），所以已上传的版本只保留「按已有形状重新上传」。分平台时上传按钮按模组声明的发布平台逐个出现。
-- 本站上传模组的 `supported_platforms` 由作者在新建/编辑模组时勾选（Windows / Android，至少一个；GitHub 源仍由分平台规则派生）。服务端对本地源校验并归一化这个集合：未知平台、重复项与显式空集合返回 400 `validation_failed`，大小写与别名归一成 `windows`/`android` 并按固定顺序保存；创建时**缺省**该字段按历史默认记为两个平台，编辑时缺省则保留原声明（只改元数据的编辑不会清空它）。目录展示与平台筛选都据此。
+- 本站上传模组的 `supported_platforms` 由作者在新建/编辑模组时确定，用的是与 GitHub 源同一个「发行平台」开关：**全平台兼容**（默认，固定为 Windows + Android）或**按平台适配**（展开 Windows / Android 勾选，至少一个；GitHub 源仍由分平台规则派生）。服务端对本地源校验并归一化这个集合：未知平台、重复项与显式空集合返回 400 `validation_failed`，大小写与别名归一成 `windows`/`android` 并按固定顺序保存；创建时**缺省**该字段按历史默认记为两个平台，编辑时缺省则保留原声明（只改元数据的编辑不会清空它）。目录展示与平台筛选都据此。
 - `POST /api/v1/author/versions/{id}/submit` 除要求每个已上传平台都有归档与报告外，还要求**分平台版本覆盖模组声明的全部平台**：缺少时返回 409 `archive_required` 并列出缺失平台。否则目录会向没有归档的平台展示一个下载必然 404 的版本。审核通过（`decision=approve`）与批准后发布（`.../publish`）会**再次**执行同一条覆盖校验：声明可能在提交后才被放宽，提交闸门也不能追溯此前的提交，因此上线前必须重新确认，失败同样是 409 `archive_required` 且不改动提交状态。
 - 不带 `platform` 时行为不变（单一归档覆盖全平台）。
 - 目标版本已经是另一形状时返回 409 `archive_shape_conflict`；未知平台返回 400 `unsupported_platform`。
@@ -269,6 +269,7 @@ journal 事务阶段为 `planned -> prepared -> applying -> committing -> commit
 - 响应额外返回 `platform` 与该版本当前完整的 `platform_assets`；扫描报告按平台区分（`scan_<version>-<platform>`，单一归档的版本仍是 `scan_<version>`）。服务端在每次上传后**只写本次上传平台自己的报告键**，版本摘要的 `scan_report_id` 因此固定指向「版本实际拥有的、按 `windows`→`android` 顺序排在最前的那个平台」，与最后一次上传的是哪个平台无关；重传 android 不会改动 windows 的报告。删除版本或退役版本会同时清掉该版本名下的**全部**平台报告键。
 - `POST /api/v1/author/versions/{id}/submit` 要求每个已声明的平台都有归档**且都有各自的扫描报告**；归档缺失返回 409 `archive_required`，扫描报告缺失返回 409 `scan_required`，两者都在消息里列出缺失平台。
 - 审核页按平台逐个展示报告：`GET /review/submissions/{id}` 额外返回 `scan_reports`（该版本名下的**全部**报告，键与上传时一致：`scan_<version>` 或 `scan_<version>-<platform>`），审核台据此为每个平台渲染一份，默认落在版本摘要平台；`scan_report` 仍保留为摘要平台那一份。缺少某平台报告时审核台显式提示「无法核对这个平台的文件变化」，而不是显示成 0 个文件。
+- 「文件变化」是**与上一个版本的差异**，不是本次提交自己的文件清单：同一响应里返回 `file_diffs`（键与 `scan_reports` 一致：`scan_<version>` 或 `scan_<version>-<platform>`），每项为 `{platform, baseline_version_id, baseline_version, baseline_report_missing?, added[], removed[], modified[]}`，条目形如 `{source, target, class, size, previous_sha256?, previous_size?}`。基线取该模组**已发布**的上一版本：优先 `latest_version_id`，它为空、指向被审版本本身或不是已发布状态时退回按版本号数值序（`compareVersionLabels`）最高的已发布版本；顶层另有 `baseline_version` 返回该记录（首个版本时该字段缺省）。比对**只按安装目标 `target`**：`added` 是本次独有的目标，`removed` 是基线独有的目标，`modified` 是同一目标但 `sha256`/`size`/`class` 有变（重打包换目录不算变化，`source` 不参与判定）。三种空态必须区分：首版（无 `baseline_version_id`，不做变化判定）、基线报告已被退役清掉（`baseline_report_missing: true`，变化未知，不等于「没变化」）、以及真正无差异（三个数组皆空且有基线）。
 - `GET /author/mods/{id}/versions` 的 `scan_reports` 同样包含当前页每个版本的**全部**平台报告。
 - 残余限制：已发布版本被新的分平台版本替换时（spritepack 替换路径），旧版本连同它名下的全部报告一起删除，`scan_report_snapshot` 只保留摘要平台那一份，其余平台只剩 `version_snapshot.platform_assets` 里的哈希与大小。驳回不会删报告，被驳回版本的各平台报告仍可从 `scan_reports` 查阅。
 

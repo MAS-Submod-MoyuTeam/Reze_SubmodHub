@@ -12,8 +12,6 @@ import {
   isCandidateVersionAllowed,
   formatLastSyncTime,
   getGitHubRepoUrl,
-  onDemandModeTradeoff,
-  DEFAULT_REFRESH_WINDOW_MINUTES,
   describeRefreshWindow,
   refreshWindowText,
 } from './sourceConfig';
@@ -58,17 +56,7 @@ test('builds github repository URL', () => {
   assert.equal(getGitHubRepoUrl('octocat', 'hello-world'), 'https://github.com/octocat/hello-world');
 });
 
-test('tradeoff copy tells the author what each mode costs', () => {
-  // The copy quotes the server's window, so the default text is the default value.
-  const defaultText = describeRefreshWindow(DEFAULT_REFRESH_WINDOW_MINUTES * 60);
-  const onDemand = onDemandModeTradeoff(defaultText);
-  assert.ok(onDemand.cost.includes(defaultText));
-  // The sweep means an idle mod is no longer permanently stale.
-  assert.ok(onDemand.cost.includes('后台巡检'));
-  // A different server-side window must reach the copy verbatim.
-  assert.ok(onDemandModeTradeoff('15 分钟').cost.includes('15 分钟'));
-  assert.ok(onDemandModeTradeoff('已关闭自动刷新').cost.includes('已关闭自动刷新'));
-
+test('refresh window copy stays readable', () => {
   // Second-level durations render as readable Chinese, never as raw seconds.
   assert.equal(describeRefreshWindow(60 * 60), '1 小时');
   assert.equal(describeRefreshWindow(90 * 60), '1 小时 30 分钟');
@@ -181,10 +169,12 @@ test('the submitted platform set is derived from the source configuration', () =
   );
 });
 
-test('platform tradeoff copy states one-platform and all-or-nothing rules', () => {
+test('platform tradeoff copy says a blank platform means incompatible', () => {
   const copy = platformModeTradeoff();
   // The benefit must not keep claiming both platforms always ship.
   assert.ok(!copy.benefit.includes('Windows 与 Android'));
-  assert.ok(copy.cost.includes('只支持'));
-  assert.ok(copy.cost.includes('整体跳过'));
+  assert.ok(copy.benefit.includes('适配文件'));
+  // Leaving a platform empty is "incompatible", not "published without a download".
+  assert.ok(copy.cost.includes('不兼容此平台'));
+  assert.ok(copy.cost.includes('android'));
 });

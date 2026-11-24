@@ -8,6 +8,7 @@
  * 3. 同一键的 `{placeholder}` 集合必须一致 —— en 侧漏 `{count}` 时英文会少一段信息。
  * 4. 字典里存在的键必须真有人用 —— 否则「补了键但没接线」会被误认为已完成。
  * 5. 非注释代码里不该出现中文 UI 字面量 —— 这是最容易被 grep 批量替换漏掉的一类。
+ * 6. 调用点必须传齐模板里的占位符 —— 漏传时界面直接把 `{value}` 连同花括号显示出来。
  *
  * 已登记的欠账见 `wiring-baseline.ts`，由 `wiring-baseline.test.ts` 保证只减不增。
  */
@@ -56,6 +57,15 @@ for (const [label, root, messages, extraRoots] of [
       result.placeholderMismatch,
       [],
       `这些键的占位符在 zh/en 之间不一致：${result.placeholderMismatch.join(', ')}`,
+    );
+  });
+
+  test(`${label}: 调用点传齐了模板里的占位符`, () => {
+    const result = audit();
+    assert.deepEqual(
+      result.callPlaceholderMismatch,
+      [],
+      `这些调用点漏传占位符（界面会显示 {value} 这样的花括号原文）：${result.callPlaceholderMismatch.join(' | ')}`,
     );
   });
 

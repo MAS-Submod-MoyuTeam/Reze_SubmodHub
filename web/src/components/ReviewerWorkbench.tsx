@@ -10,6 +10,7 @@ import { assetPlatformLabel } from '../types/submodhub';
 import { formatVersionLabel } from './versionHistory';
 import { tabSegmentClass } from './selectionStyles';
 import { formatBytes } from './formatBytes';
+import { ReviewFileDiffSummary } from './ReviewFileDiff';
 import { shortHash } from './clientDownload';
 import { reviewArchiveErrorText, triggerArchiveSave } from './reviewArchive';
 import { fetchReviewArchive, getReviewSubmission, listReviewSubmissions, listReviewAudit, platformScanReportId } from '../../../ui/submission-api';
@@ -95,6 +96,15 @@ export const ReviewerWorkbench: React.FC = () => {
       : null),
     [reviewDetail, selectedServerReport, chosenPlatform, shippedPlatforms?.length],
   );
+  // The optional chosen platform: undefined for a single-archive submission,
+  // because its one report is filed under the version-wide key.
+  const reportKey = reviewDetail && shippedPlatforms?.length ? platformScanReportId(reviewDetail.version.id, chosenPlatform) : undefined;
+  // The comparison shown above the file tree. It is keyed like `scan_reports`, so
+  // the platform a reviewer switched to is the platform whose diff is on screen.
+  const selectedDiff = reviewDetail
+    ? reviewDetail.file_diffs?.[reportKey ?? platformScanReportId(reviewDetail.version.id)]
+    : undefined;
+  const reportUnsupportedCount = selectedServerReport?.unsupported?.length || 0;
   // The per-file table is reference material: these counts let the folded summary
   // still say whether opening it is worth a reviewer's time.
   const reportFiles = activeReport?.files ?? [];
@@ -500,15 +510,31 @@ export const ReviewerWorkbench: React.FC = () => {
                         </span>
                       )}
                     </div>
-                    {selectedServerReport && (
-                      <div><span className="font-semibold">{shippedPlatforms?.length ? t('reviewer.reportChanges', { platform: assetPlatformLabel(chosenPlatform) }) : t('reviewer.fileChanges')}</span>{t('reviewer.reportCounts', { files: selectedServerReport.files?.length || 0, unsupported: selectedServerReport.unsupported?.length || 0, conflicts: selectedServerReport.conflicts?.length || 0 })}</div>
-                    )}
-                    {selectedServerReport?.sprite_sets && <div className="space-y-1"><span className="font-semibold">{t('reviewer.spriteSets')}</span>{t('reviewer.spriteSetCount', { count: selectedServerReport.sprite_sets.length })}<div className="max-h-36 overflow-auto border border-sky-200 bg-white rounded p-2">{selectedServerReport.sprite_sets.map((set) => <div key={set.id}>{set.name}{t('common.colon')}{set.items.map((item) => item.display_name).join(t('common.listSeparator'))}</div>)}</div></div>}
-                    {selectedServerReport?.files && selectedServerReport.files.length > 0 && (
-                      <div className="max-h-40 overflow-auto border border-sky-200 bg-white rounded">
-                        {selectedServerReport.files.map((file, index) => <div key={index} className="px-2 py-1 font-mono text-[10px] border-b border-neutral-100 last:border-0">{file.source || '-'} → {file.target || '-'} ({file.class || 'file'}, {file.size || 0} bytes)</div>)}
+                    {(selectedDiff || reportUnsupportedCount > 0) && (
+                      <div className="space-y-2">
+                        {selectedDiff && (
+                          <>
+                            <div className="font-semibold">
+                              {shippedPlatforms?.length
+                                ? t('reviewer.reportChangesPlatform', { platform: assetPlatformLabel(chosenPlatform) })
+                                : t('reviewer.reportChanges')}
+                            </div>
+                            {/* The point of this block is the comparison, not the inventory:
+                                what the new build adds, drops or rewrites against the mod's
+                                previous build. The complete file list of the submission lives
+                                in the package tree below, so reprinting it here would only bury
+                                the answer under every file that did not change. */}
+                            <ReviewFileDiffSummary diff={selectedDiff} />
+                          </>
+                        )}
+                        {reportUnsupportedCount > 0 && (
+                          <div className="text-[11px] text-amber-800" data-diff-state="unsupported">
+                            {t('reviewer.reportUnsupported', { count: reportUnsupportedCount })}
+                          </div>
+                        )}
                       </div>
                     )}
+                    {selectedServerReport?.sprite_sets && <div className="space-y-1"><span className="font-semibold">{t('reviewer.spriteSets')}</span>{t('reviewer.spriteSetCount', { count: selectedServerReport.sprite_sets.length })}<div className="max-h-36 overflow-auto border border-sky-200 bg-white rounded p-2">{selectedServerReport.sprite_sets.map((set) => <div key={set.id}>{set.name}{t('common.colon')}{set.items.map((item) => item.display_name).join(t('common.listSeparator'))}</div>)}</div></div>}
                   </div>
                 )}
 
@@ -554,8 +580,10 @@ export const ReviewerWorkbench: React.FC = () => {
                           )}
                         </p>
                         <div className="text-[11px] text-neutral-400 font-mono">
-                          {t('reviewer.scriptStats', { count: activeReport.resource_stats.scripts_count })}{' '}
-                          {(activeReport.resource_stats.total_size_bytes / 1024).toFixed(1)} KB
+                          {t('reviewer.scriptStats', {
+                            count: activeReport.resource_stats.scripts_count,
+                            size: `${(activeReport.resource_stats.total_size_bytes / 1024).toFixed(1)} KB`,
+                          })}
                         </div>
                       </div>
 

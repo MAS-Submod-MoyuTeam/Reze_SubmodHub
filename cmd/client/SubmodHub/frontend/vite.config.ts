@@ -38,6 +38,9 @@ export default defineConfig({
     proxy: browserMode
       ? {
           "/local": "http://127.0.0.1:18083",
+          // 精灵包缩略图走本地资源通道（见 cmd/client/SubmodHub/spritethumbs.go）：
+          // 浏览器调试模式也要能取到，否则列表只剩占位图。
+          "/__spritethumb__": "http://127.0.0.1:18083",
           "/api": "https://rezehub.0721play.icu",
         }
       : undefined,

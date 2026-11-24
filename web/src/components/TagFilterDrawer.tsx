@@ -220,7 +220,7 @@ export const TagFilterDrawer: React.FC<Props> = ({
                       onClick={() => setCollapse((current) => ({ ...current, [row.main.name]: !expanded }))}
                       aria-expanded={expanded}
                       aria-label={expanded
-                        ? t('tagFilter.collapse', { name: resolveTagName(row.main.name, displayNames, lang) })
+                        ? t('tagFilter.collapse', { name: resolveTagName(row.main.name, displayNames, lang), count: row.children.length })
                         : t('tagFilter.expand', { name: resolveTagName(row.main.name, displayNames, lang), count: row.children.length })}
                       data-testid={`tag-filter-toggle-${row.main.name}`}
                       className="mt-1 p-0.5 rounded text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700 cursor-pointer active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"

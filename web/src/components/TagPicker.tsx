@@ -131,9 +131,6 @@ export const TagPicker: React.FC<Props> = ({ groups, value, onChange, max = MAX_
           })}
         </div>
       )}
-      <p className="text-[11px] text-neutral-500">
-        {value.length === 0 ? t('tagPicker.atLeastOne') : ''}{t('tagPicker.hint')}
-      </p>
     </div>
   );
 };

@@ -10,24 +10,21 @@ import (
 	"net/http"
 	"os"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
 )
 
+// latestPublishedVersionID names the published version a mod falls back to after
+// the previous one is unpublished. Labels are compared numerically: a raw string
+// sort puts "1.4.2.2" above "1.4.10.0", which would point the mod — and the review
+// page's baseline — at an older build than the one users install.
 func latestPublishedVersionID(c Catalog, modID string) string {
-	ids := make([]string, 0)
-	for id, v := range c.Versions {
-		if v.ModID == modID && v.State == "published" {
-			ids = append(ids, id)
-		}
-	}
-	sort.Slice(ids, func(i, j int) bool { return c.Versions[ids[i]].Version > c.Versions[ids[j]].Version })
-	if len(ids) == 0 {
+	best := highestPublishedVersion(c, modID, "")
+	if best.ID == "" {
 		return ""
 	}
-	return ids[0]
+	return best.ID
 }
 
 // The reviewed replacement is already published in memory. Preserve old
@@ -300,12 +297,35 @@ func (s *Store) reviewSubmissionResource(w http.ResponseWriter, r *http.Request)
 				}
 			}
 			version, report := sub.reviewVersion(s.Catalog.Versions[sub.VersionID], s.Catalog.ScanReports)
+			reports := s.versionScanReports(version)
+			// A rejected submission's report lives in the frozen snapshot, not in the
+			// catalog, so the diff below needs that entry too. The snapshot is filed
+			// under the same key the live record used, which is what the page looks up.
+			if report != nil {
+				snapshotKey := version.ScanReportID
+				if snapshotKey == "" {
+					snapshotKey = scanReportKey(version.ID, "")
+				}
+				if _, ok := reports[snapshotKey]; !ok {
+					reports[snapshotKey] = *report
+				}
+			}
 			// `scan_report` stays the version summary a single-archive version has
 			// always had; `scan_reports` carries every platform's own report so a
 			// reviewer can examine the file list of each build before deciding.
+			// `file_diffs` is the comparison the summary line is really about: what
+			// this build adds, drops or rewrites relative to the mod's previous
+			// build, keyed like `scan_reports`.
 			// `archive_availability` names the builds this page can actually fetch,
 			// so the workspace never offers a download that cannot succeed.
-			writeJSON(w, http.StatusOK, map[string]any{"submission": sub.SanitizeForClient(), "mod": mod, "version": version.SanitizeForClient(), "scan_report": report, "scan_reports": s.versionScanReports(version), "archive_availability": version.reviewArchiveAvailability()})
+			baseline := reviewBaselineVersion(s.Catalog, sub.ModID, version.ID)
+			payload := map[string]any{"submission": sub.SanitizeForClient(), "mod": mod, "version": version.SanitizeForClient(), "scan_report": report, "scan_reports": reports, "file_diffs": reviewFileDiffs(s.Catalog, version, baseline, reports), "archive_availability": version.reviewArchiveAvailability()}
+			// A first release has no baseline, and `null` would read as "there is one,
+			// but empty"; the field is simply absent then.
+			if baseline.ID != "" {
+				payload["baseline_version"] = baseline.SanitizeForClient()
+			}
+			writeJSON(w, http.StatusOK, payload)
 			return
 		}
 		writeError(w, 404, "not_found", "submission was not found")

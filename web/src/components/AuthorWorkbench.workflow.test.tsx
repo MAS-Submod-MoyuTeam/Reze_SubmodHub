@@ -2,10 +2,12 @@
  * 新建模组弹窗的「复制 GitHub Action 文件」在源码包分配模式下也必须可用。
  *
  * 源码包模式没有文件名正则可填：过去这条路径把「有正则」当成生成文件的唯一
- * 前提，作者勾了「无匹配时使用 Release source code ZIP」之后按钮仍然是灰的，
- * 等于这个仓库用不了发版通知。这里钉住两件事：
+ * 前提，作者勾了「未匹配到文件时使用源码包」之后按钮仍然是灰的，等于这个仓库
+ * 用不了发版通知。第 1 步也改为只报「文件分发方式」：Action 里写哪几条规则由
+ * 发行平台决定，所以这里钉住两件事：
  * - 勾上源码包兜底后按钮立刻可用（规则里带的是兜底标记，不是空对象）；
- * - 第 1 步的说明改口成源码包，而不是让作者去找一条自己没填过的正则。
+ * - 第 1 步从「你尚未填写发行平台」变成具体分发方式，而不是让作者去找一条
+ *   自己没填过的正则。
  */
 import React, { act } from 'react';
 import { test } from 'node:test';
@@ -92,12 +94,15 @@ test('源码包分配模式下也能生成发版通知文件', { timeout: 60000 
     // 没有任何文件名规则时按钮必须是灰的：空规则发出去没有意义。
     const copyButton = () => buttonByText(app.doc, '复制 GitHub Action 文件');
     assert.equal(copyButton().disabled, true);
+    assert.match(app.doc.body.textContent || '', /你尚未填写发行平台/);
 
     // 源码包模式没有正则可填，勾上兜底就够了。
     await app.toggle('gh_source_code_fallback');
     assert.equal(copyButton().disabled, false);
-    assert.match(app.doc.body.textContent || '', /确认源码包兜底/);
-    assert.doesNotMatch(app.doc.body.textContent || '', /确认文件名规则/);
+    // 第 1 步只说分发方式：勾好之后状态行是具体的那种分发方式。
+    assert.match(app.doc.body.textContent || '', /第 1 步：确认文件分发方式/);
+    assert.match(app.doc.body.textContent || '', /发行平台：全平台兼容/);
+    assert.doesNotMatch(app.doc.body.textContent || '', /你尚未填写发行平台/);
   } finally {
     await app.dispose();
     const globals = globalThis as unknown as Record<string, unknown>;

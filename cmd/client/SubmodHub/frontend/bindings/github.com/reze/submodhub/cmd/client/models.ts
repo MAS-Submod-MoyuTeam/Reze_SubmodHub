@@ -276,7 +276,12 @@ export interface Spritepack {
     "gift_unlocked"?: boolean | null;
     "complete": boolean;
     "missing": string[] | null;
-    "preview": string;
+
+    /**
+     * PreviewURL 是客户端资源通道上的相对路径（`/__spritethumb__/<name>.png`），
+     * 不再是内联的 base64 图：整包列表的响应体必须留在 KB 级，原因见 spritethumbs.go。
+     */
+    "preview_url": string;
 }
 
 export interface SpritepackDeleteResult {

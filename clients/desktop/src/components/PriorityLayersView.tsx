@@ -14,7 +14,6 @@ import {
   Eye,
   FileText,
   Sliders,
-  ShieldCheck,
   Info,
 } from 'lucide-react';
 import { InstalledItem } from '../types/client';
@@ -708,17 +707,6 @@ export const PriorityLayersView: React.FC<PriorityLayersViewProps> = ({
           <div className="flex-1 overflow-y-auto p-4 space-y-4">
             {rightTab === 'preview' ? (
               <>
-                {/* Notice header */}
-                <div className="p-3 rounded-lg bg-neutral-900/80 border border-neutral-800 text-xs text-neutral-300 space-y-1">
-                  <div className="flex items-center gap-1.5 font-semibold text-neutral-200">
-                    <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                    <span>{t('priorityView.previewMechanismTitle')}</span>
-                  </div>
-                  <p className="text-[11px] text-neutral-400 leading-relaxed">
-                    {t('priorityView.previewMechanismBody')}
-                  </p>
-                </div>
-
                 {previewLoading && (
                   <div className="p-8 flex flex-col items-center justify-center text-xs text-neutral-400 gap-2">
                     <Loader2 className="w-5 h-5 animate-spin text-emerald-500" />

@@ -298,7 +298,7 @@ public class WailsBridge {
             Log.w(TAG, "Bridge not initialized, cannot handle message");
             return "{\"error\":\"Bridge not initialized\"}";
         }
-        if (DEBUG) Log.d(TAG, "Message from JS: " + message);
+        if (DEBUG) Log.d(TAG, "Message from JS: " + WailsJSBridge.truncate(message, 2048));
         try {
             return nativeHandleMessage(message);
         } catch (Exception e) {
@@ -315,7 +315,7 @@ public class WailsBridge {
         if (!initialized) {
             return "{\"ok\":false,\"error\":\"Bridge not initialized\"}";
         }
-        if (DEBUG) Log.d(TAG, "Runtime call: " + payload);
+        if (DEBUG) Log.d(TAG, "Runtime call: " + WailsJSBridge.truncate(payload, 2048));
         try {
             return nativeHandleRuntimeCall(payload);
         } catch (Exception e) {

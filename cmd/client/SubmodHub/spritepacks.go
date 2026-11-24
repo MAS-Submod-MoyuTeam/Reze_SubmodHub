@@ -2,7 +2,6 @@ package main
 
 import (
 	_ "embed"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -24,7 +23,9 @@ type Spritepack struct {
 	GiftUnlocked *bool    `json:"gift_unlocked,omitempty"`
 	Complete     bool     `json:"complete"`
 	Missing      []string `json:"missing"`
-	Preview      string   `json:"preview"`
+	// PreviewURL 是客户端资源通道上的相对路径（`/__spritethumb__/<name>.png`），
+	// 不再是内联的 base64 图：整包列表的响应体必须留在 KB 级，原因见 spritethumbs.go。
+	PreviewURL string `json:"preview_url"`
 }
 
 type spriteJSON struct {
@@ -124,11 +125,14 @@ func (s *DesktopService) spritepackWithGiftState(file string, giftState *masPers
 		if !spriteName.MatchString(spec.Select.Thumb) {
 			item.Missing = append(item.Missing, "无效缩略图代码")
 		} else {
-			preview, readErr := os.ReadFile(filepath.Join(base, "thumbs", thumbPrefix+spec.Select.Thumb+".png"))
-			if readErr != nil {
+			// 只登记 URL，不读图：图由 <img> 按 URL 走本地资源通道取，
+			// 列表响应体里一个字节的图片数据都不该出现。
+			thumbFile := spriteThumbFileName(thumbPrefix, spec.Select.Thumb)
+			info, statErr := os.Stat(filepath.Join(base, "thumbs", thumbFile))
+			if statErr != nil || info.IsDir() || info.Size() <= 0 || info.Size() > spriteThumbMaxSourceBytes {
 				item.Missing = append(item.Missing, "缩略图")
-			} else if len(preview) <= 2<<20 {
-				item.Preview = "data:image/png;base64," + base64.StdEncoding.EncodeToString(preview)
+			} else {
+				item.PreviewURL = spriteThumbURL(thumbFile)
 			}
 		}
 	}

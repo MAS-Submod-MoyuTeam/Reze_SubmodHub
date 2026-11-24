@@ -77,7 +77,8 @@ test('每一项按「标签名 + 小号灰色描述」排，没有自由输入',
   assert.match(html, /#音乐/);
   assert.match(html, /播放与切换背景音乐/);
   assert.match(html, /已选 0\/8/);
-  assert.match(html, /至少选择一个标签/);
+  assert.equal(html.includes('至少选择一个标签'), false, 'picker 下方不再常驻提示；缺标签由保存时的 toast 承担');
+  assert.equal(html.includes('标签由管理员维护'), false, '管理员维护说明也已移除');
   assert.equal(html.includes('<input'), false, 'the picker must not offer a free-form tag input');
   // 描述用更小的字号与灰色，不能和标签名同级。
   assert.match(html, /text-\[10px\][^"]*text-neutral-500/);

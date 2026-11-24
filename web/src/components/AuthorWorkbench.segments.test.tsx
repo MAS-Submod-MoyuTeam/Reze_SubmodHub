@@ -8,6 +8,7 @@
  *   上几乎看不出区别。选中项必须是实心主色，并且 `aria-pressed` 与视觉一致。
  *
  * 断言只认两件事：`aria-pressed` 反映真实选中态，选中项的 class 里确实有主色填充。
+ * 另外钉住「版本发现方式」的左右顺序：推荐项（发版通知）在左，按需抓取在右。
  */
 import React, { act } from 'react';
 import { test } from 'node:test';
@@ -72,6 +73,11 @@ function mount() {
         el.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
       });
     },
+    async clickElement(el: Element) {
+      await act(async () => {
+        el.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+      });
+    },
     // 工作台里有延时回调（作者列表刷新）；不卸载干净的话 jsdom 的计时器会在
     // 全局对象还原之后再触发，把测试进程吊住。
     async dispose() {
@@ -87,7 +93,24 @@ test('版本发现方式默认是发版通知，分段控件的选中态靠实�
     await app.paint();
     await app.click('新建模组草稿');
 
-    // 本地源先行：发行平台的两个按钮默认都发布，选中态必须是实心主色。
+    // 本地源先行：发行平台与 GitHub 段是同一个开关，默认落在「全平台兼容」，
+    // 也就是 Windows 与 Android 一起发；选中态必须是实心主色。
+    const shared = buttonByText(app.doc, '全平台兼容');
+    assert.equal(shared.getAttribute('aria-pressed'), 'true');
+    assert.match(shared.className, new RegExp(SELECTED_BG));
+    assert.equal(buttonByText(app.doc, '按平台适配').getAttribute('aria-pressed'), 'false');
+    // 全平台兼容时不展开平台勾选：不是「默认把两个都勾上」，而是根本不问。
+    assert.equal([...app.doc.querySelectorAll('button')].some((el) => (el.textContent || '').trim() === 'Android'), false);
+    // 问号此时就在，点开说的是「什么时候该改成按平台适配」。
+    const localHelp = app.doc.querySelector('button[aria-label="发行平台的说明"]');
+    assert.ok(localHelp, '全平台兼容也应有问号');
+    await app.clickElement(localHelp!);
+    assert.match(app.doc.body.textContent || '', /如果不同平台的文件不同，请选择按平台适配/);
+
+    // 只有切到「按平台适配」才展开两个平台，展开时默认还是都发。
+    await app.click('按平台适配');
+    assert.equal(buttonByText(app.doc, '全平台兼容').getAttribute('aria-pressed'), 'false');
+    assert.match(buttonByText(app.doc, '按平台适配').className, new RegExp(SELECTED_BG));
     const windows = buttonByText(app.doc, 'Windows');
     const android = buttonByText(app.doc, 'Android');
     assert.equal(windows.getAttribute('aria-pressed'), 'true');
@@ -101,6 +124,11 @@ test('版本发现方式默认是发版通知，分段控件的选中态靠实�
     assert.doesNotMatch(buttonByText(app.doc, 'Android').className, new RegExp(SELECTED_BG));
     assert.match(buttonByText(app.doc, 'Windows').className, new RegExp(SELECTED_BG));
 
+    // 切回全平台兼容要把勾选补全，否则提交的平台集合还停在上一次的子集。
+    await app.click('全平台兼容');
+    await app.click('按平台适配');
+    assert.equal(buttonByText(app.doc, 'Android').getAttribute('aria-pressed'), 'true');
+
     // 切到 GitHub Releases：默认必须是「发版通知」，按需抓取不能带「（默认）」字样。
     await app.click('GitHub Releases');
     assert.equal(buttonByText(app.doc, 'GitHub Releases').getAttribute('aria-pressed'), 'true');
@@ -110,6 +138,10 @@ test('版本发现方式默认是发版通知，分段控件的选中态靠实�
     assert.equal(onDemand.getAttribute('aria-pressed'), 'false');
     assert.match(notify.className, new RegExp(SELECTED_BG));
     assert.doesNotMatch(onDemand.className, new RegExp(SELECTED_BG));
+
+    // 左右顺序：推荐项在左、按需抓取在右（作者反馈要这么排）。
+    const discoveryOrder = [...notify.parentElement!.querySelectorAll('button')].map((el) => (el.textContent || '').trim());
+    assert.deepEqual(discoveryOrder, ['发版通知（推荐）', '站内按需抓取']);
 
     // 手动改选按需抓取时，选中态同样要跟着走。
     await app.click('站内按需抓取');

@@ -27,7 +27,7 @@ func TestSpritepackScanAndGift(t *testing.T) {
 	write("mod_assets/thumbs/clothes-shirt.png", "preview")
 	service := &DesktopService{root: root}
 	items, err := service.ScanInstalledSpritepacks()
-	if err != nil || len(items) != 1 || !items[0].Complete || items[0].Preview == "" || items[0].Group != "casual" {
+	if err != nil || len(items) != 1 || !items[0].Complete || items[0].PreviewURL != "/__spritethumb__/clothes-shirt.png" || items[0].Group != "casual" {
 		t.Fatalf("scan: %+v, %v", items, err)
 	}
 	if items[0].GiftUnlocked != nil {

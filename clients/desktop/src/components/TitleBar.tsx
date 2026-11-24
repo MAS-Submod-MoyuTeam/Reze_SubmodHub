@@ -164,9 +164,11 @@ export const TitleBar: React.FC<TitleBarProps> = ({
               v{__APP_VERSION__}
             </span>
           )}
-          <span className="hidden text-[11px] text-neutral-400 font-mono lg:inline">
-            {isAndroid ? 'Android' : 'PC Client'}
-          </span>
+          {isAndroid && (
+            <span className="hidden text-[11px] text-neutral-400 font-mono lg:inline">
+              Android
+            </span>
+          )}
         </div>
 
         <div className="h-3.5 w-px bg-neutral-800 mx-0.5 sm:mx-1 shrink-0" />
@@ -195,9 +197,6 @@ export const TitleBar: React.FC<TitleBarProps> = ({
                 onClick={() => setDropdownOpen(false)}
               />
               <div className="wails-no-drag absolute left-0 mt-1 w-80 max-w-[calc(100vw-1.5rem)] bg-neutral-900 border border-neutral-700 rounded-md shadow-xl py-1 z-50">
-                <div className="px-3 py-1.5 text-[11px] font-medium text-neutral-400 border-b border-neutral-800">
-                  {t('titleBar.instancePickerHint')}
-                </div>
                 {installations.map((inst) => (
                   <button
                     key={inst.id}

@@ -126,6 +126,9 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	// 本地资源路由（精灵包缩略图等）必须先于静态资源/API 代理接住，WebView 才能
+	// 按 URL 取二进制，而不是让列表响应把图片内联成 base64 回传。
+	handler = withLocalRoutes(handler, service)
 	setGlobalAssetHandler(handler)
 	// Windows 上把 `rezehub://` 指向当前 exe（HKCU，免管理员、幂等）。
 	// 失败不影响启动：表现为「点链接没反应」，而不是程序起不来。

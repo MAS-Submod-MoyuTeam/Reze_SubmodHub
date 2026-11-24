@@ -190,31 +190,20 @@ export function suggestPlatformRegex(platform: AssetPlatform): string {
 }
 
 /**
- * 分平台分发的取舍：它换来「每个平台拿到自己的包」，代价是作者要为每个想支持的
- * 平台单独维护一条规则。只填一个平台就只支持这一个平台，但已配置的平台缺资产时
- * 这次 Release 会整体跳过，不会只发布一半。
+ * 分平台适配的取舍：它换来「不同平台拿到各自的适配文件」，代价是作者要为每个
+ * 想支持的平台单独维护一条规则。留空的平台就是「不兼容此平台」，目录不会向
+ * 那个平台展示这个模组，也不会产出下载。
  */
 export function platformModeTradeoff(): DiscoveryModeTradeoff {
   return {
-    benefit: '每个已配置的平台各自下载对应的包，安装包里不会再混入另一平台的脚本与资源。',
-    cost: '只有填了规则的平台才会发布；只填一个平台就是只支持该平台，另一个平台不会产出下载。已配置的平台必须在同一次 Release 里匹配到资产，缺任何一个时这次 Release 会被整体跳过。',
+    benefit: '可为不同平台分发不同的适配文件。',
+    cost: '如果对应平台留空，则表示不兼容此平台。如只填写了windows正则，则android端的用户默认看不到此子模组。',
   };
 }
 
 export interface DiscoveryModeTradeoff {
   benefit: string;
   cost: string;
-}
-
-/**
- * 站内按需抓取的取舍。这是默认模式，不需要作者做任何额外工作。
- * 窗口必须传入服务端实际生效的值，不能让作者看到与设置不符的文案。
- */
-export function onDemandModeTradeoff(windowText: string): DiscoveryModeTradeoff {
-  return {
-    benefit: '不需要任何额外文件，站内会在有人查看该模组时自动去 GitHub 抓取 Releases。',
-    cost: `距上次检查超过 ${windowText} 才会回源：有人打开该模组时立即补抓，无人访问时也会由后台巡检兜底。`,
-  };
 }
 
 export function isCandidateVersionAllowed(mod?: { source_type?: string } | null): boolean {

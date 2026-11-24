@@ -20,7 +20,17 @@ export interface ApiCursorPage<T> { items: T[]; total: number; page_size: number
 export interface ReviewPageQuery { page: number; pageSize: number; state?: string }
 export interface AuthorModQuery { pageSize: number; cursor?: string; focusModId?: string }
 export interface ApiReviewSubmission { id: string; mod_id: string; version_id: string; author_id: string; state: string; created_at: string; mod_title: string; author_name: string; version_str: string; category: 'submod' | 'spritepack' }
-export interface ApiReviewDetail { submission: ApiSubmission; mod: ApiMod; version: ApiVersion; scan_report?: ServerScanReport; scan_reports?: Record<string, ServerScanReport>; archive_availability: ReviewArchiveAvailability }
+// One changed file of a reviewed build. `size`/`previous_size` are orientation
+// only — the server decides "modified" by hash, so an unchanged size cannot hide
+// a rewritten payload.
+export interface ApiReviewFileChange { source: string; target: string; class: string; size: number; previous_size?: number; previous_sha256?: string }
+// The change set of one report against the mod's previous build, keyed like
+// `scan_reports`. `baseline_version_id` is absent for a first release, and
+// `baseline_report_missing` says the previous build exists but this server no
+// longer holds the report that would explain the difference — distinct from an
+// empty diff, which means nothing changed.
+export interface ApiReviewFileDiff { platform?: string; baseline_version_id?: string; baseline_version?: string; baseline_report_missing?: boolean; added: ApiReviewFileChange[]; removed: ApiReviewFileChange[]; modified: ApiReviewFileChange[] }
+export interface ApiReviewDetail { submission: ApiSubmission; mod: ApiMod; version: ApiVersion; scan_report?: ServerScanReport; scan_reports?: Record<string, ServerScanReport>; file_diffs?: Record<string, ApiReviewFileDiff>; baseline_version?: ApiVersion; archive_availability: ReviewArchiveAvailability }
 // Which builds of the submission this server can actually hand over. A deleted
 // version keeps its submission but no bytes, and a rejection freezes the reviewed
 // build into a path-less snapshot, so `shared` and `platforms` are both derived

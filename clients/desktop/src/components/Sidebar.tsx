@@ -80,10 +80,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <aside className="hidden md:flex w-64 bg-neutral-900/90 border-r border-neutral-800 flex-col justify-between shrink-0 select-none">
       {/* Top Nav Section */}
       <div className="p-3">
-        <div className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
-          {t('sidebar.console')}
-        </div>
-
         <nav className="space-y-1">
           {navItems.map((item) => {
             const Icon = item.icon;

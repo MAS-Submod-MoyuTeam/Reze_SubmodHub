@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  History,
   RotateCcw,
   FolderArchive,
 } from 'lucide-react';
@@ -22,21 +21,6 @@ export const OperationsView: React.FC<OperationsViewProps> = ({
 
   return (
     <div className="flex-1 flex flex-col h-full overflow-hidden bg-neutral-950">
-      {/* Top Header */}
-      <div className="p-4 border-b border-neutral-800 bg-neutral-900/50 flex flex-col md:flex-row md:items-center justify-between gap-3 shrink-0">
-        <div>
-          <div className="flex items-center gap-2">
-            <History className="w-4 h-4 text-emerald-400" />
-            <h2 className="text-sm font-bold text-neutral-100">
-              {t('operationsView.heading')}
-            </h2>
-          </div>
-          <p className="text-xs text-neutral-400 mt-0.5">
-            {t('operationsView.subtitle')}
-          </p>
-        </div>
-      </div>
-
       {/* Main Content Area */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         {/* Operations History and Recovery List */}
