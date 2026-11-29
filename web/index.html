@@ -9,9 +9,16 @@
     -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#ffffff" />
+    <!--
+      favicon 的两种形状都要给：浏览器的标签页优先用 SVG（矢量、任意缩放都清晰），
+      但 Windows 快捷方式、部分旧内核与「添加到主屏幕」只认 .ico。两者都是自包含
+      资源——SVG 里内嵌位图而不是 href 外部 png，否则浏览器按独立文档渲染时拿不到
+      外部文件，图标会是空白。
+    -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48 64x64" href="/favicon.ico" />
     <link rel="icon" type="image/png" sizes="32x32" href="/app-icon.png" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <title>RezeHub - Monika After Story 模组站</title>
     <meta name="description" content="RezeHub 是 Monika After Story (MAS) 的模组站：浏览和下载模组，作者在这里发布新版本，审核员在这里检查每个包。" />
     <meta property="og:title" content="RezeHub - Monika After Story 模组站" />
