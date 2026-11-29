@@ -16,13 +16,9 @@ export const zh: Record<string, string> = {
   // ── 通用动词 / 状态词 ─────────────────────────────────────────────
   'app.documentTitle': 'RezeHub - Monika After Story 模组站',
   'app.documentDescription': 'RezeHub 是 Monika After Story (MAS) 的模组站：浏览和下载模组，作者在这里发布新版本，审核员在这里检查每个包。',
-  'common.save': '保存',
   'common.cancel': '取消',
   'common.delete': '删除',
-  'common.confirm': '确认',
   'common.close': '关闭',
-  'common.loading': '加载中…',
-  'common.error': '出错了',
   'common.retry': '重试',
   'common.edit': '编辑',
   'common.copied': '已复制',

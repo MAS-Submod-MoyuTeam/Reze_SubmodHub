@@ -4,11 +4,6 @@
 // 加同一个键；两边键集合必须完全一致（dictionary.test.ts 会列出单边缺键）。
 
 export const zh: Record<string, string> = {
-  'common.save': '保存',
-  'common.delete': '删除',
-  'common.confirm': '确认',
-  'common.loading': '加载中…',
-  'common.error': '出错了',
   'common.cancel': '取消',
   'common.close': '关闭',
   'common.collapse': '收起',

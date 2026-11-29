@@ -3,11 +3,6 @@
 // Add `'namespace.key': 'text',` here and the same key in messages/zh.ts.
 
 export const en: Record<string, string> = {
-  'common.save': 'Save',
-  'common.delete': 'Delete',
-  'common.confirm': 'Confirm',
-  'common.loading': 'Loading…',
-  'common.error': 'Something went wrong',
   'common.cancel': 'Cancel',
   'common.close': 'Close',
   'common.collapse': 'Collapse',

@@ -53,7 +53,10 @@ test('键名符合「名字空间.语义」的点分约定', () => {
 });
 
 test('common.* 的必备键都在', () => {
-  const required = ['save', 'cancel', 'delete', 'confirm', 'close', 'loading', 'error'].map((name) => `common.${name}`);
+  // 只列**组件之间真的共用**的那几个：按钮的取消/关闭/删除、失败后的重试。
+  // 不再罗列 save/confirm/loading/error —— 它们没有任何调用点，留着只会让
+  // 「字典里有、界面上永远不出现」，正是 i18n 管理页里最难分辨的一类噪音。
+  const required = ['cancel', 'close', 'delete', 'retry'].map((name) => `common.${name}`);
   for (const lang of LANGS) {
     const missing = required.filter((key) => !keysByLang[lang].includes(key));
     assert.deepEqual(missing, [], `${lang} 缺少的 common 键：${missing.join(', ')}`);

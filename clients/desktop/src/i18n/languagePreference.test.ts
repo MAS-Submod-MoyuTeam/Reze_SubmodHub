@@ -48,8 +48,10 @@ test('the stored preference is what detectInitialLang reads first', () => {
 });
 
 test('translate falls back to Chinese and then to the key itself', () => {
-  assert.equal(translate('zh', 'common.save'), '保存');
-  assert.equal(translate('en', 'common.save'), 'Save');
+  // 用一个两个语言都有的常用键当探针；具体是哪一条不重要，重要的是「命中字典」
+  // 与「没命中时回落到键名」这两条路径。
+  assert.equal(translate('zh', 'common.cancel'), '取消');
+  assert.equal(translate('en', 'common.cancel'), 'Cancel');
   assert.equal(translate('en', 'does.not.exist'), 'does.not.exist');
   assert.equal(interpolate('{a} of {b}', { a: 1, b: 2 }), '1 of 2');
   // 未知占位符保持原样，漏传变量在界面上看得见。

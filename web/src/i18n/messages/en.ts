@@ -17,13 +17,9 @@ export const en: Record<string, string> = {
   // ── Shared verbs / states ─────────────────────────────────────────
   'app.documentTitle': 'RezeHub - Monika After Story mod site',
   'app.documentDescription': 'RezeHub is a mod site for Monika After Story (MAS): browse and download mods, authors publish new versions here, and reviewers check every package.',
-  'common.save': 'Save',
   'common.cancel': 'Cancel',
   'common.delete': 'Delete',
-  'common.confirm': 'Confirm',
   'common.close': 'Close',
-  'common.loading': 'Loading…',
-  'common.error': 'Something went wrong',
   'common.retry': 'Retry',
   'common.edit': 'Edit',
   'common.copied': 'Copied',

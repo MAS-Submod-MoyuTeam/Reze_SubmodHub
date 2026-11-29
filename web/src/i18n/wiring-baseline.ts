@@ -1,256 +1,46 @@
 /**
- * 已知多语言欠账基线。
+ * 多语言守卫的已知例外。
  *
- * 这些条目**目前确实违反**下方 wiring.test.ts 的不变量，但都不在本次改动范围内，
- * 或者属于「先建键、后接线」的中间态。把它们显式记下来，是为了让守卫只对
- * **新增**违规报警——基线清单一旦允许无痛增长，守卫就退化成摆设。
+ * `wiring.test.ts` 的不变量是「字典里的每个键都有人用」。下面这些键**确实在用**，
+ * 只是用在了静态扫描看不见的地方——键名由查表函数或后端返回值决定，源码里没有
+ * `t('这个键')` 这样的字面量调用：
  *
- * 收敛方式：每修掉一条就从这里删一条。清单只应缩短，不应变长。
- * 若确实需要新增，必须在提交说明里写清为什么这一条暂时无法修。
+ *   1. 错误码 → 键名映射表（`describeCatalogError`、`DownloadNodeSettings` 的
+ *      `DOWNLOAD_NODE_ERRORS`）：表里只写键名字符串，真正的 `t()` 在别处。
+ *   2. 平台 / 来源标签的 `labelKey` 字段（`catalogPlatforms`、`deliveryLabelKey`）。
+ *   3. 「先存键名、稍后渲染」的状态（`setTagCatalogError('tagFilter.loadFailed')`）。
+ *
+ * 它们删掉就会在对应分支上显示成键名本身，所以必须留着。清单只应缩短：真正的
+ * 孤儿键已经清空，以后新增的孤儿键会直接让守卫变红，不需要往这里登记。
  */
-
-/** 字典里有、但源码暂未引用的键。多为迁移期「同一含义建了两个名字」。 */
-export const KNOWN_UNUSED_KEYS: readonly string[] = [
-  // admin.*：与 `admin.clearDirect` / `admin.sync*` 现行命名重复的旧键
-  'admin.clearToken',
-  'admin.errorCode',
-  'admin.syncActive',
-  'admin.syncSaveFailed',
-  'admin.tokenBodyAfter',
-  'admin.tokenBodyBefore',
-  'admin.tokenBodyMiddle',
-  'admin.tokenClassic',
-  'admin.tokenFineGrained',
-  'admin.tokenNoMasterKeyAfter',
-  'admin.tokenPlainWarningAfter',
-  'admin.tokenQuota',
-  'admin.tokenScopes',
-  // author.*：作者工作台改用 `heroBadge` / `filter*` 等新键后遗留的旧键
-  'author.approveReasonLabel',
-  'author.atLeastOnePlatform',
-  'author.atLeastOneTag',
-  'author.badge',
-  'author.binaryExplain',
-  'author.binaryNotice',
-  'author.blockers',
-  'author.catalogNotReady',
-  'author.catalogNotReadyImport',
-  'author.copyFailed',
-  'author.copying',
-  'author.createVersionConfirm',
-  'author.defaultReviewer',
-  'author.deleteDraftConfirm',
-  'author.deleteDraftMod',
-  'author.deleteOld',
-  'author.deleteVersionConfirm',
-  'author.depLabel',
-  'author.depLinked',
-  'author.depLinkedTo',
-  'author.depNotLinked',
-  'author.depRangeAria2',
-  'author.deprecate',
-  'author.deprecateReasonPrompt',
-  'author.detailDeps',
-  'author.discovery',
-  'author.discoveryNotify',
-  'author.draftInProgress',
-  'author.dragHint',
-  'author.editCandidateVersion',
-  'author.editMeta',
-  'author.editRejected',
-  'author.existingImage',
-  'author.firstVersion',
-  'author.githubImportBody',
-  'author.githubImportTitle',
-  'author.historyFailed',
-  'author.imageAlt',
-  'author.imageFormats',
-  'author.imagePending',
-  'author.immutable',
-  'author.importToast',
-  'author.importVersionNotes',
-  'author.invalidSource',
-  'author.latestInCatalog',
-  'author.latestOnPublish',
-  'author.masLabel',
-  'author.modsFailed',
-  'author.myMods',
-  'author.newDraftShort',
-  'author.noAccessBody',
-  'author.noAccessTitle',
-  'author.noVersions',
-  'author.notifyBenefit',
-  'author.notifyCopy',
-  'author.notifyCost',
-  'author.notifyNeedRules',
-  'author.notifyShared',
-  'author.notifyStep1',
-  'author.notifyStep1Body',
-  'author.notifyStep2',
-  'author.openFullReport',
-  'author.openPublished',
-  'author.pagerHistory',
-  'author.pagerLabelMods',
-  'author.pagerMods',
-  'author.pagerVersions',
-  'author.pendingImage',
-  'author.pendingTag',
-  'author.pickMod',
-  'author.platformRule',
-  'author.platformRuleEmpty',
-  'author.platformRuleOk',
-  'author.platformRuleSource',
-  'author.publishDash',
-  'author.refreshNotice',
-  'author.registrationConfidence',
-  'author.registrationId',
-  'author.releaseUrlLabel',
-  'author.removeImage',
-  'author.reportBinary',
-  'author.reportBlockers',
-  'author.reportDone',
-  'author.reportFiles',
-  'author.reportFilesCount',
-  'author.reportGiftCategory',
-  'author.reportGifts',
-  'author.reportGiftsCount',
-  'author.reportHashCol',
-  'author.reportKind',
-  'author.reportMeta',
-  'author.reportNoRegistrations',
-  'author.reportNoWarnings',
-  'author.reportPathCol',
-  'author.reportRegistrations',
-  'author.reportSizeCol',
-  'author.reportTitle',
-  'author.reportUnmapped',
-  'author.reportWarnCol',
-  'author.reportWarnings',
-  'author.reviewerName',
-  'author.saveVersionMeta',
-  'author.scanReport',
-  'author.sharedExplain',
-  'author.shippingLabel',
-  'author.shippingShared',
-  'author.shippingSplit',
-  'author.sourceCodePkg',
-  'author.sourceFallback',
-  'author.sourceFallbackHint',
-  'author.sourceGithub',
-  'author.sourceOnly',
-  'author.splitNeedOne',
-  'author.startImport',
-  'author.state',
-  'author.subtitle',
-  'author.tabMods',
-  'author.tabSubmissions',
-  'author.tagCatalogReadFailed',
-  'author.title',
-  'author.undeprecate',
-  'author.undeprecateConfirm',
-  'author.underReview',
-  'author.unpublish',
-  'author.unpublishConfirm',
-  'author.unpublishReasonPrompt',
-  'author.uploadingBody',
-  'author.uploadingKey',
-  'author.uploadingTitle',
-  'author.versionList',
-  'author.versionUnknown',
-  'author.versionUploadHint',
-  'author.versionsFailed',
-  'author.viewReport',
-  // catalog.* / clientDownload.*
+export const KNOWN_DYNAMIC_KEYS: readonly string[] = [
+  // 目录错误码 → 文案（CatalogView 的 `describeCatalogError` 映射表）
   'catalog.errorInvalidResponse',
   'catalog.errorServer',
+  // 平台筛选的 `labelKey`（components/catalogPlatforms.ts）
   'catalog.platformAll',
+  // 下载来源标签（components/clientDownload.ts 的 `deliveryLabelKey`）
   'clientDownload.sourceCloudreve',
   'clientDownload.sourceGithub',
-  // content.*：状态与分类文案，展示处改用 author.filter*/detail.* 后遗留
-  'content.bytes',
-  'content.category.spritepack',
-  'content.category.submod',
-  'content.createdAtMissing',
-  'content.neverSynced',
-  'content.noSummary',
-  'content.none',
-  'content.state.approved',
-  'content.state.deprecated',
-  'content.state.draft',
-  'content.state.published',
-  'content.state.ready_for_review',
-  'content.state.rejected',
-  'content.state.unpublished',
-  'content.state.uploaded',
-  // downloadNode.*：桌面端下载节点提示，web 端未使用
-  'downloadNode.deleteAria',
-  'downloadNode.editAria',
+  // 下载节点错误码 → 文案（components/DownloadNodeSettings.tsx 的映射表）
   'downloadNode.errAuth',
   'downloadNode.errConflict',
   'downloadNode.errForbidden',
   'downloadNode.errGeneric',
   'downloadNode.errMasterKey',
   'downloadNode.errTimeout',
-  'localized.missing',
-  // reviewer.*：审核台改用 hero*/tree* 等新键后遗留
-  'reviewer.archiveMissing',
-  'reviewer.archiveMissingPlatform',
-  'reviewer.auditFailed',
-  'reviewer.auditSubtitle',
-  'reviewer.auditTitle',
-  'reviewer.author',
-  'reviewer.badge',
-  'reviewer.blockers',
-  'reviewer.changeSummary',
-  'reviewer.colWarnings',
-  'reviewer.collapse',
-  'reviewer.conflictClean',
-  'reviewer.conflictFound',
-  'reviewer.conflictTitle',
-  'reviewer.dependencies',
-  'reviewer.derivedGifts',
-  'reviewer.derivedNone',
-  'reviewer.derivedNoneFound',
-  'reviewer.detailFailed',
-  'reviewer.downloadArchivePlatform',
-  'reviewer.downloading',
-  'reviewer.emptyFailed',
-  'reviewer.emptyLoading',
-  'reviewer.expand',
-  'reviewer.fileTreeTitleValue',
-  'reviewer.missingReport',
-  'reviewer.modSummary',
-  'reviewer.noAccessBody',
-  'reviewer.noAccessTitle',
-  'reviewer.pagerAudit',
-  'reviewer.pagerQueue',
-  'reviewer.perPlatformHint',
-  'reviewer.publishImmutable',
-  'reviewer.queueFailed',
-  'reviewer.reasonApprovePlaceholder',
-  'reviewer.reasonRejectPlaceholder',
-  'reviewer.releaseNotes',
-  'reviewer.scriptTitle',
-  'reviewer.spriteSetsCount',
-  'reviewer.subtitle',
-  'reviewer.tabAudit',
-  'reviewer.tabAuditWithCount',
-  'reviewer.tabQueue',
-  'reviewer.title',
-  'reviewer.treeBinaries',
-  'reviewer.treeExpand',
-  'reviewer.treeSummary',
-  'reviewer.treeTitle',
+  // 标签目录读取失败时先存键名，抽屉渲染时再翻译（CatalogView → TagFilterDrawer）
   'tagFilter.loadFailed',
 ];
 
 /**
- * 桌面端「静态扫描看不见、但运行时真的在用」的键。
+ * 桌面端同类的动态键。
  *
- * 这些全部通过三元表达式选中：`t(cond ? 'a' : 'b')`。扫描器只认字面量参数，
- * 所以它们看起来没人用。**不要删除这些键**，删了对应分支的文案就变成键名。
+ * 这些全部通过三元表达式或后端阶段码选中：`t(cond ? 'a' : 'b')`、`t(progress.stage)`。
+ * 扫描器只认字面量参数，所以它们看起来没人用。**不要删除这些键**，删了对应分支
+ * 的文案就变成键名。
  */
-export const KNOWN_UNUSED_KEYS_DESKTOP: readonly string[] = [
+export const KNOWN_DYNAMIC_KEYS_DESKTOP: readonly string[] = [
   // `t(c.priority === 'single_registration' ? 'A' : 'B')` —— 三元选中，扫描看不见。
   // 曾经因为「扫描无引用」被误删，导致 AdoptModal 的候选说明变成键名。
   'adoptModal.candidateMulti',
@@ -277,7 +67,7 @@ export const KNOWN_UNUSED_KEYS_DESKTOP: readonly string[] = [
 /**
  * 允许暂时保留中文残留的文件。
  *
- * 与 KNOWN_UNUSED_KEYS 不同，这些是**运行时会渲染**的中文，属于真实漏译，
+ * 与上面的动态键不同，这些是**运行时会渲染**的中文，属于真实漏译，
  * 只是因为改动面大而留到后续。每修一个文件就从这里删掉对应条目。
  */
 export const KNOWN_CJK_FILES: readonly { file: string; reason: string }[] = [

@@ -17,20 +17,17 @@ import assert from 'node:assert/strict';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { auditUi } from './wiring-audit';
-import { KNOWN_CJK_FILES, KNOWN_UNUSED_KEYS, KNOWN_UNUSED_KEYS_DESKTOP } from './wiring-baseline';
+import { KNOWN_CJK_FILES, KNOWN_DYNAMIC_KEYS, KNOWN_DYNAMIC_KEYS_DESKTOP } from './wiring-baseline';
 
-/** 已登记欠账。守卫只报「新增」违规，不报已登记的那些。 */
+/** 已登记例外。守卫只报「新增」违规，不报这些静态扫描看不见的动态键。 */
 const ALLOW_UNUSED = new Set<string>([
   // dictionary.test.ts 的跨组件必备词汇：即使当前没有组件引用也必须存在。
-  'common.save',
   'common.cancel',
-  'common.delete',
-  'common.confirm',
   'common.close',
-  'common.loading',
-  'common.error',
-  ...KNOWN_UNUSED_KEYS,
-  ...KNOWN_UNUSED_KEYS_DESKTOP,
+  'common.delete',
+  'common.retry',
+  ...KNOWN_DYNAMIC_KEYS,
+  ...KNOWN_DYNAMIC_KEYS_DESKTOP,
 ]);
 const ALLOW_CJK = KNOWN_CJK_FILES;
 
@@ -78,7 +75,6 @@ for (const [label, root, messages, extraRoots] of [
       `字典里有这些键但没人用（说明接线漏了，或键该删）：${unexpected.join(', ')}`,
     );
   });
-
   test(`${label}: 非注释代码里没有中文 UI 字面量`, () => {
     const result = audit();
     const unexpected = result.cjk.filter((hit) => !ALLOW_CJK.some((allow) => hit.includes(allow.file)));
