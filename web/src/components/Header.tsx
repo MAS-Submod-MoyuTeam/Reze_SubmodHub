@@ -3,12 +3,20 @@ import { useApp, NavTab } from '../context/AppContext';
 import { User as UserIcon, Shield, Download } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { LanguageSwitcher } from './LanguageSwitcher';
+import { navPath } from '../route';
 
 interface HeaderProps {
   onOpenLoginModal: () => void;
   onOpenClientDownload: () => void;
 }
 
+/**
+ * 顶栏标签一律是真正的 `<a href>`，不是 `<button onClick>`。
+ *
+ * 地址栏要跟着标签变，靠的不能是「点一下顺手 push 一条」：中键新标签打开、
+ * 右键复制链接、悬停看状态栏、长按分享——这些浏览器能力只认 href。点击时仍然
+ * 拦下默认导航，由 App 的「状态 → 地址」统一处理历史，所以 SPA 的即时性不变。
+ */
 export const Header: React.FC<HeaderProps> = ({ onOpenLoginModal, onOpenClientDownload }) => {
   const {
     activeTab,
@@ -17,6 +25,14 @@ export const Header: React.FC<HeaderProps> = ({ onOpenLoginModal, onOpenClientDo
     logout,
   } = useApp();
   const { t } = useI18n();
+
+  /** 拦下真实导航：接下来由状态驱动历史，地址在同一个 effect 里更新。 */
+  const followTab = (event: React.MouseEvent<HTMLAnchorElement>, tab: NavTab) => {
+    // 让浏览器自己处理「新标签打开」的点击，不要在页面内改状态。
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    setActiveTab(tab);
+  };
 
   // 发布入口对所有已登录用户开放；审核和管理入口仅对管理员开放。
   // 这里不要再依赖旧的 author/reviewer 角色，否则普通登录用户无法提交模组。
@@ -46,12 +62,13 @@ export const Header: React.FC<HeaderProps> = ({ onOpenLoginModal, onOpenClientDo
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-2">
         {/* Zone 1: Single text element wordmark */}
         <div className="flex items-baseline gap-2 shrink-0">
-          <button
-            onClick={() => setActiveTab('catalog')}
+          <a
+            href={navPath('catalog')}
+            onClick={(event) => followTab(event, 'catalog')}
             className="text-lg font-semibold tracking-tight text-neutral-950 hover:text-emerald-700 active:text-emerald-800 transition-colors shrink-0 rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
           >
             RezeHub
-          </button>
+          </a>
           <span
             className="hidden sm:inline text-[10px] font-mono text-neutral-400"
             title={t('header.appVersionTitle', { version: __APP_VERSION__ })}
@@ -65,9 +82,10 @@ export const Header: React.FC<HeaderProps> = ({ onOpenLoginModal, onOpenClientDo
           {navLinks.map((link) => {
             const isActive = activeTab === link.id;
             return (
-              <button
+              <a
                 key={link.id}
-                onClick={() => setActiveTab(link.id)}
+                href={navPath(link.id)}
+                onClick={(event) => followTab(event, link.id)}
                 aria-current={isActive ? 'page' : undefined}
                 className={`relative py-1 text-xs sm:text-sm font-medium transition-colors whitespace-nowrap rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${
                   isActive
@@ -79,7 +97,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenLoginModal, onOpenClientDo
                 {isActive && (
                   <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-emerald-600" />
                 )}
-              </button>
+              </a>
             );
           })}
         </nav>
@@ -133,9 +151,10 @@ export const Header: React.FC<HeaderProps> = ({ onOpenLoginModal, onOpenClientDo
       {/* Mobile nav bar fallback */}
       <div className="md:hidden flex items-center gap-1 overflow-x-auto px-4 py-1.5 border-t border-neutral-100 text-xs">
         {navLinks.map((link) => (
-          <button
+          <a
             key={link.id}
-            onClick={() => setActiveTab(link.id)}
+            href={navPath(link.id)}
+            onClick={(event) => followTab(event, link.id)}
             aria-current={activeTab === link.id ? 'page' : undefined}
             className={`px-2.5 py-1 max-sm:min-h-9 rounded whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${
               activeTab === link.id
@@ -144,7 +163,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenLoginModal, onOpenClientDo
             }`}
           >
             {link.label}
-          </button>
+          </a>
         ))}
       </div>
     </header>

@@ -2,6 +2,11 @@ import React, { createContext, useContext, useState, useMemo, useCallback, useEf
 import { useI18n } from '../i18n';
 import { apiBase } from '../apiBase';
 import type { LocalizedText } from '../../../ui/localized-text';
+// 标签的定义属于地址：`route.ts` 同时持有「标签 → 路径」的映射，两处分开写
+// 迟早会漂移（某个标签有路径但没有标签名）。这里只做转出，供组件继续引用。
+import { tabFromLocation, type NavTab } from '../route';
+
+export type { NavTab };
 
 import {
   User,
@@ -19,12 +24,6 @@ import { mapServerScanReport } from './scanReport';
 import { refreshWindowText as formatRefreshWindow, type SourcePolicy } from '../components/sourceConfig';
 import { assetPlatformLabel } from '../types/submodhub';
 import { EMPTY_TAG_FILTER, toggleTagFilter, type TagFilterStates } from '../../../ui/tag-filter';
-
-export type NavTab =
-  | 'catalog'
-  | 'author'
-  | 'reviewer'
-  | 'admin';
 
 interface Toast {
   id: string;
@@ -139,7 +138,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // 操作反馈要跟随界面语言：这里取到的 `t` 供下面所有 toast 使用。
   const { t } = useI18n();
   // Navigation
-  const [activeTab, setActiveTab] = useState<NavTab>('catalog');
+  // 首屏标签由地址决定：`/setting` 直接落地就该是设置页，书签与分享链接才有意义。
+  const [activeTab, setActiveTab] = useState<NavTab>(() => tabFromLocation(typeof window === 'undefined' ? null : window.location));
   const [selectedModId, setSelectedModId] = useState<string | null>(null);
   const [detailModalModId, setDetailModalModId] = useState<string | null>(null);
 
