@@ -16,7 +16,9 @@ const plugins = [remarkGfm];
 
 /** 工厂而不是常量：链接的无障碍名称随 UI 语言变化。 */
 const buildComponents = (linkLabel?: string): Components => ({
-  pre: ({ children }) => <pre className="max-w-full overflow-x-auto whitespace-pre rounded border border-neutral-200 bg-neutral-100 p-3 text-xs leading-relaxed [&>code]:bg-transparent [&>code]:p-0">{children}</pre>,
+  // 窄屏把长行折行而不是横向滚动：日志/代码行在 360px 上被裁掉一半时，
+  // 用户既看不到内容，也猜不到右边还有东西（横向滚动条在手机上几乎不可见）。
+  pre: ({ children }) => <pre className="max-w-full overflow-x-auto whitespace-pre rounded border border-neutral-200 bg-neutral-100 p-3 text-xs leading-relaxed max-sm:whitespace-pre-wrap max-sm:break-words [&>code]:bg-transparent [&>code]:p-0">{children}</pre>,
   code: ({ children, className }) => <code className={`rounded bg-neutral-200 px-1 py-0.5 font-mono text-[0.9em] ${className || ''}`}>{children}</code>,
   a: ({ children, href, node }) => {
     // 只有图标、没有可见文字的链接，读屏器会念出裸 URL；给一个本地化的名称。

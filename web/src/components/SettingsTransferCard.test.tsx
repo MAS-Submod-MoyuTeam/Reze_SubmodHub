@@ -237,7 +237,7 @@ test('坏文件在本地就被挡住，不会有任何请求', async () => {
     assert.match(view.text(), /不是合法的 JSON/);
 
     await view.pickFile('newer.json', JSON.stringify({ ...transferDocument(), version: 2 }));
-    assert.match(view.text(), /版本不受支持/);
+    assert.match(view.text(), /版本不认得/);
   } finally {
     await view.cleanup();
   }

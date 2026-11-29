@@ -61,7 +61,7 @@ test('refresh window copy stays readable', () => {
   assert.equal(describeRefreshWindow(60 * 60), '1 小时');
   assert.equal(describeRefreshWindow(90 * 60), '1 小时 30 分钟');
   assert.equal(describeRefreshWindow(15 * 60), '15 分钟');
-  assert.equal(describeRefreshWindow(0), '已关闭自动刷新');
+  assert.equal(describeRefreshWindow(0), '不自动检查');
   assert.equal(refreshWindowText(null), '1 小时');
   assert.equal(refreshWindowText({ github_sync_max_age: '5400s', github_sync_max_age_seconds: 5400, github_sync_max_age_configured: true }), '1 小时 30 分钟');
 });
@@ -136,7 +136,7 @@ test('shared regex stays optional when per-platform rules exist', () => {
     platformRules: [],
   });
   assert.equal(empty.valid, false);
-  assert.ok(empty.error?.includes('至少需要配置一个平台'));
+  assert.ok(empty.error?.includes('至少要填一个平台'));
 });
 
 test('guesses a file name platform only when the tag is unambiguous', () => {
@@ -174,7 +174,7 @@ test('platform tradeoff copy says a blank platform means incompatible', () => {
   // The benefit must not keep claiming both platforms always ship.
   assert.ok(!copy.benefit.includes('Windows 与 Android'));
   assert.ok(copy.benefit.includes('适配文件'));
-  // Leaving a platform empty is "incompatible", not "published without a download".
-  assert.ok(copy.cost.includes('不兼容此平台'));
-  assert.ok(copy.cost.includes('android'));
+  // A blank platform is "incompatible", not "published without a download".
+  assert.ok(copy.cost.includes('不兼容'));
+  assert.match(copy.cost, /android/i);
 });

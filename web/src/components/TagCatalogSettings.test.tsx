@@ -95,7 +95,7 @@ test('the card renders the hierarchy, counts, and keeps saving disabled until di
   // 子标签默认折叠：计数仍然报出来，但列表里先不铺开。
   assert.match(html, /展开 工具 的子标签（1 个）/);
   assert.equal(html.includes('删除子标签 绘图'), false, '子标签默认收起');
-  assert.match(html, /保存后，从目录里删掉的标签会同时从模组上移除/);
+  assert.match(html, /保存后，删掉的标签会从模组上一起移除/);
   assert.equal((html.match(/保存目录/g) || []).length, 1);
   assert.equal((html.match(/disabled=""/g) || []).length >= 2, true, '恢复与保存都应在未改动时禁用');
 });

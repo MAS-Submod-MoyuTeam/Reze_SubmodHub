@@ -291,7 +291,7 @@ test('formatPriorityPlanActions annotates same-hash transfers vs content replace
   assert.equal(formatted[0].nextWinner, 'mod_a');
 
   assert.equal(formatted[1].isSameHashTransfer, true);
-  assert.ok(formatted[1].reason.includes('归属模组切换'));
+  assert.ok(formatted[1].reason.includes('只是换归属'));
 
   // Test with titleMap resolving mod_id to mod display title
   const formattedWithTitles = formatPriorityPlanActions(actions, {
@@ -329,7 +329,7 @@ test('canApplyPriorityPlan enforces preview-first and blocks bypass', () => {
   // 1. Without previewPlan: blocked with explicit message
   let res = canApplyPriorityPlan(baseParams, tZh);
   assert.equal(res.canApply, false);
-  assert.equal(res.reason, '请先计算并确认变更预览');
+  assert.equal(res.reason, '请先生成并确认预览');
 
   // 2. With valid previewPlan matching current draft
   const validPlan = { plan_id: 'plan_1', generation: 1, blockers: [] };
@@ -347,7 +347,7 @@ test('canApplyPriorityPlan enforces preview-first and blocks bypass', () => {
     currentDraftMap: { mod_a: 40, mod_b: 20 },
   }, tZh);
   assert.equal(res.canApply, false);
-  assert.ok(res.reason?.includes('草稿已变更'));
+  assert.ok(res.reason?.includes('优先级改过了'));
 
   // 4. Plan has blockers
   res = canApplyPriorityPlan({
@@ -355,7 +355,7 @@ test('canApplyPriorityPlan enforces preview-first and blocks bypass', () => {
     previewPlan: { ...validPlan, blockers: ['external_change_detected'] },
   }, tZh);
   assert.equal(res.canApply, false);
-  assert.ok(res.reason?.includes('存在阻断项'));
+  assert.ok(res.reason?.includes('有阻断项'));
 
   // 5. Preview is currently loading
   res = canApplyPriorityPlan({
@@ -363,7 +363,7 @@ test('canApplyPriorityPlan enforces preview-first and blocks bypass', () => {
     previewLoading: true,
   }, tZh);
   assert.equal(res.canApply, false);
-  assert.ok(res.reason?.includes('正在计算'));
+  assert.ok(res.reason?.includes('正在生成预览'));
 
   // 6. Instance switched
   res = canApplyPriorityPlan({
@@ -379,7 +379,7 @@ test('canApplyPriorityPlan enforces preview-first and blocks bypass', () => {
     currentGeneration: 2,
   }, tZh);
   assert.equal(res.canApply, false);
-  assert.ok(res.reason?.includes('状态版本已变更'));
+  assert.ok(res.reason?.includes('MAS 状态变了'));
 
   // 8. No changes
   res = canApplyPriorityPlan({

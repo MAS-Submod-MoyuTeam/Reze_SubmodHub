@@ -9,7 +9,7 @@ import { createRoot } from 'react-dom/client';
 import { JSDOM } from 'jsdom';
 
 // 启动时商店页的状态只由 App 决定：CatalogView 拿到的 `isCatalogRefreshing` 必须在首屏
-// 目录请求落地前就是 true，否则客户端会先闪一帧「未找到符合条件的模组」。
+// 目录请求落地前就是 true，否则客户端会先闪一帧「没有符合条件的模组」。
 // 这里和 App.update.test.tsx 一样，用真实 App 的 hooks/handler，把原生 I/O 与各视图换成替身。
 const desktop = fileURLToPath(new URL('../', import.meta.url));
 const appSource = await readFile(new URL('./App.tsx', import.meta.url), 'utf8');

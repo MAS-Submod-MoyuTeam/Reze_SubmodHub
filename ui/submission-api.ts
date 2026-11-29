@@ -30,6 +30,16 @@ export interface ApiReviewFileChange { source: string; target: string; class: st
 // longer holds the report that would explain the difference — distinct from an
 // empty diff, which means nothing changed.
 export interface ApiReviewFileDiff { platform?: string; baseline_version_id?: string; baseline_version?: string; baseline_report_missing?: boolean; added: ApiReviewFileChange[]; removed: ApiReviewFileChange[]; modified: ApiReviewFileChange[] }
+// One rendered line of a unified diff: the gutters that apply are the only ones
+// set, exactly like git leaves the other side blank.
+export interface ApiReviewDiffLine { kind: 'context' | 'added' | 'removed'; old_line?: number; new_line?: number; text: string }
+export interface ApiReviewDiffHunk { header: string; old_start: number; old_lines: number; new_start: number; new_lines: number; rows: ApiReviewDiffLine[] }
+// What one file's content became. `status` is the honest answer the page renders:
+// `text` carries hunks, `binary`/`too_large` mean the change is only visible as a
+// hash/size move, and `unavailable` means one side's bytes are gone — which is not
+// the same claim as "no change". `added`/`removed` count the whole comparison even
+// when `truncated` cut the body.
+export interface ApiReviewFileContentDiff { target: string; class: string; change: 'added' | 'removed' | 'modified'; status: 'text' | 'identical' | 'binary' | 'too_large' | 'unavailable'; added: number; removed: number; truncated?: boolean; whole_file?: boolean; hunks: ApiReviewDiffHunk[] }
 export interface ApiReviewDetail { submission: ApiSubmission; mod: ApiMod; version: ApiVersion; scan_report?: ServerScanReport; scan_reports?: Record<string, ServerScanReport>; file_diffs?: Record<string, ApiReviewFileDiff>; baseline_version?: ApiVersion; archive_availability: ReviewArchiveAvailability }
 // Which builds of the submission this server can actually hand over. A deleted
 // version keeps its submission but no bytes, and a rejection freezes the reviewed
@@ -91,6 +101,16 @@ export async function listReviewAudit(base: string, query: ReviewPageQuery, sign
   return json(await fetcher(endpoint(base, `/review/audit?${params}`), { credentials: 'same-origin', signal }));
 }
 export async function getReviewSubmission(base: string, id: string, fetcher: typeof fetch = fetch): Promise<ApiReviewDetail> { return json(await fetcher(endpoint(base, `/review/submissions/${encodeURIComponent(id)}`), { credentials: 'same-origin' })); }
+
+// fetchReviewFileDiff reads one file's before/after content. It is a separate
+// request on purpose: a submission can hold hundreds of files, and the review
+// page only opens the ones a reviewer actually expands. `platform` names the
+// build whose diff is wanted; a single-archive version ignores it.
+export async function fetchReviewFileDiff(base: string, submissionID: string, target: string, platform?: string, fetcher: typeof fetch = fetch, signal?: AbortSignal): Promise<ApiReviewFileContentDiff> {
+  const params = new URLSearchParams({ target });
+  if (platform) params.set('platform', platform);
+  return json(await fetcher(endpoint(base, `/review/submissions/${encodeURIComponent(submissionID)}/file-diff?${params}`), { credentials: 'same-origin', signal }));
+}
 export interface ReviewArchiveDownload { blob: Blob; filename: string; sha256: string; size_bytes: number }
 // Reviewers inspect the package a submission would publish. The public archive
 // endpoint answers for published versions only, so this is the only way to read the

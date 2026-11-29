@@ -124,7 +124,7 @@ test('warns when the server snapshot is too old to be authoritative', () => {
       onRetry={() => {}}
     />,
   );
-  assert.match(markup, /45 分钟没有成功读取 GitHub 发布信息/);
+  assert.match(markup, /45 分钟没读到 GitHub 的发布信息/);
 });
 
 test('explains an unavailable descriptor and offers a retry', () => {
@@ -154,7 +154,7 @@ test('reports a release without installable assets instead of rendering an empty
       onRetry={() => {}}
     />,
   );
-  assert.match(markup, /当前发布没有可安装的 Windows \/ Android 资产/);
+  assert.match(markup, /这个版本没有可安装的 Windows \/ Android 文件/);
   assert.doesNotMatch(markup, /从本站下载/);
 });
 
@@ -162,5 +162,5 @@ test('shows a loading state before the descriptor arrives', () => {
   const markup = render(
     <ClientDownloadPanel status="loading" release={null} device="windows" onDownload={() => {}} onRetry={() => {}} />,
   );
-  assert.match(markup, /正在获取最新客户端版本信息/);
+  assert.match(markup, /正在获取最新客户端版本…/);
 });

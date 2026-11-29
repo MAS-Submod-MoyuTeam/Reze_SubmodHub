@@ -518,7 +518,7 @@ test('androidDiagnostic: handles empty or undefined diagnostic with neutral fall
 test('androidDiagnostic: handles storage permission diagnostics without asserting missing game', () => {
   const denied = getAndroidDiagnosticInfo('storage_access_denied', undefined, tZh);
   assert.equal(denied.summary, '存储访问权限未授予');
-  assert.match(denied.detail, /尚未获得 Android 存储访问权限/);
+  assert.match(denied.detail, /还没拿到 Android 存储权限/);
   assert.doesNotMatch(denied.detail, /game/);
   assert.equal(denied.isPermissionIssue, true);
 

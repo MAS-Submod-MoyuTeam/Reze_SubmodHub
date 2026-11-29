@@ -155,7 +155,7 @@ test('统计、覆盖标记与内容欠账都显示出来', async () => {
   await view.click('已覆盖');
   const row = view.row('admin.tabI18n');
   assert.ok(row);
-  assert.match(row!.textContent ?? '', /使用基线/);
+  assert.match(row!.textContent ?? '', /用回原文/);
   await view.restore();
 });
 
@@ -178,7 +178,7 @@ test('「使用基线」等于删除覆盖：保存请求带修订号、CSRF 与
   await view.click('已覆盖');
   assert.ok(view.row('admin.tabI18n'));
 
-  await view.click('使用基线');
+  await view.click('用回原文');
   await view.click('保存 1 条');
 
   const patch = view.records.find((record) => record.method === 'PATCH');

@@ -64,10 +64,10 @@ export function SpritepackSets({ modID, showToast }: SpritepackSetsProps) {
           <h3 className="text-sm font-semibold text-neutral-900">{t('spritepack.setsTitle')}</h3>
           <p className="text-[11px] text-neutral-500 mt-1">{t('spritepack.setsSummary', { sets: sets.length, items: sets.reduce((sum, set) => sum + set.items.length, 0) })}</p>
         </div>
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={() => setSelected(selected.length === sets.length ? [] : sets.map((set) => set.id))} className="px-2.5 py-1.5 border border-neutral-300 rounded text-neutral-700 hover:bg-neutral-50 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">{selected.length === sets.length ? t('spritepack.clearAll') : t('spritepack.selectAll')}</button>
-          <button type="button" onClick={() => void download(selected)} disabled={!selected.length || downloading} className="px-3 py-1.5 bg-emerald-700 text-white rounded transition-colors hover:bg-emerald-800 disabled:opacity-40 flex items-center gap-1.5 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"><Download className="w-3.5 h-3.5" />{t('spritepack.downloadSelected', { count: selected.length })}</button>
-          <button type="button" onClick={() => void download(sets.map((set) => set.id))} disabled={!sets.length || downloading} className="px-3 py-1.5 border border-emerald-700 text-emerald-800 rounded transition-colors hover:bg-emerald-50 disabled:opacity-40 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">{t('spritepack.downloadAll')}</button>
+        <div className="flex flex-wrap items-center gap-2 max-sm:w-full sm:justify-end">
+          <button type="button" onClick={() => setSelected(selected.length === sets.length ? [] : sets.map((set) => set.id))} className="max-sm:min-h-9 px-2.5 py-1.5 border border-neutral-300 rounded text-neutral-700 hover:bg-neutral-50 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">{selected.length === sets.length ? t('spritepack.clearAll') : t('spritepack.selectAll')}</button>
+          <button type="button" onClick={() => void download(selected)} disabled={!selected.length || downloading} className="max-sm:min-h-9 px-3 py-1.5 bg-emerald-700 text-white rounded transition-colors hover:bg-emerald-800 disabled:opacity-40 flex items-center gap-1.5 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"><Download className="w-3.5 h-3.5" />{t('spritepack.downloadSelected', { count: selected.length })}</button>
+          <button type="button" onClick={() => void download(sets.map((set) => set.id))} disabled={!sets.length || downloading} className="max-sm:min-h-9 px-3 py-1.5 border border-emerald-700 text-emerald-800 rounded transition-colors hover:bg-emerald-50 disabled:opacity-40 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">{t('spritepack.downloadAll')}</button>
         </div>
       </div>
       {sets.map((set) => (
@@ -77,13 +77,13 @@ export function SpritepackSets({ modID, showToast }: SpritepackSetsProps) {
             <span className="font-semibold text-neutral-900">{set.name}</span>
             <span className="text-neutral-400">({set.items.length})</span>
           </label>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pl-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pl-0 sm:pl-5">
             {set.items.map((item, index) => (
               <div key={`${set.id}-${index}`} className="flex items-center gap-2 min-w-0">
                 {item.preview_url
                   ? <img src={item.preview_url} alt="" loading="lazy" className="w-14 h-14 shrink-0 object-contain bg-neutral-50 border border-neutral-200 rounded" />
                   : <span className="w-14 h-14 shrink-0 bg-neutral-50 border border-neutral-200 rounded flex items-center justify-center text-neutral-300"><ImageOff className="w-5 h-5" /></span>}
-                <span className="break-words min-w-0 text-neutral-700">{item.display_name}</span>
+                <span className="min-w-0 break-words text-neutral-700">{item.display_name}</span>
               </div>
             ))}
           </div>

@@ -42,7 +42,7 @@ export interface SourcePolicy {
 
 /** 秒数转成作者可读的中文时长，例如 3600 -> "1 小时"、5400 -> "1 小时 30 分钟"。 */
 export function describeRefreshWindow(seconds: number): string {
-  if (!Number.isFinite(seconds) || seconds <= 0) return '已关闭自动刷新';
+  if (!Number.isFinite(seconds) || seconds <= 0) return '不自动检查';
   const totalMinutes = Math.round(seconds / 60);
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
@@ -64,17 +64,17 @@ export function validateGitHubSourceInput(input: GitHubSourceInput): { valid: bo
   const sourceCode = Boolean(input.sourceCode);
 
   if (!owner) {
-    return { valid: false, error: 'GitHub 组织/用户名 (Owner) 不能为空' };
+    return { valid: false, error: '请填写 GitHub 组织或用户名' };
   }
   if (!/^[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?$/.test(owner)) {
-    return { valid: false, error: 'GitHub Owner 格式不合法，仅支持字母、数字和连字符' };
+    return { valid: false, error: 'GitHub 组织或用户名只能有字母、数字和连字符' };
   }
 
   if (!repo) {
-    return { valid: false, error: 'GitHub 仓库名 (Repo) 不能为空' };
+    return { valid: false, error: '请填写 GitHub 仓库名' };
   }
   if (!/^[a-zA-Z0-9_.-]+$/.test(repo)) {
-    return { valid: false, error: 'GitHub Repo 格式不合法，仅支持字母、数字、点、下划线和连字符' };
+    return { valid: false, error: 'GitHub 仓库名只能有字母、数字、点、下划线和连字符' };
   }
 
   // 分平台模式下每个平台各自带正则，全平台共用正则不再参与匹配，因此不能强制要求。
@@ -82,7 +82,7 @@ export function validateGitHubSourceInput(input: GitHubSourceInput): { valid: bo
   const platformRules = input.platformRules || [];
   const splitPlatforms = Boolean(input.platformMode) || platformRules.length > 0;
   if (!splitPlatforms && !assetRegex && !sourceCode) {
-    return { valid: false, error: '必须配置 Release 资产文件名正则或勾选允许使用源码包 ZIP' };
+    return { valid: false, error: '请填写 Release 文件名正则，或允许使用源码包 ZIP' };
   }
 
   if (splitPlatforms) {
@@ -94,7 +94,7 @@ export function validateGitHubSourceInput(input: GitHubSourceInput): { valid: bo
     try {
       new RegExp(assetRegex);
     } catch {
-      return { valid: false, error: 'Release 资产匹配正则表达式语法错误' };
+      return { valid: false, error: 'Release 文件名正则写错了' };
     }
   }
 
@@ -107,12 +107,12 @@ export function validatePlatformRule(platform: AssetPlatform, regex: string, sou
   if (!pattern) {
     if (sourceCode) return { valid: true };
     const label = platform === 'windows' ? 'Windows' : 'Android';
-    return { valid: false, error: `${label} 平台需要填写文件名正则，或勾选该平台允许使用源码包 ZIP` };
+    return { valid: false, error: `${label} 需要填文件名正则，或允许使用源码包 ZIP` };
   }
   try {
     new RegExp(pattern);
   } catch {
-    return { valid: false, error: `${platform === 'windows' ? 'Windows' : 'Android'} 平台的资产正则语法错误` };
+    return { valid: false, error: `${platform === 'windows' ? 'Windows' : 'Android'} 的文件名正则写错了` };
   }
   return { valid: true };
 }
@@ -163,7 +163,7 @@ export function supportedPlatformsForSource(input: {
 export function validatePlatformRules(rules: GitHubPlatformRule[]): { valid: boolean; error?: string } {
   const configured = rules.filter(isPlatformRuleConfigured);
   if (configured.length === 0) {
-    return { valid: false, error: '分平台分发至少需要配置一个平台（Windows 或 Android）' };
+    return { valid: false, error: '按平台适配时至少要填一个平台（Windows 或 Android）' };
   }
   for (const rule of configured) {
     const result = validatePlatformRule(rule.platform, rule.regex || '', Boolean(rule.source_code));
@@ -196,8 +196,8 @@ export function suggestPlatformRegex(platform: AssetPlatform): string {
  */
 export function platformModeTradeoff(): DiscoveryModeTradeoff {
   return {
-    benefit: '可为不同平台分发不同的适配文件。',
-    cost: '如果对应平台留空，则表示不兼容此平台。如只填写了windows正则，则android端的用户默认看不到此子模组。',
+    benefit: '可为不同平台分别上传适配文件。',
+    cost: '没勾的平台算不兼容：只勾了 Windows，Android 用户就看不到这个模组。',
   };
 }
 

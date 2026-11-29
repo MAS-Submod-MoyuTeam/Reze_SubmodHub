@@ -56,29 +56,29 @@ function totals(overrides: Partial<IntegrityTotals> = {}): IntegrityTotals {
 test('summarizeIntegrity reports a clean ledger without inventing numbers', () => {
   const summary = summarizeIntegrity(totals(), tZh);
   assert.equal(summary.tone, 'info');
-  assert.match(summary.text, /已安装文件 12 个，全部与账本一致/);
+  assert.match(summary.text, /已安装文件 12 个，全部和安装记录一致/);
 });
 
 test('summarizeIntegrity separates drift, layered overrides, and files without a ledger', () => {
   const summary = summarizeIntegrity(totals({ driftedFiles: 3, overriddenFiles: 2, unmanagedFiles: 7 }), tZh);
   assert.equal(summary.tone, 'warn');
-  assert.match(summary.text, /已安装文件 12 个，其中 3 个哈希与账本不一致/);
-  assert.match(summary.text, /2 个文件被其他模组覆盖（分层结果，非漂移）/);
+  assert.match(summary.text, /已安装文件 12 个，其中 3 个和安装记录对不上/);
+  assert.match(summary.text, /2 个文件被其他模组覆盖（分层结果，不算外部改动）/);
   // 没有账本的散落文件不能被算进「与账本一致」。
-  assert.match(summary.text, /7 个散落文件没有安装账本，未参与比对/);
-  assert.doesNotMatch(summary.text, /全部与账本一致/);
+  assert.match(summary.text, /7 个散落文件没有安装记录，没参与比对/);
+  assert.doesNotMatch(summary.text, /全部和安装记录一致/);
 });
 
 test('summarizeIntegrity refuses to claim an all-clear when nothing was checked', () => {
   const empty = summarizeIntegrity(totals({ modCount: 0 }), tZh);
   assert.equal(empty.tone, 'warn');
-  assert.match(empty.text, /当前没有可校验的已安装模组/);
+  assert.match(empty.text, /还没有校验：当前没有已安装的模组/);
 
   const noLedger = summarizeIntegrity(totals({ checkedFiles: 0, unmanagedFiles: 4 }), tZh);
   assert.equal(noLedger.tone, 'warn');
-  assert.match(noLedger.text, /没有任何已安装文件可供比对/);
+  assert.match(noLedger.text, /没有已安装的文件可以比对/);
 
   const unreadable = summarizeIntegrity(totals({ unreadableMods: ['A', 'B'] }), tZh);
   assert.equal(unreadable.tone, 'warn');
-  assert.match(unreadable.text, /2 个模组读取清单失败/);
+  assert.match(unreadable.text, /2 个模组的文件清单读不出来/);
 });

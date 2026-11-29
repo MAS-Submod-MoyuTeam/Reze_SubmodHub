@@ -213,7 +213,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 setSearchQuery(e.target.value);
                 setCursorPage(1);
               }}
-              className="w-full text-xs pl-9 pr-3 py-2 bg-neutral-50 border border-neutral-200 rounded-md focus:outline-none focus:border-emerald-600 focus:bg-white transition-colors"
+              className="w-full text-[13px] max-sm:min-h-10 pl-9 pr-3 py-2 bg-neutral-50 border border-neutral-200 rounded-md focus:outline-none focus:border-emerald-600 focus:bg-white transition-colors"
             />
             {searchQuery && (
               <button
@@ -243,7 +243,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                   setCursorPage(1);
                 }}
                 aria-pressed={categoryFilter === cat.id}
-                className={`px-2.5 py-1 rounded text-xs transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${
+                className={`px-2.5 py-1 max-sm:min-h-9 rounded text-xs transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${
                   categoryFilter === cat.id
                     ? 'bg-neutral-900 text-white font-medium'
                     : 'text-neutral-600 hover:bg-neutral-100'
@@ -265,7 +265,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                   setCursorPage(1);
                 }}
                 aria-pressed={platformFilter === p.id}
-                className={`px-2 py-0.5 rounded text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${
+                className={`px-2 py-0.5 max-sm:min-h-9 rounded text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${
                   platformFilter === p.id
                     ? 'bg-neutral-800 text-white font-medium'
                     : 'text-neutral-600 hover:bg-neutral-100'
@@ -277,7 +277,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             ))}
           </div>
 
-          {/* 标签筛选入口移到右下角悬浮按钮组（与刷新同排），点开是右侧抽屉。
+          {/* 标签筛选入口：宽屏在右下角悬浮按钮组里；窄屏悬浮组只留「返回顶部」，
+              所以这里必须保留一份可见入口，否则手机上点不到标签筛选。
               头部不再铺一行标签：目录标签一多就会把首屏挤掉。 */}
           <div className="flex items-center gap-1.5 min-w-0 flex-wrap max-sm:basis-full">
             <span className="text-neutral-400 font-medium mr-1">{t('catalog.tagsLabel')}</span>
@@ -287,7 +288,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               aria-haspopup="dialog"
               aria-expanded={tagDrawerOpen}
               data-testid="catalog-tags-inline"
-              className={`px-2 py-0.5 rounded text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${
+              className={`px-2 py-0.5 max-sm:min-h-9 rounded text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${
                 activeTagCount > 0
                   ? 'bg-emerald-700 text-white font-medium'
                   : 'text-neutral-600 hover:bg-neutral-100'
@@ -411,15 +412,17 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                   className="bg-white border border-neutral-200 rounded-lg p-5 flex flex-col justify-between hover:border-neutral-300 hover:shadow-sm transition-all group"
                 >
                   <div className="space-y-2.5">
-                    {/* Zero-Pill Header: Natural unboxed metadata with dot separators */}
-                    <div className="flex items-center gap-1.5 text-[11px] text-neutral-500">
-                      <span className="font-medium text-emerald-700">
+                    {/* Zero-Pill Header: Natural unboxed metadata with dot separators.
+                        窄屏上三个信息点会挤成「作者：Mon1- / innovation」这种断词，
+                        所以允许整条换行，并把每个片段保持不折断。 */}
+                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-neutral-500">
+                      <span className="font-medium text-emerald-700 whitespace-nowrap">
                         {isSpritepack ? t('catalog.kindSpritepack') : t('catalog.kindSubmod')}
                       </span>
                       <span aria-hidden="true">·</span>
-                      <span>{t('catalog.author', { name: mod.author.display_name })}</span>
+                      <span className="min-w-0 break-words">{t('catalog.author', { name: mod.author.display_name })}</span>
                       <span aria-hidden="true">·</span>
-                      <span className="font-mono tabular-nums">MAS {mod.mas_version_range}</span>
+                      <span className="font-mono tabular-nums whitespace-nowrap">MAS {mod.mas_version_range}</span>
                     </div>
 
                     {/* Title */}
@@ -461,7 +464,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => onSelectMod(mod.id)}
-                        className="text-xs text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 active:bg-neutral-200 font-medium px-2 py-1 rounded transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                        className="px-2 py-1 max-sm:min-h-9 text-xs font-medium text-neutral-600 transition-colors rounded hover:bg-neutral-100 hover:text-neutral-900 active:bg-neutral-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
                       >
                         {t('catalog.detail')}
                       </button>
@@ -473,7 +476,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                             onSelectMod(mod.id);
                           }
                         }}
-                        className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 hover:border-emerald-300 active:bg-emerald-200 rounded border border-emerald-200 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+                        className="flex items-center gap-1 px-2.5 py-1 max-sm:min-h-9 text-xs font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 hover:border-emerald-300 active:bg-emerald-200 rounded border border-emerald-200 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
                       >
                         <Download className="w-3.5 h-3.5" />
                         {t('catalog.download')}
@@ -506,8 +509,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
 
       {/* 悬浮控件：整页滚动时 `fixed` 才是相对于视口定位；`pointer-events-none` 铺满
           一层只为了让真正可点的按钮各自可点，不挡住下面的卡片。
-          标签按钮紧挨刷新按钮：两者都在这一组里，角标只报正在生效的标签数。 */}
-      <div className="fixed inset-x-0 bottom-[calc(1.5rem+env(safe-area-inset-bottom,0px))] z-30 px-4 sm:px-6 max-w-7xl mx-auto pointer-events-none flex flex-col items-end gap-3">
+          窄屏改成靠左：卡片的主操作都在右下角，靠右的圆钮会长期压在别人的「下载」上；
+          同时窄屏只保留「返回顶部」，标签与刷新在筛选条/计数行里已有同样入口。 */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(1.5rem+env(safe-area-inset-bottom,0px))] z-30 mx-auto flex max-w-7xl flex-col items-end px-4 max-sm:items-start sm:px-6">
         <div className="pointer-events-auto">
           <CatalogFloatingControls
             scrolled={scrolled}

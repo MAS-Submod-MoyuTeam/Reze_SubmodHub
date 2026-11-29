@@ -23,7 +23,7 @@ function buttonByText(doc: Document, text: string): HTMLButtonElement {
   return found as HTMLButtonElement;
 }
 
-const HELP_LABEL = '发行平台的说明';
+const HELP_LABEL = '发行平台说明';
 
 function mount() {
   const dom = new JSDOM('<div id="root"></div>', { url: 'http://localhost/', pretendToBeVisual: true });
@@ -105,14 +105,14 @@ test('发行平台的取舍说明默认收起，点问号才展开', { timeout: 
 
     // 点开：全平台兼容给的是判断依据，不是取舍清单。
     await app.clickElement(sharedHelp!);
-    assert.match(app.text(), /你的模组全平台适配，如果不同平台的文件不同，请选择按平台适配。/);
+    assert.match(app.text(), /全平台用同一个文件就选这里；不同平台的文件不一样，就选按平台适配。/);
     assert.doesNotMatch(app.text(), /可为不同平台分发不同的适配文件/);
 
     // 切到按平台适配：同一块面板换成好处与代价，问号保持展开。
     await app.click('按平台适配');
     assert.ok(buttonByText(app.doc, '按平台适配').getAttribute('aria-pressed') === 'true');
-    assert.match(app.text(), /好处：可为不同平台分发不同的适配文件。/);
-    assert.match(app.text(), /代价：如果对应平台留空，则表示不兼容此平台。/);
+    assert.match(app.text(), /好处：可为不同平台分别上传适配文件。/);
+    assert.match(app.text(), /代价：没勾的平台算不兼容/);
     assert.doesNotMatch(app.text(), /你的模组全平台适配/);
 
     // 再点一次收起。

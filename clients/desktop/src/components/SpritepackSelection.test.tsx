@@ -115,7 +115,7 @@ test('SpritepackSelection: deselecting all displays uninstall prompt for known_i
     />
   );
 
-  assert.match(html, /已取消所有套装。点击下方“卸载此精灵包”将彻底卸载此模组。/);
+  assert.match(html, /所有套装都取消了。点下面的「卸载此精灵包」会整个卸载这个模组。/);
 });
 
 test('SpritepackSelection: first_install displays zero-selection blocking alert and no installed prompt', () => {
@@ -137,7 +137,7 @@ test('SpritepackSelection: first_install displays zero-selection blocking alert 
 
   // Must not have installed prompt
   assert.doesNotMatch(html, /已选择当前安装的项目/);
-  assert.match(html, /请至少选择一个套装以继续安装。/);
+  assert.match(html, /请至少选一个套装再继续。/);
 });
 
 test('SpritepackSelection: unknown_installed displays legacy warning and risk confirmation checkbox', () => {

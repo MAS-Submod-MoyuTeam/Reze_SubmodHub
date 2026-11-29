@@ -73,7 +73,7 @@ test('CatalogView: a failed catalog load shows a retry state, never the empty-re
   // The real failure detail must survive; a generic network guess would hide
   // 5xx and parse errors behind "check your network".
   assert.match(html, /fetch failed/);
-  assert.doesNotMatch(html, /未找到符合条件的模组/);
+  assert.doesNotMatch(html, /没有符合条件的模组/);
   assert.match(retryButtonMarkup(html), /重新加载目录/);
   assert.doesNotMatch(retryButtonMarkup(html), /disabled=""/, 'the retry entry must stay clickable while idle');
 });
@@ -128,7 +128,7 @@ test('CatalogView: a healthy catalog renders neither the failure nor the empty-r
   const html = renderCatalog({ mods: [mockMod], catalogError: null });
 
   assert.doesNotMatch(html, /目录加载失败/);
-  assert.doesNotMatch(html, /未找到符合条件的模组/);
+  assert.doesNotMatch(html, /没有符合条件的模组/);
   assert.match(html, /Monika AI Voice/);
 });
 
@@ -136,7 +136,7 @@ test('CatalogView: a catalog request with no data yet renders a loading skeleton
   const html = renderCatalog({ mods: [], catalogError: null, isCatalogRefreshing: true });
 
   // 客户端启动时 mods 一定是空的；在真实目录到达之前，界面不能先报「没找到」。
-  assert.doesNotMatch(html, /未找到符合条件的模组/);
+  assert.doesNotMatch(html, /没有符合条件的模组/);
   assert.doesNotMatch(html, /目录加载失败/);
   assert.match(html, /正在读取模组目录…/);
   assert.match(html, /data-testid="catalog-loading-skeleton"/);
@@ -150,7 +150,7 @@ test('CatalogView: the skeleton yields to the empty-result state once the reques
 
   assert.match(loading, /正在读取模组目录…/);
   // 目录真的空了才允许给出结论；两个状态不能同时出现在一屏。
-  assert.match(settled, /未找到符合条件的模组/);
+  assert.match(settled, /没有符合条件的模组/);
   assert.doesNotMatch(settled, /正在读取模组目录…/);
   assert.doesNotMatch(settled, /data-testid="catalog-loading-card"/);
   assert.doesNotMatch(settled, /aria-busy/, 'a settled pane must not keep claiming it is busy');
@@ -180,7 +180,7 @@ test('CatalogView: a platform-filtered empty result names the filter and offers 
   const androidOnly: ModSummary = { ...mockMod, id: 'mod_android', title: 'Android Only Mod', supported_platforms: ['android'] };
 
   const empty = renderCatalog({ mods: [androidOnly], defaultPlatform: 'windows' });
-  assert.match(empty, /未找到符合条件的模组/);
+  assert.match(empty, /没有符合条件的模组/);
   // The default filter is the reason this is empty; the generic copy would blame
   // the keyword and the reset button would clear unrelated search/category/tag.
   assert.match(empty, /当前只显示 Windows 平台的模组/);

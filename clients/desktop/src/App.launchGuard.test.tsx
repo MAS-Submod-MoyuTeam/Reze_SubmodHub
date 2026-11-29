@@ -131,7 +131,7 @@ test('事务正在应用（recoverable）时启动入口被围栏拦截', async 
     assert.equal(f.views.TitleBar.isTransactionActive, true);
     await f.launchGame();
     assert.deepEqual(f.launched, [], '事务进行中不得调用 LaunchMASInstance');
-    assert.match(f.body(), /事务进行中，游戏启动已被阻止/);
+    assert.match(f.body(), /有事务在进行，游戏先启动不了/);
   } finally { await f.close(); }
 });
 
@@ -159,7 +159,7 @@ test('后端拒绝启动时按稳定错误码给出阻止原因，而不是原�
   try {
     await f.launchGame();
     assert.deepEqual(f.launched, ['mas-1']);
-    assert.match(f.body(), /事务进行中，游戏启动已被阻止/);
+    assert.match(f.body(), /有事务在进行，游戏先启动不了/);
     assert.doesNotMatch(f.body(), /启动失败：transaction_in_progress/);
   } finally { await f.close(); }
 });

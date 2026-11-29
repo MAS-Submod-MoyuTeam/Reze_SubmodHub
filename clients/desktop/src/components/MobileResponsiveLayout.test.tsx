@@ -203,8 +203,8 @@ test('PlanPreviewModal: actions include 44px min-height touch targets and access
     />
   );
 
-  assert.match(html, /放弃并取消/);
-  assert.match(html, /确认执行写入 \(ApplyPlan\)/);
+  assert.match(html, /放弃并关闭/);
+  assert.match(html, /确认写入/);
   assert.match(html, /min-h-\[44px\]/);
   assert.match(html, /max-h-\[92dvh\]/);
 });
@@ -244,7 +244,7 @@ test('CatalogView: responsive secondary filter groups platform, compatibility, a
     />
   );
 
-  assert.match(html, /目标平台:/);
+  assert.match(html, /平台：/);
   assert.match(html, /匹配当前 MAS/);
   assert.match(html, /语音/);
   assert.match(html, /no-scrollbar/);

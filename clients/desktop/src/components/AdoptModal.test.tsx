@@ -88,7 +88,7 @@ test('InstalledView: unmanaged item shows collapsed 3 paths and full list toggle
   );
 
   // Check store match badge
-  assert.ok(html.includes('商店可匹配: Store Matched Title'));
+  assert.ok(html.includes('商店可匹配：Store Matched Title'));
   // Check first 3 paths are shown
   assert.ok(html.includes('game/Submods/TestSubmod/a.rpy'));
   assert.ok(html.includes('game/Submods/TestSubmod/b.rpy'));
@@ -131,7 +131,7 @@ test('AdoptModal: renders store match candidate and file checklist', () => {
   assert.ok(html.includes('商店已匹配候选模组'));
   assert.ok(html.includes('⭐ 唯一注册头优先匹配'));
   // Checks file checklist summary - only proven registration source (1 of 5) is selected by default
-  assert.ok(html.includes('纳入收纳范围的文件清单 (5 / 5)'));
+  assert.ok(html.includes('要收纳的文件（5 / 5）：'));
 });
 
 test('AdoptModal: unverified attribution defaults to all detected files selected', () => {
@@ -152,7 +152,7 @@ test('AdoptModal: unverified attribution defaults to all detected files selected
     />
   );
 
-  assert.ok(html.includes('纳入收纳范围的文件清单 (3 / 3)'));
+  assert.ok(html.includes('要收纳的文件（3 / 3）：'));
 });
 
 test('AdoptModal: item with only assets defaults to all detected files selected', () => {
@@ -173,7 +173,7 @@ test('AdoptModal: item with only assets defaults to all detected files selected'
     />
   );
 
-  assert.ok(html.includes('纳入收纳范围的文件清单 (3 / 3)'));
+  assert.ok(html.includes('要收纳的文件（3 / 3）：'));
 });
 
 test('AdoptModal: path normalization matches registrations with or without game/ prefix', () => {
@@ -197,7 +197,7 @@ test('AdoptModal: path normalization matches registrations with or without game/
     />
   );
 
-  assert.ok(html.includes('纳入收纳范围的文件清单 (3 / 3)'));
+  assert.ok(html.includes('要收纳的文件（3 / 3）：'));
 });
 
 test('AdoptModal: ambiguous match candidate does NOT auto-bind mod_id or title', () => {
@@ -234,7 +234,7 @@ test('AdoptModal: ambiguous match candidate does NOT auto-bind mod_id or title',
   );
 
   // Ambiguous banner is rendered
-  assert.ok(html.includes('存在歧义候选模组'));
+  assert.ok(html.includes('有多个候选模组'));
   // Neither candidate is automatically prefilled in mod_id input (value="")
   assert.ok(html.includes('value=""'));
   // Both candidates are listed with "使用此 ID" buttons
@@ -265,8 +265,8 @@ test('AdoptModal: multi-registration or unknown does NOT select all files by def
   );
 
   // Multi-registration warning banner is displayed
-  assert.ok(html.includes('检测到多个子模组注册头'));
-  assert.ok(html.includes('纳入收纳范围的文件清单 (4 / 4)'));
+  assert.ok(html.includes('发现多个子模组注册头'));
+  assert.ok(html.includes('要收纳的文件（4 / 4）：'));
 });
 
 test('scanLocalSubmods logic: co-existence of managed and unmanaged files in same directory', () => {
@@ -411,8 +411,8 @@ test('AdoptModal: multi-registration ambiguous candidates select all detected fi
   );
 
   // All files are selected, and candidate validation still blocks conflicts.
-  assert.ok(html.includes('纳入收纳范围的文件清单 (3 / 3)'));
-  assert.ok(html.includes('存在歧义候选模组'));
+  assert.ok(html.includes('要收纳的文件（3 / 3）：'));
+  assert.ok(html.includes('有多个候选模组'));
 });
 
 test('AdoptModal: single matched candidate defaults only to that candidate registration source', () => {
@@ -449,7 +449,7 @@ test('AdoptModal: single matched candidate defaults only to that candidate regis
   );
 
   // All detected files are selected by default; foreign registration remains a conflict.
-  assert.ok(html.includes('纳入收纳范围的文件清单 (3 / 3)'));
+  assert.ok(html.includes('要收纳的文件（3 / 3）：'));
   assert.ok(html.includes('模组身份与文件归属冲突'));
 });
 
@@ -487,7 +487,7 @@ test('AdoptModal: multi-registration with missing candidate registration display
 
   // Error banner must be rendered because candidate A has no verified registration in selected files
   assert.ok(html.includes('模组身份与文件归属冲突'));
-  assert.ok(html.includes('所选文件中未包含候选模组的有效注册来源文件，归属不明确，禁止提交。'));
+  assert.ok(html.includes('选中的文件里没有候选模组的有效注册来源，归属不清楚，不能提交。'));
   // Confirm button must be disabled
   assert.ok(html.includes('disabled=""'));
 });
@@ -526,7 +526,7 @@ test('AdoptModal: candidate validation rejects title-matching foreign registrati
   // Even though candidate Title is 'Mod B', b.rpy only registers 'Mod B' which does not belong to Candidate A's registrations ['Actual A'].
   // Therefore, candidate registration paths for Candidate A is empty (0/1 selected), and validation blocks adoption.
   assert.ok(html.includes('模组身份与文件归属冲突'));
-  assert.ok(html.includes('所选文件中未包含候选模组的有效注册来源文件，归属不明确，禁止提交。'));
+  assert.ok(html.includes('选中的文件里没有候选模组的有效注册来源，归属不清楚，不能提交。'));
   assert.ok(html.includes('disabled=""'));
 });
 
@@ -552,9 +552,9 @@ test('AdoptModal: engine-compiled caches are listed out of scope and never prese
   );
 
   // Only the script and the asset are adoptable content.
-  assert.ok(html.includes('纳入收纳范围的文件清单 (2 / 2)'));
-  assert.ok(html.includes('不纳入账本的引擎编译产物 (1 个)'));
+  assert.ok(html.includes('要收纳的文件（2 / 2）：'));
+  assert.ok(html.includes('不写进安装记录的编译产物（1 个）：'));
   assert.ok(html.includes('由 game/Submods/TestSubmod/main.rpy 编译生成'));
-  assert.ok(html.includes('确认收纳并写入 Ledger (2 个文件)'));
-  assert.ok(!html.includes('纳入收纳范围的文件清单 (3 / 3)'));
+  assert.ok(html.includes('确认收纳 2 个文件'));
+  assert.ok(!html.includes('要收纳的文件（3 / 3）：'));
 });

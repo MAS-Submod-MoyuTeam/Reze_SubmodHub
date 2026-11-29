@@ -165,7 +165,7 @@ test('目录外的历史标签用虚线标出，且没有折叠按钮', async ()
     const stale = view.tag('遗留标签')!;
     assert.match(stale.className, /border-dashed/);
     assert.equal(view.toggle('遗留标签'), null);
-    assert.match(stale.getAttribute('title') || '', /已不在标签目录中/);
+    assert.match(stale.getAttribute('title') || '', /已从标签目录删掉/);
   } finally {
     await view.close();
   }

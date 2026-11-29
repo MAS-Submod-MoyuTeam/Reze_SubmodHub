@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
-import { listAuthorWorkspace, fetchAuthorModWorkflow, fetchAuthorWorkflowTemplate, clearVersionDeprecation, updateAuthorMod, createAuthorMod, reorderModImages, uploadModImages, updateAuthorModSource, syncAuthorModGitHub, unpublishAuthorMod, uploadAuthorArchive, fetchReviewArchive } from './submission-api';
+import { listAuthorWorkspace, fetchAuthorModWorkflow, fetchAuthorWorkflowTemplate, clearVersionDeprecation, updateAuthorMod, createAuthorMod, reorderModImages, uploadModImages, updateAuthorModSource, syncAuthorModGitHub, unpublishAuthorMod, uploadAuthorArchive, fetchReviewArchive, fetchReviewFileDiff } from './submission-api';
 
 test('loads one authenticated author mod window without nested versions', async () => {
   const fetcher = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -363,5 +363,54 @@ test('sends the source-archive fallback flags with the template query', async ()
   );
   assert.equal(template.rules.shared_source_code, true);
   assert.equal(template.rules.windows_source_code, true);
+});
+
+// The line diff of one file is a separate request: a submission can hold hundreds
+// of files and the ones nobody expands must cost nothing. The platform has to
+// travel with it, otherwise a per-platform submission would compare the wrong
+// build's bytes.
+test('requests one file content diff with its platform', async () => {
+  const fetcher = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    assert.equal(
+      String(input),
+      '/api/v1/review/submissions/sub_2/file-diff?target=game%2FSubmods%2Fmod%2Fa.rpy&platform=android',
+    );
+    assert.equal(init?.credentials, 'same-origin');
+    return Response.json({
+      target: 'game/Submods/mod/a.rpy',
+      class: 'script',
+      change: 'modified',
+      status: 'text',
+      added: 1,
+      removed: 1,
+      hunks: [
+        {
+          header: '@@ -1,2 +1,2 @@',
+          old_start: 1,
+          old_lines: 2,
+          new_start: 1,
+          new_lines: 2,
+          rows: [
+            { kind: 'removed', old_line: 1, text: 'a' },
+            { kind: 'added', new_line: 1, text: 'b' },
+          ],
+        },
+      ],
+    });
+  }) as typeof fetch;
+  const diff = await fetchReviewFileDiff('/api/v1', 'sub_2', 'game/Submods/mod/a.rpy', 'android', fetcher);
+  assert.equal(diff.status, 'text');
+  assert.equal(diff.hunks[0].rows[1].text, 'b');
+});
+
+// Omitting the platform leaves a single-archive submission's request untouched:
+// that version has one build and no platform to name.
+test('omits the platform for a single-archive content diff', async () => {
+  const fetcher = (async (input: RequestInfo | URL) => {
+    assert.equal(String(input), '/api/v1/review/submissions/sub_2/file-diff?target=game%2Fa.rpy');
+    return Response.json({ target: 'game/a.rpy', class: 'script', change: 'removed', status: 'text', added: 0, removed: 3, hunks: [] });
+  }) as typeof fetch;
+  const diff = await fetchReviewFileDiff('/api/v1', 'sub_2', 'game/a.rpy', undefined, fetcher);
+  assert.equal(diff.change, 'removed');
 });
 

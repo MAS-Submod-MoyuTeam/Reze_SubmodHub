@@ -347,7 +347,7 @@ test('clicking "下架项目" and cancelling confirmation does not send request 
   });
 
   assert.match(confirmMessage, /测试模组标题/);
-  assert.match(confirmMessage, /公开目录隐藏/);
+  assert.match(confirmMessage, /目录里不再显示/);
   assert.match(confirmMessage, /版本/);
   assert.match(confirmMessage, /保留/);
   assert.equal(unpublishCalled, false, 'unpublishMod should not be called when user cancels confirm');
@@ -408,7 +408,7 @@ test('clicking "下架项目" and confirming: success closes modal; failure pres
 
   // Verify in-flight: button is disabled and text shows processing
   assert.equal(btn.disabled, true, 'button must be disabled during unpublish in-flight');
-  assert.match(btn.textContent, /正在下架项目|处理中/);
+  assert.match(btn.textContent, /正在下架|处理中/);
 
   // Attempt duplicate click while in-flight
   btn.click();
@@ -759,7 +759,7 @@ test('integration: real AppProvider unpublishMod updates mods state, closes moda
 
     // 4. Verify success toast was displayed by real AppProvider
     assert.ok(
-      findNodeByText(container, /模组已从公开目录下架；版本、归档和详情图均已保留/),
+      findNodeByText(container, /模组已下架，目录里不再显示；版本、ZIP 和详情图都还在/),
       'success toast must be shown',
     );
 

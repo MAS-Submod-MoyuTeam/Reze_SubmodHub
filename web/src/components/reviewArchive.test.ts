@@ -4,13 +4,13 @@ import { JSDOM } from 'jsdom';
 import { reviewArchiveErrorText, triggerArchiveSave } from './reviewArchive';
 
 test('every archive download failure names the next step, not just a code', () => {
-  assert.match(reviewArchiveErrorText(new Error('archive_not_found')), /没有保留这个版本的归档字节/);
-  assert.match(reviewArchiveErrorText(new Error('platform_required')), /请先选择要核对的平台/);
-  assert.match(reviewArchiveErrorText(new Error('platform_not_found')), /没有提供所选平台的归档/);
+  assert.match(reviewArchiveErrorText(new Error('archive_not_found')), /服务器上没有这个版本的包/);
+  assert.match(reviewArchiveErrorText(new Error('platform_required')), /请先选一个平台/);
+  assert.match(reviewArchiveErrorText(new Error('platform_not_found')), /没有提供这个平台的包/);
   assert.match(reviewArchiveErrorText(new Error('forbidden')), /没有审核权限/);
   assert.match(reviewArchiveErrorText(new Error('unauthenticated')), /登录已失效/);
-  assert.match(reviewArchiveErrorText(new Error('download_size_mismatch')), /字节数与归档记录不一致/);
-  assert.match(reviewArchiveErrorText(new Error('download_hash_mismatch')), /SHA-256 校验不通过/);
+  assert.match(reviewArchiveErrorText(new Error('download_size_mismatch')), /文件大小和记录对不上/);
+  assert.match(reviewArchiveErrorText(new Error('download_hash_mismatch')), /SHA-256 校验没通过/);
   assert.equal(reviewArchiveErrorText(new Error('http_500')), 'http_500');
   assert.equal(reviewArchiveErrorText('not an error'), '未知错误');
 });

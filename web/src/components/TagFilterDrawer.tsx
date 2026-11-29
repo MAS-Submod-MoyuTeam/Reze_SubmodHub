@@ -15,6 +15,7 @@ import {
 } from '../../../ui/tag-filter';
 import { resolveTagName } from '../../../ui/tags-api';
 import { useI18n } from '../i18n';
+import { useBodyScrollLock } from './useBodyScrollLock';
 
 interface Props {
   open: boolean;
@@ -54,6 +55,9 @@ export const TagFilterDrawer: React.FC<Props> = ({
   const active = activeTagFilterCount(states);
   // 标签名走显示名（管理员可配英文），筛选状态仍然只认存储名。
   const displayNames = useMemo(() => tagFilterDisplayNames(rows), [rows]);
+
+  // 抽屉铺满整屏高度，背后再跟着滚就会把目录翻走（Android 的滚动链）。
+  useBodyScrollLock(open);
 
   // Esc 关闭：抽屉是浮层，键盘用户必须能退出，不能只靠点遮罩。
   useEffect(() => {
@@ -102,7 +106,7 @@ export const TagFilterDrawer: React.FC<Props> = ({
         title={stale ? t('tagFilter.staleHint') : ariaLabel}
         onClick={() => onToggle(entry.name)}
         className={[
-          'w-full text-left rounded border px-2 py-1 transition-colors cursor-pointer',
+          'w-full text-left rounded border px-2 py-1 max-sm:min-h-9 transition-colors cursor-pointer',
           main ? 'font-medium' : '',
           stale ? 'border-dashed' : '',
           state === 'include'
@@ -180,7 +184,7 @@ export const TagFilterDrawer: React.FC<Props> = ({
             type="button"
             onClick={onClose}
             aria-label={t('tagFilter.close')}
-            className="shrink-0 w-7 h-7 rounded-md flex items-center justify-center text-neutral-500 hover:text-neutral-800 hover:bg-neutral-100 transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+            className="shrink-0 w-7 h-7 max-sm:w-9 max-sm:h-9 rounded-md flex items-center justify-center text-neutral-500 hover:text-neutral-800 hover:bg-neutral-100 transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -264,7 +268,7 @@ export const TagFilterDrawer: React.FC<Props> = ({
             type="button"
             onClick={onClear}
             disabled={active === 0}
-            className="px-2.5 py-1 text-[11px] font-medium rounded border border-neutral-300 text-neutral-600 hover:text-neutral-900 hover:border-neutral-400 transition-colors disabled:cursor-not-allowed disabled:opacity-40 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+            className="px-2.5 py-1 max-sm:min-h-9 text-[11px] font-medium rounded border border-neutral-300 text-neutral-600 hover:text-neutral-900 hover:border-neutral-400 transition-colors disabled:cursor-not-allowed disabled:opacity-40 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
           >
             {t('tagFilter.clearAll')}
           </button>

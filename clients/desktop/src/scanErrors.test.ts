@@ -8,7 +8,7 @@ const tZh = (key: string, vars?: Record<string, string | number>) => translate('
 test('an unreadable ledger names the file and says nothing will heal it', () => {
   const copy = describeScanFailure('manifest_corrupt', tZh);
   assert.match(copy, /\.submodhub\/state\/manifest\.json/);
-  assert.match(copy, /人工修复或重建/);
+  assert.match(copy, /手动修复或重建/);
   assert.doesNotMatch(copy, /请重新扫描/);
 });
 

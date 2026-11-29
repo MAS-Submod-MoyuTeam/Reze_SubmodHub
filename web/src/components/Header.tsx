@@ -137,7 +137,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenLoginModal, onOpenClientDo
             key={link.id}
             onClick={() => setActiveTab(link.id)}
             aria-current={activeTab === link.id ? 'page' : undefined}
-            className={`px-2.5 py-1 rounded whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${
+            className={`px-2.5 py-1 max-sm:min-h-9 rounded whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${
               activeTab === link.id
                 ? 'bg-neutral-900 text-white font-medium'
                 : 'text-neutral-600 hover:bg-neutral-100 active:bg-neutral-200'

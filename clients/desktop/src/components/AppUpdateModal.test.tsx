@@ -45,11 +45,11 @@ test('Android cancellation preserves the staged APK and offers installation retr
 });
 
 test('delivery source is disclosed for API-planned downloads', () => {
-  assert.match(render('downloading', undefined, false, false, false, { source: 'cloudreve', node: 'node-a' }), /下载源: Cloudreve 节点 node-a/);
-  assert.match(render('downloading', undefined, false, false, false, { source: 'cloudreve' }), /下载源: Cloudreve 节点/);
-  assert.match(render('available', undefined, false, false, false, { source: 'github' }), /下载源: GitHub Releases/);
-  assert.doesNotMatch(render('downloading'), /下载源/);
-  assert.doesNotMatch(render('ready', undefined, false, false, false, { source: 'cloudreve' }), /下载源/);
+  assert.match(render('downloading', undefined, false, false, false, { source: 'cloudreve', node: 'node-a' }), /来源：Cloudreve 节点 node-a/);
+  assert.match(render('downloading', undefined, false, false, false, { source: 'cloudreve' }), /来源：Cloudreve 节点/);
+  assert.match(render('available', undefined, false, false, false, { source: 'github' }), /来源：GitHub Releases/);
+  assert.doesNotMatch(render('downloading'), /来源：/);
+  assert.doesNotMatch(render('ready', undefined, false, false, false, { source: 'cloudreve' }), /来源：/);
 });
 
 test('Android permission hint depends only on actual install permission', () => {

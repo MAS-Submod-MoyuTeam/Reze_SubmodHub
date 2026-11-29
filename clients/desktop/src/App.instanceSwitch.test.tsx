@@ -132,7 +132,7 @@ test('切换实例时冻结整屏并显示加载提示，直到新实例的读�
     // 切换请求还在路上：整屏已经冻结，并说明切到哪个实例。
     assert.ok(f.overlay(), '切换开始后应出现全窗口覆盖层');
     assert.match(f.overlay()!.textContent ?? '', /正在切换到「MAS 二号」/);
-    assert.match(f.overlay()!.textContent ?? '', /正在读取该实例的模组、精灵包与事务记录/);
+    assert.match(f.overlay()!.textContent ?? '', /正在读取这个实例的模组、精灵包和操作记录/);
     // 冻结期间唯一可读的状态就是这个 live region。
     assert.equal(f.overlay()!.getAttribute('role'), 'status');
     assert.equal(f.overlay()!.getAttribute('aria-live'), 'polite');

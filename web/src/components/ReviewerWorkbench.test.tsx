@@ -67,11 +67,11 @@ test('reviewer requests server pages, retries failures, and refreshes the last f
     assert.ok(requests.includes('/api/v1/review/submissions?page=1&page_size=10'));
     assert.equal(requests.includes('/api/v1/review/submissions'), false, 'provider must not fetch an unbounded review list');
     assert.equal(requests.some((path) => path.includes('/review/audit')), false, 'audit must load only when opened');
-    assert.match(container.textContent!, /完整包文件树/);
+    assert.match(container.textContent!, /文件列表与校验和/);
     await click('下一页', nav());
     assert.match(container.querySelector('h2.text-base')!.textContent!, /Mod 11/);
     assert.ok(requests.includes('/api/v1/review/submissions?page=2&page_size=10'));
-    await click('待处理');
+    await click('待审核');
     assert.match(nav().textContent!, /1 \/ 2 页/);
     await click('下一页', nav());
     failAction = true;
@@ -98,7 +98,7 @@ test('reviewer requests server pages, retries failures, and refreshes the last f
     delayNext = true;
     await click('全部');
     assert.ok(releaseOld);
-    await click('已上线');
+    await click('已发布');
     assert.match(nav().textContent!, /共 2 条/);
     await act(async () => { releaseOld!(); });
     await settle();
@@ -169,7 +169,7 @@ test('reviewer opens each platform report of a per-platform submission', async (
   try {
     await act(async () => { root.render(<AppProvider><ReviewerWorkbench /></AppProvider>); });
     await settle();
-    assert.match(container.textContent!, /逐个平台核对报告/);
+    assert.match(container.textContent!, /逐个平台看报告/);
     assert.match(container.textContent!, /2048 bytes/, 'the chosen platform size replaces the empty version-wide size');
     assert.match(container.textContent!, /windows\.rpy/);
     assert.doesNotMatch(container.textContent!, /android\.rpy/, 'the other platform is not shown until it is selected');
@@ -194,6 +194,8 @@ async function mountReviewPage(options: {
   fileDiffs?: Record<string, unknown>;
   baselineVersion?: Record<string, unknown>;
   scanReports?: Record<string, unknown>;
+  fileContentDiff?: Record<string, unknown> | ((url: URL) => Record<string, unknown>);
+  fileContentDiffStatus?: number;
 } = {}) {
   const availability = options.availability ?? { shared: false, platforms: [] };
   const versionExtra = options.versionExtra ?? {};
@@ -225,6 +227,11 @@ async function mountReviewPage(options: {
     if (url.pathname === '/api/v1/review/submissions/s1/archive') {
       return new Response(archive, { status: 200, headers: { 'Content-Type': 'application/zip', 'X-Archive-SHA256': digest, 'Content-Disposition': 'attachment; filename="m1_1.0.0.zip"' } });
     }
+    if (url.pathname === '/api/v1/review/submissions/s1/file-diff') {
+      if (options.fileContentDiffStatus) return Response.json({ code: 'unavailable' }, { status: options.fileContentDiffStatus });
+      const diff = typeof options.fileContentDiff === 'function' ? options.fileContentDiff(url) : options.fileContentDiff;
+      return Response.json(diff ?? { target: url.searchParams.get('target'), class: 'script', change: 'modified', status: 'unavailable', added: 0, removed: 0, hunks: [] });
+    }
     if (url.pathname.endsWith('/s1')) {
       return Response.json({
         submission: row,
@@ -252,8 +259,10 @@ async function mountReviewPage(options: {
     requests,
     saved,
     settle,
-    archiveButton: () => Array.from(container.querySelectorAll('button')).find((item) => item.textContent?.includes('mod文件')),
+    archiveButton: () => Array.from(container.querySelectorAll('button')).find((item) => item.textContent?.includes('下载')),
     platformTab: (label: string) => Array.from(container.querySelectorAll('button')).find((item) => item.textContent?.trim() === label),
+    fileDiffButton: (label = '看具体变化') => Array.from(container.querySelectorAll('button')).find((item) => item.textContent?.trim() === label),
+    button: (label: string) => Array.from(container.querySelectorAll('button')).find((item) => item.textContent?.trim() === label),
     restore: async () => {
       await act(async () => { root.unmount(); });
       dom.window.HTMLAnchorElement.prototype.click = oldClick;
@@ -272,7 +281,7 @@ test('administrator downloads the pending archive with a verified hash', async (
     const button = harness.archiveButton();
     assert.ok(button, 'the review page offers the archive download');
     assert.equal((button as HTMLButtonElement).disabled, false);
-    assert.match((button as HTMLButtonElement).textContent!, /下载.*mod文件/);
+    assert.match((button as HTMLButtonElement).textContent!, /下载/);
     assert.doesNotMatch(harness.container.textContent!, /保存前按服务端记录核对大小与 SHA-256/);
     await act(async () => { (button as HTMLButtonElement).click(); });
     await harness.settle();
@@ -289,7 +298,7 @@ test('review page does not offer a download the server cannot serve', async () =
     const button = harness.archiveButton() as HTMLButtonElement | undefined;
     assert.ok(button, 'the control is still shown so the state is explainable');
     assert.equal(button.disabled, true);
-    assert.match(harness.container.textContent!, /服务端没有保留这个版本的归档字节/);
+    assert.match(harness.container.textContent!, /服务器上没有这个版本的包/);
     await act(async () => { button.click(); });
     await harness.settle();
     assert.equal(harness.requests.some((path) => path.endsWith('/archive')), false, 'a disabled control must not request bytes');
@@ -335,20 +344,20 @@ test('package file tree starts folded and its summary still says what is inside'
   });
   try {
     const tree = Array.from(harness.container.querySelectorAll('details')).find((item) =>
-      item.querySelector('summary')?.textContent?.includes('Package File Tree'),
+      item.querySelector('summary')?.textContent?.includes('文件列表与校验和'),
     );
     assert.ok(tree, 'the file tree is a disclosure control');
     assert.equal(tree.open, false, 'the per-file table is folded by default');
     const summary = tree.querySelector('summary')!;
-    assert.match(summary.textContent!, /共 2 个目标映射文件/);
-    assert.match(summary.textContent!, /1 个原生二进制/);
-    assert.match(summary.textContent!, /展开逐文件哈希与诊断/);
+    assert.match(summary.textContent!, /共 2 个文件/);
+    assert.match(summary.textContent!, /1 个二进制文件/);
+    assert.match(summary.textContent!, /展开每个文件的校验和与提示/);
     // Folding the table must not fold the conclusion that a native binary is inside.
-    assert.match(harness.container.textContent!, /包含原生执行模块/);
-    assert.match(harness.container.textContent!, /Sprite 礼物名与注册冲突校验/);
+    assert.match(harness.container.textContent!, /含原生模块/);
+    assert.match(harness.container.textContent!, /Sprite 礼物名与注册冲突/);
     assert.deepEqual(
       Array.from(tree.querySelectorAll('th')).map((cell) => cell.textContent),
-      ['归档内路径 (Source Path)', '安装目标 (Target Path)', '类型', '大小', 'SHA-256', '静态诊断'],
+      ['包内路径', '安装位置', '类型', '大小', 'SHA-256', '提示'],
     );
     assert.equal(tree.querySelector('td[title]')?.getAttribute('title'), 'a'.repeat(64), 'the full hash is one hover away');
   } finally {
@@ -367,12 +376,12 @@ test('giftname conflict check starts folded but keeps its verdict in the summary
   });
   try {
     const card = Array.from(harness.container.querySelectorAll('details')).find((item) =>
-      item.querySelector('summary')?.textContent?.includes('Sprite 礼物名与注册冲突校验'),
+      item.querySelector('summary')?.textContent?.includes('Sprite 礼物名与注册冲突'),
     );
     assert.ok(card, 'the conflict check is a disclosure control');
     assert.equal(card.open, false, 'the conflict check is folded by default');
-    assert.match(card.querySelector('summary')!.textContent!, /检出 1 项注册\/覆盖冲突/);
-    assert.doesNotMatch(card.querySelector('summary')!.textContent!, /未检测到重复注册冲突/);
+    assert.match(card.querySelector('summary')!.textContent!, /有 1 处注册\/覆盖冲突/);
+    assert.doesNotMatch(card.querySelector('summary')!.textContent!, /没有重复注册冲突/);
   } finally {
     await harness.restore();
   }
@@ -387,10 +396,10 @@ test('giftname card reports a conflict instead of claiming a clean scan', async 
     },
   });
   try {
-    assert.match(harness.container.textContent!, /检出高危阻断项/);
-    assert.match(harness.container.textContent!, /登记衍生礼物/);
-    assert.match(harness.container.textContent!, /检出 1 项注册\/覆盖冲突/);
-    assert.doesNotMatch(harness.container.textContent!, /未检测到重复注册冲突/);
+    assert.match(harness.container.textContent!, /阻断项/);
+    assert.match(harness.container.textContent!, /礼物登记/);
+    assert.match(harness.container.textContent!, /有 1 处注册\/覆盖冲突/);
+    assert.doesNotMatch(harness.container.textContent!, /没有重复注册冲突/);
   } finally {
     await harness.restore();
   }
@@ -422,7 +431,7 @@ test('file changes compare against the previous version instead of restating the
   try {
     const text = harness.container.textContent!;
     assert.match(text, /文件变化（对比上一版本）/, 'the heading says what is being compared');
-    assert.match(text, /基线版本 1\.0\.0/);
+    assert.match(text, /与上一版 1\.0\.0 相比/);
     assert.match(text, /新增 1 个；删除 1 个；修改 1 个/);
     assert.match(text, /game\/Submods\/mod\/new\.rpy/);
     assert.match(text, /game\/Submods\/mod\/gone\.rpy/, 'a dropped file is reported');
@@ -442,8 +451,8 @@ test('file changes distinguish a first release from an unchanged build and a mis
     fileDiffs: { scan_v1: { added: [], removed: [], modified: [] } },
   });
   try {
-    assert.match(firstRelease.container.textContent!, /首个版本：没有可对比的历史版本/);
-    assert.doesNotMatch(firstRelease.container.textContent!, /完全一致/);
+    assert.match(firstRelease.container.textContent!, /第一个版本，没有可对比的旧版本/);
+    assert.doesNotMatch(firstRelease.container.textContent!, /没有文件变化/);
   } finally {
     await firstRelease.restore();
   }
@@ -452,7 +461,7 @@ test('file changes distinguish a first release from an unchanged build and a mis
     fileDiffs: { scan_v1: { baseline_version_id: 'v0', baseline_version: '1.0.0', added: [], removed: [], modified: [] } },
   });
   try {
-    assert.match(unchanged.container.textContent!, /与 1\.0\.0 相比，安装目标与文件内容完全一致/);
+    assert.match(unchanged.container.textContent!, /与 1\.0\.0 相比没有文件变化/);
     assert.equal(unchanged.container.querySelector('[data-diff-state="unchanged"]') !== null, true);
   } finally {
     await unchanged.restore();
@@ -463,9 +472,227 @@ test('file changes distinguish a first release from an unchanged build and a mis
   });
   try {
     const text = retiredBaseline.container.textContent!;
-    assert.match(text, /基线版本 1\.0\.0 的扫描报告已不在服务端/);
-    assert.doesNotMatch(text, /完全一致/, 'a missing baseline must not read as "nothing changed"');
+    assert.match(text, /上一版 1\.0\.0 的扫描报告已经不在了/);
+    assert.doesNotMatch(text, /没有文件变化/, 'a missing baseline must not read as "nothing changed"');
   } finally {
     await retiredBaseline.restore();
+  }
+});
+
+// The change list answers "which files moved". A reviewer deciding on a script
+// rewrite also has to read the lines, otherwise a build that starts reading a
+// credential looks exactly like one that fixed a typo.
+test('expanding a changed file shows its lines, GitHub style', async () => {
+  const harness = await mountReviewPage({
+    fileDiffs: {
+      scan_v1: {
+        baseline_version_id: 'v0',
+        baseline_version: '1.0.0',
+        added: [],
+        removed: [],
+        modified: [{ source: 'a.rpy', target: 'game/Submods/mod/a.rpy', class: 'script', size: 2048, previous_size: 1024, previous_sha256: 'a1'.repeat(32) }],
+      },
+    },
+    fileContentDiff: {
+      target: 'game/Submods/mod/a.rpy',
+      class: 'script',
+      change: 'modified',
+      status: 'text',
+      added: 1,
+      removed: 1,
+      hunks: [
+        {
+          header: '@@ -1,3 +1,3 @@',
+          old_start: 1,
+          old_lines: 3,
+          new_start: 1,
+          new_lines: 3,
+          rows: [
+            { kind: 'context', old_line: 1, new_line: 1, text: 'init python:' },
+            { kind: 'removed', old_line: 2, text: '    note = "old"' },
+            { kind: 'added', new_line: 2, text: '    note = "new"' },
+            { kind: 'context', old_line: 3, new_line: 3, text: '    pass' },
+          ],
+        },
+      ],
+    },
+  });
+  try {
+    const button = harness.fileDiffButton() as HTMLButtonElement | undefined;
+    assert.ok(button, 'a modified row offers its content diff');
+    assert.equal(harness.requests.some((path) => path.includes('/file-diff')), false, 'nothing is fetched before it is opened');
+    await act(async () => { button.click(); });
+    await harness.settle();
+
+    const requested = harness.requests.find((path) => path.includes('/file-diff'));
+    assert.ok(requested, 'opening the row fetches that file');
+    assert.match(requested!, /target=game%2FSubmods%2Fmod%2Fa\.rpy/);
+    const text = harness.container.textContent!;
+    assert.match(text, /\+1 \/ -1 行/);
+    assert.match(text, /1 处改动/);
+    assert.match(text, /@@ -1,3 \+1,3 @@/, 'the hunk header is the one git prints');
+    assert.match(text, /note = "old"/);
+    assert.match(text, /note = "new"/);
+    assert.equal(harness.container.querySelector('.bg-emerald-50') !== null, true, 'added and removed lines are tinted apart');
+
+    // Collapsing does not refetch: the answer is already on screen.
+    await act(async () => { (harness.fileDiffButton('收起变化') as HTMLButtonElement).click(); });
+    await harness.settle();
+    assert.equal(harness.requests.filter((path) => path.includes('/file-diff')).length, 1);
+  } finally {
+    await harness.restore();
+  }
+});
+
+// A large diff must open folded and still say how much moved: hiding the body
+// is fine, hiding the amount is not.
+test('a large diff opens folded but keeps its counts', async () => {
+  const rows = Array.from({ length: 60 }, (_, index) => ({ kind: 'added', new_line: index + 1, text: `line ${index + 1}` }));
+  const harness = await mountReviewPage({
+    fileDiffs: {
+      scan_v1: {
+        baseline_version_id: 'v0',
+        baseline_version: '1.0.0',
+        added: [{ source: 'new.rpy', target: 'game/Submods/mod/new.rpy', class: 'script', size: 1200 }],
+        removed: [],
+        modified: [],
+      },
+    },
+    fileContentDiff: {
+      target: 'game/Submods/mod/new.rpy',
+      class: 'script',
+      change: 'added',
+      status: 'text',
+      added: 60,
+      removed: 0,
+      truncated: true,
+      hunks: [{ header: '@@ -0,0 +1,60 @@', old_start: 0, old_lines: 0, new_start: 1, new_lines: 60, rows }],
+    },
+  });
+  try {
+    await act(async () => { (harness.fileDiffButton() as HTMLButtonElement).click(); });
+    await harness.settle();
+    const details = Array.from(harness.container.querySelectorAll('details')).find((item) =>
+      item.querySelector('summary')?.textContent?.includes('+60 / -0 行'),
+    );
+    assert.ok(details, 'the folded summary states the real line counts');
+    assert.equal(details!.open, false, 'a large diff starts folded');
+    assert.match(harness.container.textContent!, /改动太多/, 'the cut is disclosed');
+    const summary = details!.querySelector('summary')!.textContent!;
+    assert.match(summary, /展开/);
+  } finally {
+    await harness.restore();
+  }
+});
+
+// "Cannot show the lines" and "no lines changed" are different answers; a
+// binary file or a missing archive must never render as an empty diff.
+test('a file without readable lines says so instead of showing an empty diff', async () => {
+  for (const { status, expected } of [
+    { status: 'binary', expected: /二进制或媒体文件/ },
+    { status: 'too_large', expected: /超过 1 MiB/ },
+    { status: 'unavailable', expected: /不能再当作「没变」|不能当作「没变」/ },
+  ]) {
+    const harness = await mountReviewPage({
+      fileDiffs: {
+        scan_v1: {
+          baseline_version_id: 'v0',
+          baseline_version: '1.0.0',
+          added: [],
+          removed: [],
+          modified: [{ source: 'a.rpy', target: 'game/Submods/mod/a.rpy', class: 'script', size: 2048, previous_size: 1024 }],
+        },
+      },
+      fileContentDiff: { target: 'game/Submods/mod/a.rpy', class: 'binary', change: 'modified', status, added: 0, removed: 0, hunks: [] },
+    });
+    try {
+      await act(async () => { (harness.fileDiffButton() as HTMLButtonElement).click(); });
+      await harness.settle();
+      assert.match(harness.container.textContent!, expected, `status ${status}`);
+      assert.equal(harness.container.querySelector('[data-diff-status="identical"]'), null, 'an unavailable diff is not an empty one');
+    } finally {
+      await harness.restore();
+    }
+  }
+});
+
+// A cached diff belongs to one build. Switching platform must not leave the
+// previous platform's lines on screen under the new tab.
+test('switching platform drops the cached line diff', async () => {
+  const harness = await mountReviewPage({
+    availability: { shared: false, platforms: ['windows', 'android'] },
+    versionExtra: { platform_assets: [{ platform: 'windows', size_bytes: 2048, sha256: 'w' }, { platform: 'android', size_bytes: 4096, sha256: 'a' }] },
+    fileDiffs: {
+      'scan_v1-windows': {
+        platform: 'windows',
+        baseline_version_id: 'v0',
+        baseline_version: '1.0.0',
+        added: [],
+        removed: [],
+        modified: [{ source: 'a.rpy', target: 'game/Submods/mod/a.rpy', class: 'script', size: 2048, previous_size: 1024 }],
+      },
+      'scan_v1-android': {
+        platform: 'android',
+        baseline_version_id: 'v0',
+        baseline_version: '1.0.0',
+        added: [],
+        removed: [],
+        modified: [{ source: 'a.rpy', target: 'game/Submods/mod/a.rpy', class: 'script', size: 2048, previous_size: 1024 }],
+      },
+    },
+    fileContentDiff: (url) => ({
+      target: 'game/Submods/mod/a.rpy',
+      class: 'script',
+      change: 'modified',
+      status: 'text',
+      added: 1,
+      removed: 1,
+      hunks: [
+        {
+          header: '@@ -1,1 +1,1 @@',
+          old_start: 1,
+          old_lines: 1,
+          new_start: 1,
+          new_lines: 1,
+          rows: [{ kind: 'added', new_line: 1, text: `built for ${url.searchParams.get('platform') || 'shared'}` }],
+        },
+      ],
+    }),
+  });
+  try {
+    await act(async () => { (harness.fileDiffButton() as HTMLButtonElement).click(); });
+    await harness.settle();
+    assert.match(harness.container.textContent!, /built for windows/);
+
+    await act(async () => { harness.platformTab('Android')!.click(); });
+    await harness.settle();
+    assert.doesNotMatch(harness.container.textContent!, /built for windows/, 'the windows diff is not reused for android');
+    const androidRequest = harness.requests.filter((path) => path.includes('/file-diff')).at(-1);
+    assert.match(androidRequest!, /platform=android/);
+  } finally {
+    await harness.restore();
+  }
+});
+
+test('a failed content diff keeps the row retryable', async () => {
+  const harness = await mountReviewPage({
+    fileDiffs: {
+      scan_v1: {
+        baseline_version_id: 'v0',
+        baseline_version: '1.0.0',
+        added: [],
+        removed: [],
+        modified: [{ source: 'a.rpy', target: 'game/Submods/mod/a.rpy', class: 'script', size: 2048, previous_size: 1024 }],
+      },
+    },
+    fileContentDiffStatus: 503,
+  });
+  try {
+    await act(async () => { (harness.fileDiffButton() as HTMLButtonElement).click(); });
+    await harness.settle();
+    assert.match(harness.container.textContent!, /取不到具体变化/);
+    assert.ok(harness.button('重试'), 'the reviewer can try again');
+  } finally {
+    await harness.restore();
   }
 });

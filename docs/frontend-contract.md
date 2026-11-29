@@ -33,6 +33,15 @@
 - **客户端已安装**：区分托管版本和未托管检测结果；未托管检测按账本逐文件排除已托管内容，由已托管脚本生成的编译产物（`.rpyc`/`.rpymc`、`__pycache__` 字节码）属于该文件的派生数据，不单独计入未托管——产物集合由账本里的源文件正向展开（与安装期的缓存清理共用同一套命名规则），归属看源文件而不是所在目录；源不在账本的产物仍要列出，产物自身的字节不做校验。落在已托管模组目录内、账本之外的剩余文件仍要发现，但卡片必须标明该目录属于哪个已托管模组（归属取自文件层，`paths` 只作回退：该目录在账本里没有任何文件层时才用路径列表，避免重装换主后仍显示旧归属），不能让用户以为这是一个全新的未托管子模组。账本无法解析时，已安装视图的两个读取入口（托管列表与未托管扫描）统一返回错误码表里的 `manifest_corrupt` 并保留上一次已知数据，不得把托管文件降级成未托管列出，也不得用默认优先级冒充账本字段。未托管内容只有查看/显式收养流程，不提供直接卸载。收养按同一套归属规则处理派生数据：源脚本存在即视为派生，编译产物不写进账本（只登记脚本，产物交给引擎下次启动重建），因此重编译不会被当成文件漂移，收养回执的文件数与大小也只算真正登记的内容；扫描与计划共用同一个查询，所以与源脚本是否被选中、是否已被别人托管无关。扫描结果用 `derived_from` 标出每个产物的源脚本，向导把它们单列为“不纳入账本”，不放进可勾选的收养清单，因为只勾产物会导致计划里没有任何可登记文件而整体被阻断（后端同样以 `nothing_to_adopt` 阻断）。源不存在的编译产物（仅有 `.rpyc` 的脚本）仍可正常收养，它可能是该脚本唯一的副本。优先级调整须先显示哪些文件会改变。
 - **客户端操作与恢复**：展示事务阶段、逐文件进度与恢复材料；重启后按操作 ID 恢复显示。目标文件哈希与 Ledger 不一致时暂停写入并进入 `needs_manual_recovery`，仅在该状态下的事务详情中展示冲突路径、预期/实测哈希与错误详情，不自动覆盖；已提交安装的文件漂移走“已安装 → 修复”。诊断信息只在事务详情弹窗内展示并可整份复制，不提供日志导出或按备份 ID 还原的入口；后端未提供的字段（如逐字节进度）不在弹窗中占位展示。
  
+### 窄屏与 Android 适配（Web 站点）
+
+- **视口**：`viewport-fit=cover` + `env(safe-area-inset-*)` + `100dvh` 三件套。不写 `user-scalable=no`，也不设 `maximum-scale`（`web/src/viewport.test.ts` 守着这条）。顶栏让顶部安全区，正文底部留白与悬浮层让手势条。
+- **整屏浮层**：详情、标签抽屉在窄屏用整屏而不是居中卡片——`max-sm:h-[100dvh]`、去圆角、让状态栏与手势条；宽屏仍是居中卡片（`sm:max-h-[calc(100dvh-2rem)]` + 圆角）。面板内部只有正文区滚动（`min-h-0 flex-1 overflow-y-auto overscroll-y-contain`），标题与底栏固定，否则滚到一半就看不见关闭键。
+- **背景冻结**：任何模态浮层打开时都必须锁住文档滚动（`web/src/components/useBodyScrollLock.ts`）。Android 上手指在浮层内滚到底会把滚动链传给文档，关掉浮层后用户会站在目录的另一个位置。锁用**引用计数**，因为详情页可以再叠「下载客户端」弹窗，先关外层不能解锁内层。
+- **触控目标**：窄屏上的可点元素按 36–40px 起步（`max-sm:min-h-9` / `max-sm:min-h-10`），主操作按钮整行铺满。目录卡片的主操作在右下角，因此窄屏悬浮组改为贴左下并只留「返回顶部」，避免常驻圆钮压住下一张卡片。
+- **字体**：`index.html` 加载 Plus Jakarta Sans / JetBrains Mono，`web/src/index.css` 的 `@theme` 把它接到 `--font-sans` / `--font-mono`；兜底链显式列出 CJK 系统字面，避免不同 ROM 落到杂牌黑体。
+- **滚动条**：`scrollbar-gutter: stable` + 固定 10px 宽，弹层锁滚动时不产生横向位移。
+
 ## 2. 公共数据约定
 
 - REST 基址：`/api/v1`，JSON 采用 `snake_case`，ID 为不透明字符串，时间为 UTC RFC 3339。
@@ -270,6 +279,7 @@ journal 事务阶段为 `planned -> prepared -> applying -> committing -> commit
 - `POST /api/v1/author/versions/{id}/submit` 要求每个已声明的平台都有归档**且都有各自的扫描报告**；归档缺失返回 409 `archive_required`，扫描报告缺失返回 409 `scan_required`，两者都在消息里列出缺失平台。
 - 审核页按平台逐个展示报告：`GET /review/submissions/{id}` 额外返回 `scan_reports`（该版本名下的**全部**报告，键与上传时一致：`scan_<version>` 或 `scan_<version>-<platform>`），审核台据此为每个平台渲染一份，默认落在版本摘要平台；`scan_report` 仍保留为摘要平台那一份。缺少某平台报告时审核台显式提示「无法核对这个平台的文件变化」，而不是显示成 0 个文件。
 - 「文件变化」是**与上一个版本的差异**，不是本次提交自己的文件清单：同一响应里返回 `file_diffs`（键与 `scan_reports` 一致：`scan_<version>` 或 `scan_<version>-<platform>`），每项为 `{platform, baseline_version_id, baseline_version, baseline_report_missing?, added[], removed[], modified[]}`，条目形如 `{source, target, class, size, previous_sha256?, previous_size?}`。基线取该模组**已发布**的上一版本：优先 `latest_version_id`，它为空、指向被审版本本身或不是已发布状态时退回按版本号数值序（`compareVersionLabels`）最高的已发布版本；顶层另有 `baseline_version` 返回该记录（首个版本时该字段缺省）。比对**只按安装目标 `target`**：`added` 是本次独有的目标，`removed` 是基线独有的目标，`modified` 是同一目标但 `sha256`/`size`/`class` 有变（重打包换目录不算变化，`source` 不参与判定）。三种空态必须区分：首版（无 `baseline_version_id`，不做变化判定）、基线报告已被退役清掉（`baseline_report_missing: true`，变化未知，不等于「没变化」）、以及真正无差异（三个数组皆空且有基线）。
+- 逐文件的**具体内容变化**走独立接口 `GET /review/submissions/{id}/file-diff?target=<target>[&platform=windows|android]`（管理员）：服务端打开被审版本与其基线各自存储的 ZIP，按 `target` 找到两边条目，返回 `{target, class, change: added|removed|modified, status, added, removed, truncated?, whole_file?, hunks[]{header, old_start, old_lines, new_start, new_lines, rows[]{kind: context|added|removed, old_line?, new_line?, text}}}`，`header` 就是 `@@ -a,b +c,d @@` 的统一 diff 头部，行号与正文由服务端算好、前端不复算。`status` 必须被如实呈现，五种取值互不等价：`text`（有行可比）、`identical`（字节变了但行完全一致，例如只换了换行符/编码）、`binary`（二进制/媒体/`.pyc`，没有可读行）、`too_large`（单边超过 1 MiB，逐行比对不在页面上做）、`unavailable`（该侧 ZIP 已不在服务器或基线报告已退役——**变化未知，不等于「没变化」**）。`removed` 目标同样可查：被删掉的脚本正是最该读的变化。服务端最多返回 400 行并置 `truncated: true`，但 `added`/`removed` 仍是被裁掉之前的**全量行数**，所以折叠与截断只能省掉正文，不能改动计数。请求的 `target` 必须在被审版本或其基线里存在，否则 404；不带 `platform` 时按该版本摘要平台解析（分平台版本不会拿另一个平台的字节来比）。
 - `GET /author/mods/{id}/versions` 的 `scan_reports` 同样包含当前页每个版本的**全部**平台报告。
 - 残余限制：已发布版本被新的分平台版本替换时（spritepack 替换路径），旧版本连同它名下的全部报告一起删除，`scan_report_snapshot` 只保留摘要平台那一份，其余平台只剩 `version_snapshot.platform_assets` 里的哈希与大小。驳回不会删报告，被驳回版本的各平台报告仍可从 `scan_reports` 查阅。
 
@@ -327,6 +337,7 @@ journal 事务阶段为 `planned -> prepared -> applying -> committing -> commit
 ### 目录标签筛选（Web + 客户端）
 
 - 入口：目录页右下角悬浮按钮组，标签按钮紧挨刷新按钮（刷新在最下，标签在它上方，返回顶部再叠一层）；头部只留一个同样的入口，不再平铺标签行。角标只报「正在生效的标签数」，不区分包含与排除。
+- 窄屏（<640px，含 Android 竖屏）：悬浮组只保留「返回顶部」，并改为贴左下角——卡片的主操作（详情 / 下载）都在右下角，三枚常驻圆钮贴右边会长期压住下一张卡的操作；标签与刷新在筛选条与计数行里已有同入口，不重复。宽屏行为不变。
 - 形态：右侧抽屉浮层（`role="dialog"` + `aria-modal`），点遮罩、点关闭、按 Esc 都能收起；打开时焦点落在关闭按钮上。两端共用同一套三态语义（`ui/tag-filter.ts`），只有配色随端切换。
 - 状态：标签默认不选；点一次为**包含此标签**，再点一次为**排除此标签**，第三次回到未选。每个标签的可访问名带当前状态与描述（`工具（包含）：自动修复类模组`），不能只靠颜色区分。
 - 层级：抽屉里主标签一行（名称 + 描述），子标签默认折叠；收起时若该组内有生效筛选，用一个小数字角标提示，展开后这个角标让位给真正的高亮状态。

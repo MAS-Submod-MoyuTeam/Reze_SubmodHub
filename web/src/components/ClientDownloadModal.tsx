@@ -18,6 +18,7 @@ import {
   type DownloadPlatform,
 } from './clientDownload';
 import { useI18n, type TFunction } from '../i18n';
+import { useBodyScrollLock } from './useBodyScrollLock';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -72,7 +73,7 @@ const AssetCard: React.FC<{
   const hash = shortHash(asset.sha256);
 
   return (
-    <div className="border border-neutral-200 rounded-lg p-3.5 space-y-2.5">
+    <div className="border border-neutral-200 rounded-lg p-3 space-y-2.5 sm:p-3.5">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <PlatformIcon platform={platform} />
@@ -98,10 +99,10 @@ const AssetCard: React.FC<{
         {hash && <span className="font-mono" title={asset.sha256}>SHA-256 {hash}</span>}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 pt-0.5">
+      <div className="flex flex-wrap items-center gap-2 pt-0.5 max-sm:[&>*]:flex-1 max-sm:[&>*]:justify-center max-sm:[&>*]:whitespace-nowrap max-sm:[&>*]:px-2">
         <button
           onClick={() => onDownload(asset)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-800 rounded transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 max-sm:min-h-10 text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-800 rounded transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
         >
           <Download className="w-3.5 h-3.5" />
           {hosted ? t('clientDownload.downloadHosted') : t('clientDownload.downloadGithub')}
@@ -110,7 +111,7 @@ const AssetCard: React.FC<{
           <a
             href={githubDownloadURL(asset)}
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-neutral-700 bg-white border border-neutral-200 hover:bg-neutral-50 rounded transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 max-sm:min-h-10 text-xs font-medium text-neutral-700 bg-white border border-neutral-200 hover:bg-neutral-50 rounded transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
           >
             <ExternalLink className="w-3.5 h-3.5 text-neutral-500" />
             {t('clientDownload.githubLink')}
@@ -139,7 +140,7 @@ export const ClientDownloadPanel: React.FC<ClientDownloadPanelProps> = ({
   const stale = Boolean(release && release.snapshot_age_seconds > SNAPSHOT_STALE_SECONDS);
 
   return (
-    <div className="px-5 py-4 space-y-4">
+    <div className="px-4 py-4 space-y-4 sm:px-5">
       {status === 'loading' && (
         <div className="flex items-center gap-2 text-xs text-neutral-500 py-6 justify-center">
           <Loader2 className="w-4 h-4 animate-spin" />
@@ -159,7 +160,7 @@ export const ClientDownloadPanel: React.FC<ClientDownloadPanelProps> = ({
           <div className="flex items-center justify-end">
             <button
               onClick={onRetry}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-neutral-800 bg-neutral-100 hover:bg-neutral-200 rounded active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 max-sm:min-h-10 text-xs font-medium text-neutral-800 bg-neutral-100 hover:bg-neutral-200 rounded active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               {t('common.retry')}
@@ -239,6 +240,9 @@ export const ClientDownloadModal: React.FC<ClientDownloadModalProps> = ({ isOpen
   const [release, setRelease] = useState<AppRelease | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
   const [attempt, setAttempt] = useState(0);
+
+  // 弹窗自己的内容区可滚，背后那层不该跟着动（Android 的滚动链）。
+  useBodyScrollLock(isOpen);
 
   const device = useMemo(() => detectDevicePlatform(navigator.userAgent || ''), []);
 
@@ -340,13 +344,13 @@ export const ClientDownloadModal: React.FC<ClientDownloadModalProps> = ({ isOpen
           <button
             onClick={onClose}
             aria-label={t('clientDownload.close')}
-            className="text-neutral-400 hover:text-neutral-600 p-1 rounded shrink-0 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+            className="text-neutral-400 hover:text-neutral-600 -mr-1 p-2 rounded shrink-0 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="overflow-y-auto overscroll-y-contain">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
           <ClientDownloadPanel
             status={status}
             release={release}

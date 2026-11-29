@@ -24,6 +24,10 @@ const BUTTON =
  *
  * 标签按钮紧挨刷新按钮，角标只报「正在生效的标签数」，不区分包含与排除——
  * 具体是哪些标签由抽屉和空状态文案说明。刷新在失败时隐藏，避免与失败条重复同一入口。
+ *
+ * 窄屏只留「返回顶部」。三枚 44px 圆钮竖着排在手机屏幕右下角，会常驻压住
+ * 「那一行正好滚到这里」的卡片的详情/下载按钮——而标签与刷新在筛选条和计数行里
+ * 本来就有同样的入口（`catalog-tags-inline` / 计数行刷新），重复一份只是挡内容。
  */
 export const CatalogFloatingControls: React.FC<Props> = ({
   scrolled,
@@ -40,7 +44,9 @@ export const CatalogFloatingControls: React.FC<Props> = ({
     ? t('tagFilter.buttonWithCount', { count: activeTagCount })
     : t('tagFilter.title');
   return (
-    <div className="flex flex-col items-end gap-3">
+    // 窄屏把这一列靠左放：卡片的「详情 / 下载」都在右下角，悬浮钮贴右边就会
+    // 正好压在下一张卡的主操作上；左下角只有不可点的下载次数。
+    <div className="flex flex-col items-end gap-3 max-sm:items-start">
       {scrolled ? (
         <button
           type="button"
@@ -62,7 +68,7 @@ export const CatalogFloatingControls: React.FC<Props> = ({
         aria-label={tagLabel}
         title={tagLabel}
         data-testid="catalog-tags"
-        className={`${BUTTON} relative cursor-pointer ${
+        className={`${BUTTON} relative cursor-pointer max-sm:hidden ${
           tagDrawerOpen || activeTagCount > 0
             ? 'border-emerald-600 bg-emerald-700 text-white'
             : 'border-neutral-200 bg-white/95 text-neutral-600 hover:border-emerald-300 hover:text-emerald-700 active:bg-neutral-100'
@@ -88,7 +94,7 @@ export const CatalogFloatingControls: React.FC<Props> = ({
           aria-label={t('catalog.refreshCatalog')}
           title={catalogRefreshing ? t('catalog.refreshingCatalog') : t('catalog.refreshCatalog')}
           data-testid="catalog-refresh"
-          className={`${BUTTON} ${
+          className={`${BUTTON} max-sm:hidden ${
             catalogRefreshing
               ? 'cursor-not-allowed border-neutral-200 bg-neutral-100 text-neutral-400'
               : 'cursor-pointer border-neutral-200 bg-white/95 text-neutral-600 hover:border-emerald-300 hover:text-emerald-700 active:bg-neutral-100'

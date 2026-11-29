@@ -102,10 +102,10 @@ test('版本发现方式默认是发版通知，分段控件的选中态靠实�
     // 全平台兼容时不展开平台勾选：不是「默认把两个都勾上」，而是根本不问。
     assert.equal([...app.doc.querySelectorAll('button')].some((el) => (el.textContent || '').trim() === 'Android'), false);
     // 问号此时就在，点开说的是「什么时候该改成按平台适配」。
-    const localHelp = app.doc.querySelector('button[aria-label="发行平台的说明"]');
+    const localHelp = app.doc.querySelector('button[aria-label="发行平台说明"]');
     assert.ok(localHelp, '全平台兼容也应有问号');
     await app.clickElement(localHelp!);
-    assert.match(app.doc.body.textContent || '', /如果不同平台的文件不同，请选择按平台适配/);
+    assert.match(app.doc.body.textContent || '', /不同平台的文件不一样，就选按平台适配/);
 
     // 只有切到「按平台适配」才展开两个平台，展开时默认还是都发。
     await app.click('按平台适配');

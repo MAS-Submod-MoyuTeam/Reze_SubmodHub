@@ -17,7 +17,7 @@ test('StorageAccessBanner: renders permission prompt when state is denied', () =
   assert.match(html, /所有文件访问权限/);
   assert.match(html, /去设置授权/);
   assert.match(html, /刷新状态/);
-  assert.match(html, /支持远程商店浏览/);
+  assert.match(html, /现在可以浏览商店/);
 });
 
 test('StorageAccessBanner: renders unsupported warning when state is unsupported', () => {

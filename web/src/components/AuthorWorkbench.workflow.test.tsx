@@ -94,7 +94,7 @@ test('源码包分配模式下也能生成发版通知文件', { timeout: 60000 
     // 没有任何文件名规则时按钮必须是灰的：空规则发出去没有意义。
     const copyButton = () => buttonByText(app.doc, '复制 GitHub Action 文件');
     assert.equal(copyButton().disabled, true);
-    assert.match(app.doc.body.textContent || '', /你尚未填写发行平台/);
+    assert.match(app.doc.body.textContent || '', /还没选发行平台/);
 
     // 源码包模式没有正则可填，勾上兜底就够了。
     await app.toggle('gh_source_code_fallback');
@@ -102,7 +102,7 @@ test('源码包分配模式下也能生成发版通知文件', { timeout: 60000 
     // 第 1 步只说分发方式：勾好之后状态行是具体的那种分发方式。
     assert.match(app.doc.body.textContent || '', /第 1 步：确认文件分发方式/);
     assert.match(app.doc.body.textContent || '', /发行平台：全平台兼容/);
-    assert.doesNotMatch(app.doc.body.textContent || '', /你尚未填写发行平台/);
+    assert.doesNotMatch(app.doc.body.textContent || '', /还没选发行平台/);
   } finally {
     await app.dispose();
     const globals = globalThis as unknown as Record<string, unknown>;

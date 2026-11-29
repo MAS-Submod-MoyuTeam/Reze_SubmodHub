@@ -47,7 +47,7 @@ test('external drift distinguishes pending recovery from ordinary repair', () =>
  const html = renderToStaticMarkup(<PlanPreviewModal plan={makeMockPlan({blockers:['external_change: game/demo.rpy (expected old got missing)']})} activeInstallation={makeMockInstallation()} isGameRunning={false} onClose={() => {}} onApplyPlan={() => {}} onOpenRecovery={() => {}} />);
  assert.match(html, /external_change/);
  assert.match(html, /检查未完成事务/);
- assert.match(html, /没有未完成事务/);
+ assert.match(html, /没有没完成的事务/);
  assert.doesNotMatch(html, /事务校验阻断 \[plan_blocked\]/);
 });
 
@@ -73,7 +73,7 @@ test('PlanPreviewModal: pure new install does not require uninstall confirmation
   // Should NOT show uninstall confirmation checkbox
   assert.doesNotMatch(html, /我确认应用后将卸载未保留的已安装套装/);
   // Button should be ready
-  assert.match(html, /确认执行写入/);
+  assert.match(html, /确认写入/);
 });
 
 test('PlanPreviewModal: plan with removed sets requires uninstall confirmation checkbox', () => {
@@ -201,7 +201,7 @@ test('PlanPreviewModal: adopt plan displays adopt header badge and metadata acti
       {
         target_path: 'game/Submods/AdoptA/main.rpy',
         action: 'METADATA_ONLY',
-        reason: '将现有本地文件收纳并纳入 RezeHub Ledger 持久化管理',
+        reason: '把现有的本地文件收纳进 RezeHub，之后统一管理',
         backup_required: false,
       },
     ],
@@ -218,7 +218,7 @@ test('PlanPreviewModal: adopt plan displays adopt header badge and metadata acti
     />
   );
 
-  assert.ok(html.includes('收纳计划预览'));
+  assert.ok(html.includes('收纳预览'));
   assert.ok(html.includes('散落模组A'));
   assert.ok(html.includes('仅移归属 (METADATA)'));
   assert.ok(html.includes('game/Submods/AdoptA/main.rpy'));
@@ -243,7 +243,7 @@ test('PlanPreviewModal: uninstall shows generated Ren\'Py cache cleanup list', (
     />
   );
 
-  assert.ok(html.includes('编译残留清理'));
+  assert.ok(html.includes('编译残留'));
   assert.ok(html.includes('game/Submods/Demo/main.rpyc'));
   assert.ok(html.includes('demo_lib.cpython-311.pyc'));
 });
@@ -271,6 +271,6 @@ test('PlanPreviewModal: ignored gift tokens are reported without blocking execut
   assert.match(html, /\.gift 礼物解锁文件已忽略/);
   assert.match(html, /characters\/coat\.gift/);
   // Informational only: execution stays available and no extra checkbox appears.
-  assert.match(html, /确认执行写入/);
+  assert.match(html, /确认写入/);
   assert.doesNotMatch(html, /我已了解这些路径不会被安装/);
 });

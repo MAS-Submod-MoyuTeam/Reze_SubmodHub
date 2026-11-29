@@ -52,7 +52,7 @@ function renderDetail(op: Operation): string {
 
 test('describeRecoveryAvailability: a failed status query is "unknown", not "material missing"', () => {
   assert.deepEqual(describeRecoveryAvailabilityWith(makeOperation({ state: 'query_failed', can_rollback: false })), {
-    label: '结果未知：后端状态查询失败',
+    label: '结果未知：查不到服务器状态',
     tone: 'unknown',
   });
 });
@@ -60,7 +60,7 @@ test('describeRecoveryAvailability: a failed status query is "unknown", not "mat
 test('StateBadge: only the states the backend can send have bespoke badges', () => {
   for (const state of ['planned', 'recoverable', 'committed', 'rolled_back', 'needs_manual_recovery', 'query_failed'] as const) {
     const html = renderToStaticMarkup(<StateBadge state={state} />);
-    assert.match(html, new RegExp(`${state} \\(`), `expected a labelled badge for ${state}`);
+    assert.match(html, new RegExp(`${state}[（(]`), `expected a labelled badge for ${state}`);
   }
 
   // Retired vocabulary (downloading / scanning / backed_up / writing / blocked /
@@ -73,20 +73,20 @@ test('StateBadge: only the states the backend can send have bespoke badges', () 
 
 test('describeRecoveryAvailability: only missing material on a live transaction reads as a fault', () => {
   assert.deepEqual(describeRecoveryAvailabilityWith(makeOperation({ state: 'recoverable', can_rollback: true })), {
-    label: '恢复材料可用：可安全回滚',
+    label: '恢复材料齐全，可以安全回滚',
     tone: 'ready',
   });
   assert.deepEqual(describeRecoveryAvailabilityWith(makeOperation({ state: 'committed', can_rollback: false })), {
-    label: '事务已提交：无回滚材料',
+    label: '事务已提交：没有要回滚的内容',
     tone: 'finished',
   });
   assert.deepEqual(describeRecoveryAvailabilityWith(makeOperation({ state: 'rolled_back', can_rollback: false })), {
-    label: '事务已回滚：无待处理变更',
+    label: '事务已回滚，没有待处理的改动',
     tone: 'finished',
   });
   assert.deepEqual(
     describeRecoveryAvailabilityWith(makeOperation({ state: 'needs_manual_recovery', can_rollback: false })),
-    { label: '恢复材料缺失：需人工处理', tone: 'blocked' }
+    { label: '恢复材料缺失，需要手动处理', tone: 'blocked' }
   );
 });
 
@@ -94,7 +94,7 @@ test('TransactionDetailModal: a finished transaction never claims a missing reco
   const html = renderDetail(makeOperation({ state: 'committed', can_rollback: false }));
 
   assert.match(html, /role="dialog"/);
-  assert.match(html, /事务已提交：无回滚材料/);
+  assert.match(html, /事务已提交：没有要回滚的内容/);
   assert.doesNotMatch(html, /恢复材料缺失/);
   // Committed transactions have no rollback action to offer.
   assert.doesNotMatch(html, /安全回滚/);
@@ -114,9 +114,9 @@ test('TransactionDetailModal: conflict path and hashes render only when the back
 
   assert.match(conflict, /冲突文件路径/);
   assert.match(conflict, /game\/submods\/ExtraPlus\/extraplus\.rpy/);
-  assert.match(conflict, /Ledger 期望 SHA-256/);
-  assert.match(conflict, /磁盘实测 SHA-256/);
-  assert.match(conflict, /恢复材料可用：可安全回滚/);
+  assert.match(conflict, /安装记录里的 SHA-256/);
+  assert.match(conflict, /磁盘上的 SHA-256/);
+  assert.match(conflict, /恢复材料齐全，可以安全回滚/);
   assert.match(conflict, /重新校验并安全回滚/);
 
   const healthy = renderDetail(makeOperation({ state: 'committed', can_rollback: false }));
@@ -124,8 +124,8 @@ test('TransactionDetailModal: conflict path and hashes render only when the back
   // Regression: conflict_path used to mirror the journal's LastPath, so every
   // committed operation advertised a conflict that never happened.
   assert.doesNotMatch(healthy, /冲突文件路径/);
-  assert.doesNotMatch(healthy, /Ledger 期望 SHA-256/);
-  assert.doesNotMatch(healthy, /磁盘实测 SHA-256/);
+  assert.doesNotMatch(healthy, /安装记录里的 SHA-256/);
+  assert.doesNotMatch(healthy, /磁盘上的 SHA-256/);
 });
 
 test('TransactionDetailModal: no byte counters, because the backend never fills them', () => {

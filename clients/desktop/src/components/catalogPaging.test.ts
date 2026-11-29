@@ -55,7 +55,7 @@ test('loadFooterLabel：全部渲染后只报总数', () => {
 
 test('loadFooterLabel：仍有未渲染条目时提示滚动，不谎称正在加载', () => {
   const label = loadFooterLabel(6, 14, tZh);
-  assert.equal(label, '已渲染 6 / 共 14 个子模组，滚动查看更多');
+  assert.equal(label, '已显示 6 / 共 14 个子模组，往下滚动看更多');
   assert.doesNotMatch(label, /正在加载/, '全部条目早已在内存里，没有东西在加载');
 });
 

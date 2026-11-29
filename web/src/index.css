@@ -1,6 +1,19 @@
 @import "tailwindcss";
 
 /*
+ * 字体与客户端同一套：`index.html` 拉的是 Plus Jakarta Sans / JetBrains Mono，
+ * 但 Web 端一直没有把它们接到 Tailwind 的 `--font-sans`，于是 `font-sans`
+ * 落回浏览器默认字体——链接白拉了。这里补上主题变量，让声明与加载对上。
+ *
+ * 兜底里显式写死系统中文字面：两个字体都不含 CJK 字形，中文本来就走系统字体，
+ * 明确列出来才不会在不同 Android ROM 上落到某个奇怪的黑体上。
+ */
+@theme {
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/*
  * 整页滚动条：恒定宽度 + 恒定沟槽。
  *
  * 目标是「滚动条一直看得见，但它的出现/消失不改变页面排版」：

@@ -500,7 +500,9 @@ export const ReviewerWorkbench: React.FC = () => {
                         <Download className="w-3.5 h-3.5" />
                         {archiveDownloading
                           ? t('reviewer.downloadingArchive')
-                          : t('reviewer.downloadArchive', { platform: archivePlatform ? ` ${assetPlatformLabel(archivePlatform)} ` : ' ' })}
+                          : archivePlatform
+                            ? t('reviewer.downloadArchive', { platform: assetPlatformLabel(archivePlatform) })
+                            : t('reviewer.downloadArchiveShared')}
                       </button>
                       {!archiveReady && (
                         <span className="text-[11px] text-neutral-500">
@@ -524,7 +526,7 @@ export const ReviewerWorkbench: React.FC = () => {
                                 previous build. The complete file list of the submission lives
                                 in the package tree below, so reprinting it here would only bury
                                 the answer under every file that did not change. */}
-                            <ReviewFileDiffSummary diff={selectedDiff} />
+                            <ReviewFileDiffSummary diff={selectedDiff} submissionId={activeSubmissionId} platform={archivePlatform} />
                           </>
                         )}
                         {reportUnsupportedCount > 0 && (
@@ -561,7 +563,7 @@ export const ReviewerWorkbench: React.FC = () => {
                     )}
 
                     {/* Warnings & Risk Vectors */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                    <div className="space-y-3 text-xs">
                       {/* Script / Binary Analysis */}
                       <div className="p-3 rounded border border-neutral-200 bg-neutral-50/50 space-y-1.5">
                         <div className="font-semibold text-neutral-900 flex items-center gap-1.5">
@@ -649,7 +651,7 @@ export const ReviewerWorkbench: React.FC = () => {
                       </summary>
 
                       <div className="border-t border-neutral-200 overflow-x-auto">
-                        <table className="w-full text-left text-xs border-collapse">
+                        <table className="w-full min-w-[720px] text-left text-xs border-collapse">
                           <thead className="bg-neutral-50 border-b border-neutral-200 text-neutral-500">
                             <tr>
                               <th className="py-2 px-3">{t('reviewer.colSource')}</th>

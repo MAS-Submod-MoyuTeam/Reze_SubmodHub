@@ -67,7 +67,7 @@ test('offers the first spritepack upload and shows the empty state', () => {
 test('switches to a replacement package once one is published', () => {
   const html = markup(panelProps({ hasPublishedVersion: true }));
   assert.ok(html.includes('上传替换包'));
-  assert.ok(html.includes('已有公开精灵包。替换包审核通过后将成为唯一可下载的包。'));
+  assert.ok(html.includes('已有公开的精灵包。替换包审核通过后，会成为唯一能下载的包。'));
 });
 
 test('blocks the upload while a spritepack is already under review', async () => {
@@ -89,11 +89,11 @@ test('renders the pending draft package with its sprite sets and blockers', () =
       }),
     },
   }));
-  assert.ok(html.includes('待发布包 · draft'));
-  assert.ok(html.includes('识别到 1 套 · 2 个 JSON 项目'));
+  assert.ok(html.includes('待发布的包 · draft'));
+  assert.ok(html.includes('识别到 1 套 · 2 个 JSON 条目'));
   assert.ok(html.includes('Hair'));
   assert.ok(html.includes('Ribbon、Bow'));
-  assert.ok(html.includes('扫描阻断：sprite_anchor: missing tag'));
+  assert.ok(html.includes('阻断项：sprite_anchor: missing tag'));
   assert.ok(html.includes('删除草稿'));
   // A draft has not been scanned into an uploadable package yet.
   assert.ok(!html.includes('提交审核'));

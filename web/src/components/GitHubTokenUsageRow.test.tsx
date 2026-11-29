@@ -74,7 +74,7 @@ test('还没有官方配额时说等待回源，而不是显示 0', async () => 
   await view.restore();
 
   assert.match(text, /近 1 小时请求：3 次/);
-  assert.match(text, /官方配额：等待下一次回源/);
+  assert.match(text, /官方配额：下次检查后更新/);
   assert.doesNotMatch(text, /官方配额已用/);
 });
 

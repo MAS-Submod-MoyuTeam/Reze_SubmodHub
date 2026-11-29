@@ -25,19 +25,19 @@ export function reviewArchiveErrorText(error: unknown): string {
   const code = error instanceof Error ? error.message : '';
   switch (code) {
     case 'archive_not_found':
-      return '服务端没有保留这个版本的归档字节，无法下载核对。';
+      return '服务器上没有这个版本的包，无法下载核对。';
     case 'platform_required':
-      return '请先选择要核对的平台，再下载该平台的归档。';
+      return '请先选一个平台，再下载它的包。';
     case 'platform_not_found':
-      return '这个版本没有提供所选平台的归档。';
+      return '这个版本没有提供这个平台的包。';
     case 'forbidden':
-      return '当前会话没有审核权限，无法下载待审归档。';
+      return '当前账号没有审核权限，下载不了待审的包。';
     case 'unauthenticated':
-      return '登录已失效，请重新登录后再下载。';
+      return '登录已失效，请重新登录再下载。';
     case 'download_size_mismatch':
-      return '下载到的字节数与归档记录不一致，这次下载已丢弃。';
+      return '下载到的文件大小和记录对不上，这次下载已丢弃。';
     case 'download_hash_mismatch':
-      return 'SHA-256 校验不通过，这次下载已丢弃；请重新下载或检查服务端归档。';
+      return 'SHA-256 校验没通过，这次下载已丢弃。请重新下载，或检查服务器上的包。';
     default:
       return code || '未知错误';
   }

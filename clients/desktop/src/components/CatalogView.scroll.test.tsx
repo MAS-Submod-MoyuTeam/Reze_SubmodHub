@@ -124,7 +124,7 @@ test('首屏渲染第一页时，页脚报已渲染与总数并提示滚动查�
 
     assert.equal(view.cardTitles().length, 6, 'first paint must not render every page at once');
     // 全部条目早已在内存里：页脚只说已渲染多少、还剩多少，不说「正在加载」。
-    assert.match(view.text(), /已渲染\s*6\s*\/\s*共\s*14\s*个子模组，滚动查看更多/);
+    assert.match(view.text(), /已显示\s*6\s*\/\s*共\s*14\s*个子模组，往下滚动看更多/);
     assert.doesNotMatch(view.text(), /正在加载/, 'nothing is actually loading');
   } finally {
     await view.close();
@@ -145,7 +145,7 @@ test('滚动到列表底部自动续页，并持续更新已渲染数量', async
 
     await act(async () => observer.emit(true));
     assert.equal(view.cardTitles().length, 12, 'scrolling to the bottom appends the next page');
-    assert.match(view.text(), /已渲染\s*12\s*\/\s*共\s*14\s*个子模组/);
+    assert.match(view.text(), /已显示\s*12\s*\/\s*共\s*14\s*个子模组/);
 
     // A load re-arms the observer; otherwise a page that still fits on screen dies there.
     const next = FakeIntersectionObserver.instances[1];
@@ -163,7 +163,7 @@ test('全部子模组渲染完成后，底部给出总数且不再提示滚动',
   const view = mount();
   try {
     await view.render(mods(9));
-    assert.match(view.text(), /已渲染\s*6\s*\/\s*共\s*9\s*个子模组/);
+    assert.match(view.text(), /已显示\s*6\s*\/\s*共\s*9\s*个子模组/);
 
     await act(async () => FakeIntersectionObserver.instances[0].emit(true));
     assert.equal(view.cardTitles().length, 9);
@@ -246,7 +246,7 @@ test('筛选放宽时页数保持收敛，不会把没滚动加载过的条目�
     // 所以首屏仍是一页，而不是把用户没滚动加载过的那一页塞回来。
     await view.clickButton('✕');
     assert.equal(view.cardTitles().length, 6, 'the page count stays clamped, it is not restored');
-    assert.match(view.text(), /已渲染\s*6\s*\/\s*共\s*14\s*个子模组/);
+    assert.match(view.text(), /已显示\s*6\s*\/\s*共\s*14\s*个子模组/);
   } finally {
     await view.close();
   }
@@ -286,7 +286,7 @@ test('无匹配结果时页脚只报 0 个，不同时出现「已渲染」', as
 
     // 切到「服装与外观」后没有任何匹配，列表回到首页状态。
     await view.clickButton('服装与外观');
-    assert.match(view.text(), /未找到符合条件的模组/);
+    assert.match(view.text(), /没有符合条件的模组/);
     assert.doesNotMatch(view.text(), /已渲染/, 'no rows means nothing was rendered');
     assert.match(view.text(), /共\s*0\s*个子模组/);
     assert.doesNotMatch(view.text(), /滚动查看更多/, 'an empty result has no next page');

@@ -61,12 +61,12 @@ test('a version without an archive chooses between a shared and a per-platform u
     assert.match(view.container.textContent!, /全平台共用一个包/);
     assert.match(view.container.textContent!, /按平台分别上传/);
     // Default stays the behaviour every existing version has.
-    assert.match(view.container.textContent!, /上传 ZIP 归档（全平台共用）/);
-    assert.throws(() => view.button('上传 Windows 归档'), 'platform buttons must stay hidden until the split shape is chosen');
+    assert.match(view.container.textContent!, /上传 ZIP（全平台共用）/);
+    assert.throws(() => view.button('上传 Windows 的 ZIP'), 'platform buttons must stay hidden until the split shape is chosen');
 
     await view.click('按平台分别上传');
-    await view.click('上传 Windows 归档');
-    await view.click('上传 Android 归档');
+    await view.click('上传 Windows 的 ZIP');
+    await view.click('上传 Android 的 ZIP');
     assert.deepEqual(view.picks, ['windows', 'android']);
   } finally {
     await view.close();
@@ -77,10 +77,10 @@ test('a split version re-uploads each platform and names the platform still miss
   const view = await mount(version({ platform_assets: [{ platform: 'windows', size_bytes: 10 }] }));
   try {
     assert.doesNotMatch(view.container.textContent!, /按平台分别上传/, 'a version that already shipped its shape cannot switch it');
-    assert.ok(view.button('Windows：重新上传 (10 B)'));
-    assert.ok(view.button('上传 Android 归档'));
-    assert.match(view.container.textContent!, /还需上传 Android 归档/);
-    await view.click('上传 Android 归档');
+    assert.ok(view.button('Windows：重新上传（10 B）'));
+    assert.ok(view.button('上传 Android 的 ZIP'));
+    assert.match(view.container.textContent!, /还差 Android 的 ZIP/);
+    await view.click('上传 Android 的 ZIP');
     assert.deepEqual(view.picks, ['android']);
   } finally {
     await view.close();
@@ -90,9 +90,9 @@ test('a split version re-uploads each platform and names the platform still miss
 test('a shared version only offers to replace its single archive', async () => {
   const view = await mount(version({ sha256: 'a'.repeat(64), size_bytes: 2048 }));
   try {
-    assert.ok(view.button('重新上传 ZIP 归档（全平台共用）'));
+    assert.ok(view.button('重新上传 ZIP（全平台共用）'));
     assert.doesNotMatch(view.container.textContent!, /按平台分别上传/);
-    assert.doesNotMatch(view.container.textContent!, /上传 Windows 归档/);
+    assert.doesNotMatch(view.container.textContent!, /上传 Windows 的 ZIP/);
   } finally {
     await view.close();
   }
@@ -102,8 +102,8 @@ test('a mod that publishes for one platform only uploads that platform', async (
   const view = await mount(version(), ['android']);
   try {
     await view.click('按平台分别上传');
-    assert.ok(view.button('上传 Android 归档'));
-    assert.throws(() => view.button('上传 Windows 归档'));
+    assert.ok(view.button('上传 Android 的 ZIP'));
+    assert.throws(() => view.button('上传 Windows 的 ZIP'));
     assert.match(view.container.textContent!, /模组只声明了 Android 平台/);
   } finally {
     await view.close();

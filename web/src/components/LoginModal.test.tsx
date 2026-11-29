@@ -28,7 +28,7 @@ test('logged-out login modal offers Flarum credentials only', () => {
   const markup = renderLoginModal();
 
   assert.match(markup, />登录<\/button>/);
-  assert.match(markup, /DCC论坛凭据登录/);
+  assert.match(markup, /用 DCC 论坛账号登录/);
   assert.match(markup, /<label[^>]*>密码<\/label>/);
   assert.doesNotMatch(markup, /密码仅由服务端代验/);
   assert.doesNotMatch(markup, /GitHub/i);

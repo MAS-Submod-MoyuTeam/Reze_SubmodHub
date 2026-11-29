@@ -106,7 +106,9 @@ const MainLayout: React.FC = () => {
       />
 
       {/* Main Viewport */}
-      <main className="flex-1 pb-[calc(3rem+env(safe-area-inset-bottom,0px))]">
+      {/* 底部留白让开两样东西：窄屏那枚贴左下的「返回顶部」圆钮，以及会在
+          同一条底部带上浮起的提示条。不留够时，滚到底的最后一张卡片操作行会被压住。 */}
+      <main className="flex-1 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] sm:pb-[calc(3rem+env(safe-area-inset-bottom,0px))]">
         {activeTab === 'catalog' && (
           <CatalogView
             onSelectMod={handleSelectMod}

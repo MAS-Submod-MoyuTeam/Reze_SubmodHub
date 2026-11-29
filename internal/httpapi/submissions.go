@@ -282,6 +282,13 @@ func (s *Store) reviewSubmissionResource(w http.ResponseWriter, r *http.Request)
 		s.reviewSubmissionArchive(w, r, parts[0])
 		return
 	}
+	// The change list says which files moved; this says what the lines became.
+	// It reads the two stored archives, so it stays behind the same admin gate as
+	// the archive download and never re-fetches anything from GitHub.
+	if len(parts) == 2 && parts[1] == "file-diff" {
+		s.reviewSubmissionFileDiff(w, r, parts[0])
+		return
+	}
 	if len(parts) == 1 && r.Method == http.MethodGet {
 		s.mu.RLock()
 		defer s.mu.RUnlock()

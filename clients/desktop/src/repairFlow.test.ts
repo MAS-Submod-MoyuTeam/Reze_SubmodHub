@@ -50,12 +50,12 @@ test('getPlanActionText: distinguishes repair from uninstall, install, and updat
 
   // Verify failure message composition matches expectation
   const makeUncommittedError = (kind: PlanKind, state: string) =>
-    `${getPlanActionText(kind, tZh)}事务执行未正常提交，状态为: ${state}`;
+    `${getPlanActionText(kind, tZh)}没有完成，当前状态：${state}`;
 
-  assert.equal(makeUncommittedError('repair', 'uncommitted'), '修复事务执行未正常提交，状态为: uncommitted');
-  assert.equal(makeUncommittedError('uninstall', 'uncommitted'), '卸载事务执行未正常提交，状态为: uncommitted');
-  assert.equal(makeUncommittedError('install', 'blocked'), '安装事务执行未正常提交，状态为: blocked');
-  assert.equal(makeUncommittedError('update', 'uncommitted'), '更新事务执行未正常提交，状态为: uncommitted');
+  assert.equal(makeUncommittedError('repair', 'uncommitted'), '修复没有完成，当前状态：uncommitted');
+  assert.equal(makeUncommittedError('uninstall', 'uncommitted'), '卸载没有完成，当前状态：uncommitted');
+  assert.equal(makeUncommittedError('install', 'blocked'), '安装没有完成，当前状态：blocked');
+  assert.equal(makeUncommittedError('update', 'uncommitted'), '更新没有完成，当前状态：uncommitted');
 
   const makeToastError = (kind: PlanKind, message: string) =>
     `真实${getPlanActionText(kind, tZh)}失败：${message}`;
@@ -69,7 +69,7 @@ test('describeExecutionError: cache cleanup failure explains rollback and retry 
     new Error('cache_cleanup_failed (op=un_x, path=game/Submods/X/main.rpyc): Access is denied.')
   );
   assert.match(message, /清理 Ren'Py 编译缓存失败/);
-  assert.match(message, /未提交/);
+  assert.match(message, /这次操作没有写入/);
   assert.match(message, /回滚/);
   assert.match(message, /完全关闭游戏/);
   assert.match(message, /只读属性/);
