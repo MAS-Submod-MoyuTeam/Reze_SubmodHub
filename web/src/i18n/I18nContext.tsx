@@ -8,7 +8,7 @@
  * 纯逻辑（初始语言判定、插值、回退链）都在 languagePreference.ts /
  * translate.ts 里，本文件只做 React 接线，方便测试纯函数。
  */
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { LANG_STORAGE_KEY, DEFAULT_LANG, type Lang, type LocalizedText, type TVars } from './types';
 import {
   browserLanguages,
@@ -50,14 +50,23 @@ function initialLang(): Lang {
   });
 }
 
-export const LangProvider: React.FC<{ children: React.ReactNode; initialLang?: Lang }> = ({
-  children,
-  initialLang: initial,
-}) => {
+export const LangProvider: React.FC<{
+  children: React.ReactNode;
+  initialLang?: Lang;
+  /**
+   * 首屏闸门已经取到的覆盖文档。
+   *
+   * 给出时它就是首帧的值，并且不再自己发一次 `/i18n`：首屏的关键请求只该有一次，
+   * 第二次也不会更快，只会让「已经确认过的译文」再被一份更晚的响应覆盖。
+   * 未给出（组件测试、不经首屏闸门的单独挂载）时仍按原来的方式在挂载后拉取。
+   */
+  initialOverrides?: OverrideMap;
+}> = ({ children, initialLang: initial, initialOverrides }) => {
   const [lang, setLangState] = useState<Lang>(initial ?? initialLang);
   // 覆盖文档是[基线之外的增量]：拿不到就继续用基线，界面不该因为一次网络失败
   // 变成键名。因此失败时保持空对象，不写错误状态。
-  const [overrides, setOverrides] = useState<OverrideMap>({});
+  const [overrides, setOverrides] = useState<OverrideMap>(() => initialOverrides ?? {});
+  const overridesPrefetched = useRef(initialOverrides !== undefined);
 
   const reloadOverrides = useCallback(async () => {
     try {
@@ -69,7 +78,9 @@ export const LangProvider: React.FC<{ children: React.ReactNode; initialLang?: L
   }, []);
 
   // 首帧先按基线渲染，覆盖文档到达后再刷新文案；比页面上少一段内容要可接受。
+  // 闸门已经取过覆盖文档时跳过这一跳：首屏关键请求只发一次。
   useEffect(() => {
+    if (overridesPrefetched.current) return;
     void reloadOverrides();
   }, [reloadOverrides]);
 

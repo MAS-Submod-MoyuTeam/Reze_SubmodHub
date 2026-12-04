@@ -135,7 +135,24 @@ export interface AppContextType {
 
 export const AppContext = createContext<AppContextType | undefined>(undefined);
 
-export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+/**
+ * 服务端会话 → 界面用户。
+ *
+ * 角色只留站点认识的那四个：后端加了新角色（或者返回了历史遗留的名字）时，
+ * 界面不该因此拿到一个 `hasRole()` 永远为假的用户。
+ */
+function userFromSession(session: Session): User | null {
+  if (!session.user) return null;
+  return {
+    ...session.user,
+    roles: session.roles.filter((role): role is UserRole => ['user', 'author', 'reviewer', 'admin'].includes(role)),
+  };
+}
+
+export const AppProvider: React.FC<{ children: React.ReactNode; initialSession?: Session }> = ({
+  children,
+  initialSession,
+}) => {
   // 操作反馈要跟随界面语言：这里取到的 `t` 供下面所有 toast 使用。
   const { t } = useI18n();
   // Navigation
@@ -144,8 +161,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [selectedModId, setSelectedModId] = useState<string | null>(null);
   const [detailModalModId, setDetailModalModId] = useState<string | null>(null);
 
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [csrfToken, setCsrfToken] = useState('');
+  // 首屏闸门已经把登录态问清楚了：这里直接把它当初始值，第一帧就是真实身份。
+  // 晚一步再填等于先按游客画一遍顶栏，那正是闸门要消掉的闪烁。
+  const [currentUser, setCurrentUser] = useState<User | null>(() =>
+    initialSession ? userFromSession(initialSession) : null,
+  );
+  const [csrfToken, setCsrfToken] = useState(() => initialSession?.csrf_token ?? '');
+  const sessionPreloaded = initialSession !== undefined;
 
   // Site policy: the server owns the refresh window, so the copy quotes it.
   const [sourcePolicy, setSourcePolicy] = useState<SourcePolicy | null>(null);
@@ -203,16 +225,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setMods((prev) => prev.filter((mod) => mod.is_published));
       setVersions((prev) => prev.filter((version) => version.state === 'published'));
     }
-    setCurrentUser(session.user ? {
-      ...session.user,
-      roles: session.roles.filter((role): role is UserRole => ['user', 'author', 'reviewer', 'admin'].includes(role)),
-    } : null);
+    setCurrentUser(userFromSession(session));
   }, []);
 
   useEffect(() => {
+    // 闸门已经问过一次：再问一遍只会让「确认过的身份」被一份更晚的响应覆盖。
+    if (sessionPreloaded) return;
     const base = apiBase();
     readSession(base).then(applySession).catch(() => applySession({ user: null, roles: [], csrf_token: '' }));
-  }, [applySession]);
+  }, [applySession, sessionPreloaded]);
 
   // The window is public policy, so it is read once at boot. A failed read keeps
   // the fallback text rather than hiding the author's cost disclosure.

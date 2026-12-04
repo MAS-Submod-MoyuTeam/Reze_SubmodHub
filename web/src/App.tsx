@@ -10,6 +10,7 @@ import { AdminPanel } from './components/AdminPanel';
 import { ClientDownloadModal } from './components/ClientDownloadModal';
 import { ToastContainer } from './components/ToastContainer';
 import { parseRoute, routeActionFor } from './route';
+import type { Session } from '../../ui/auth-api';
 
 const MainLayout: React.FC = () => {
   const {
@@ -153,9 +154,9 @@ const MainLayout: React.FC = () => {
   );
 };
 
-export default function App() {
+export default function App({ initialSession }: { initialSession?: Session }) {
   return (
-    <AppProvider>
+    <AppProvider initialSession={initialSession}>
       <MainLayout />
     </AppProvider>
   );

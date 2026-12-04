@@ -29,6 +29,14 @@ export const en: Record<string, string> = {
   'common.download': 'Download',
   'common.switchLanguage': 'Switch language',
 
+  // ── Boot gate (blocking first paint) ──────────────────────────────
+  // These show while the override document is still missing, so the offline
+  // baseline dictionary is their only possible source.
+  'boot.checking': 'Checking your session…',
+  'boot.failedTitle': 'Could not confirm your session',
+  'boot.failedDetail': 'Nothing else is rendered until your session and interface language are confirmed. Check your connection and retry.',
+  'boot.failedCode': 'Error code: {error}',
+
   // ── Language names (native names, shown in the switcher) ──────────
 
   // ── Header ────────────────────────────────────────────────────────

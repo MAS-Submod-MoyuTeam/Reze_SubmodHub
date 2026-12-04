@@ -28,8 +28,49 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!--
+      首屏骨架：JS 下载执行期间、React 还没接管的那段时间，屏幕不能是空白。
+      这段样式必须内联——Tailwind 的样式表在打包产物里，此刻还没到。
+      骨架覆盖全屏（fixed）而不是占据布局：`BootGate` 撤掉它之后，页面的
+      排版与它是否曾经存在无关，交接处不会跳一下。
+      文案用默认语言（与字典里的 boot.checking 一致）：此时语言偏好还没确认。
+    -->
+    <style>
+      #boot-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1rem;
+        background: #fafafa;
+        color: #171717;
+        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      }
+      #boot-splash .boot-mark { font-size: 1.125rem; font-weight: 600; letter-spacing: -0.01em; }
+      #boot-splash .boot-spinner {
+        width: 1.75rem;
+        height: 1.75rem;
+        border: 2px solid #d4d4d4;
+        border-top-color: #059669;
+        border-radius: 9999px;
+        animation: boot-spin 0.9s linear infinite;
+      }
+      #boot-splash .boot-hint { font-size: 0.875rem; color: #525252; }
+      @keyframes boot-spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) {
+        #boot-splash .boot-spinner { animation-duration: 2.4s; }
+      }
+    </style>
   </head>
   <body class="bg-neutral-50 text-neutral-900 antialiased font-sans selection:bg-emerald-100 selection:text-emerald-900">
+    <div id="boot-splash" role="status" aria-live="polite">
+      <div class="boot-mark">RezeHub</div>
+      <div class="boot-spinner" aria-hidden="true"></div>
+      <div class="boot-hint">正在确认登录状态…</div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

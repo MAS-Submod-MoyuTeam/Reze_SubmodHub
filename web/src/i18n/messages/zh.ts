@@ -28,6 +28,13 @@ export const zh: Record<string, string> = {
   'common.download': '下载',
   'common.switchLanguage': '切换语言',
 
+  // ── 首屏阻塞加载（BootGate） ───────────────────────────────────────
+  // 这几条要在「覆盖文档还没取到」时显示，所以只可能来自代码里的基线。
+  'boot.checking': '正在确认登录状态…',
+  'boot.failedTitle': '登录状态获取失败',
+  'boot.failedDetail': '页面在确认登录状态与界面语言之前不会渲染其他内容。请检查网络连接后重试。',
+  'boot.failedCode': '错误代码：{error}',
+
   // ── 语言名称（switch 控件里显示当前语言的原生名） ─────────────────
 
   // ── 顶栏 Header ───────────────────────────────────────────────────
