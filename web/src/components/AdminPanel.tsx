@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { apiBase as apiBaseURL } from '../apiBase';
+import { boundedFetcher, isRequestTimeout, requestTimeoutSeconds } from '../requestDeadline';
 import {
   AlertCircle,
   CheckCircle2,
@@ -88,13 +89,21 @@ export const AdminPanel: React.FC = () => {
 
   const apiBase = apiBaseURL();
 
+  // 身份是异步到达的：直接落到 /setting（刷新、书签、分享链接）时，首帧的
+  // currentUser 还是 null。加载若只跑一次并被那一帧挡掉，会话返回后没有第二次
+  // 机会，界面就永远停在「正在加载配置…」。所以这里记录「最后一次读到的身份」，
+  // 身份从无到有的那一刻补发一次请求。
+  const isAdmin = hasRole('admin');
+  const loadedForAdminRef = useRef(false);
+
   const loadSettings = async () => {
     setLoadingSettings(true);
     setLoadSettingsError(null);
     setConflictError(false);
     setTokenConflictError(false);
     try {
-      const data = await fetchSettings(apiBase);
+      // 带上截止时间：请求悬着时给出可重试的失败，而不是无限转圈。
+      const data = await fetchSettings(apiBase, boundedFetcher());
       setProxyTemplate(data.github_proxy_template || '');
       setSavedTemplate(data.github_proxy_template || '');
       setTokenConfigured(Boolean(data.github_token_configured));
@@ -109,17 +118,26 @@ export const AdminPanel: React.FC = () => {
       setTagCatalogConflict(false);
       setRevision(data.revision || 0);
     } catch (err) {
-      setLoadSettingsError(err instanceof Error ? err.message : 'failed_to_load_settings');
+      setLoadSettingsError(
+        isRequestTimeout(err)
+          ? t('common.requestTimeout', { seconds: String(requestTimeoutSeconds()) })
+          : err instanceof Error ? err.message : 'failed_to_load_settings'
+      );
     } finally {
       setLoadingSettings(false);
     }
   };
 
   useEffect(() => {
-    if (hasRole('admin')) {
-      void loadSettings();
+    if (!isAdmin) {
+      // 退出登录或身份被收回：下次重新确认为管理员时要重新读一遍。
+      loadedForAdminRef.current = false;
+      return;
     }
-  }, []);
+    if (loadedForAdminRef.current) return;
+    loadedForAdminRef.current = true;
+    void loadSettings();
+  }, [isAdmin]);
 
   if (!hasRole('admin')) {
     return (

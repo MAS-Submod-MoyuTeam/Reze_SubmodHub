@@ -104,6 +104,9 @@
 | `PATCH /author/mods/{mod_id}` | 作者 | 编辑未发布元数据、依赖 |
 | `POST /author/mods/{mod_id}/versions` | 作者 | 创建候选版本及发行说明 |
 | `POST /author/versions/{version_id}/archive` | 作者 | `application/zip` 上传，返回扫描任务/报告 ID |
+| `POST /author/versions/{version_id}/uploads` | 作者 | 开一个分片续传会话（同指纹复用，返回 `received_bytes` 续传点） |
+| `PUT /author/versions/{version_id}/uploads/{upload_id}?offset=` | 作者 | 追加一片；offset 与服务端不符返回 409 `offset_mismatch` |
+| `POST /author/versions/{version_id}/uploads/{upload_id}/complete` | 作者 | 扫描并落盘，返回与 `/archive` 相同结构的扫描结果 |
 | `GET /author/versions/{version_id}/scan` | 作者 | 完整扫描报告与当前状态 |
 | `POST /author/versions/{version_id}/submit` | 作者 | `ready_for_review`；返回 Submission |
 | `GET /author/submissions` | 作者 | 提交历史及审核理由 |
@@ -284,6 +287,14 @@ journal 事务阶段为 `planned -> prepared -> applying -> committing -> commit
 - 逐文件的**具体内容变化**走独立接口 `GET /review/submissions/{id}/file-diff?target=<target>[&platform=windows|android]`（管理员）：服务端打开被审版本与其基线各自存储的 ZIP，按 `target` 找到两边条目，返回 `{target, class, change: added|removed|modified, status, added, removed, truncated?, whole_file?, hunks[]{header, old_start, old_lines, new_start, new_lines, rows[]{kind: context|added|removed, old_line?, new_line?, text}}}`，`header` 就是 `@@ -a,b +c,d @@` 的统一 diff 头部，行号与正文由服务端算好、前端不复算。`status` 必须被如实呈现，五种取值互不等价：`text`（有行可比）、`identical`（字节变了但行完全一致，例如只换了换行符/编码）、`binary`（二进制/媒体/`.pyc`，没有可读行）、`too_large`（单边超过 1 MiB，逐行比对不在页面上做）、`unavailable`（该侧 ZIP 已不在服务器或基线报告已退役——**变化未知，不等于「没变化」**）。`removed` 目标同样可查：被删掉的脚本正是最该读的变化。服务端最多返回 400 行并置 `truncated: true`，但 `added`/`removed` 仍是被裁掉之前的**全量行数**，所以折叠与截断只能省掉正文，不能改动计数。请求的 `target` 必须在被审版本或其基线里存在，否则 404；不带 `platform` 时按该版本摘要平台解析（分平台版本不会拿另一个平台的字节来比）。
 - `GET /author/mods/{id}/versions` 的 `scan_reports` 同样包含当前页每个版本的**全部**平台报告。
 - 残余限制：已发布版本被新的分平台版本替换时（spritepack 替换路径），旧版本连同它名下的全部报告一起删除，`scan_report_snapshot` 只保留摘要平台那一份，其余平台只剩 `version_snapshot.platform_assets` 里的哈希与大小。驳回不会删报告，被驳回版本的各平台报告仍可从 `scan_reports` 查阅。
+
+### 分片续传上传（作者工作台）
+`POST /author/versions/{id}/archive` 仍保留为一次性上传；工作台改走分片续传，让弹窗能报出真实进度，并在断线/刷新后接着传。
+- `POST /api/v1/author/versions/{id}/uploads`：请求 `{filename, size_bytes, platform?}`，返回 `{upload_id, received_bytes, size_bytes, chunk_size, expires_at}`。**同一个指纹**（版本 + 平台 + 文件名 + 字节数）重复请求返回原会话与已收字节数（200），这就是刷新页面后能续传的依据；新建返回 201。已发布/审核中版本返回 409 `immutable_version`，形状冲突返回 409 `archive_shape_conflict`，非 `.zip` 或平台名不符返回 400 `invalid_archive`/`platform_mismatch`，与一次性上传同规则。
+- `PUT .../uploads/{upload_id}?offset=N`：原始字节（`application/octet-stream`，每片自带 `Content-Length`，上限为服务端给的 `chunk_size`，当前 8 MiB）。`offset` 必须等于 `received_bytes`，否则返回 409 `offset_mismatch` 并在响应体带真实的 `received_bytes`/`size_bytes` —— 客户端据此重同步，而不是猜；重发的同一片不会被重复追加。越过 `size_bytes` 返回 400 `invalid_upload`。
+- `GET .../uploads/{upload_id}`：查当前 `received_bytes`（断点位置）。`DELETE` 丢弃已传字节（对应界面上的「取消上传」，与断线不同：取消后再传要从头开始）。会话 24 小时无新字节过期，过期会话在下次开会话时清理。
+- `POST .../uploads/{upload_id}/complete`：字节齐全才会扫描落盘，走与一次性上传**完全相同**的落盘与记录代码（哈希、报告键、形状、`archive_shape_conflict`、可安装性校验都不变）；字节不齐返回 409 `upload_incomplete`（带 `received_bytes`）。
+- 界面契约：上传弹窗展示**累计**字节数、百分比、近期速率与剩余时间，进度条带 `role="progressbar"`/`aria-valuenow`；上传完成后切换到「正在扫描内容」的不可定进度态。累计进度 = 服务端已确认的 `received_bytes` + 当前这一片已发出的字节，因此进度在分片内部也是连续推进的，不是每 8 MiB 跳一格：分片请求走 `XMLHttpRequest` 的 `upload.onprogress`（`fetch()` 不暴露上传进度），百分比保留一位小数。重试或重同步只允许让进度前进，不回退。中途失败保留已传字节，弹窗给「继续上传」（同一文件自动从 `received_bytes` 续传）与「关闭」，不给会导致重头再传的模糊「重试」；「取消上传」明确丢弃已传字节。重试敏感写仍按第 52 行约定带 `Idempotency-Key`，分片追加本身以 offset 保证幂等。
 
 ### 归档可安装性（服务端与客户端共同的底线）
 - 扫描出的**可安装文件数为 0** 的归档不是子模组包，而是源码树或下错的包（GitHub 源码包 `zipball` 的 `mod/`、`doc/` 布局就属于这一类）。这类归档在 `POST /author/versions/{id}/archive` 与 GitHub 同步导入时都会被拒绝：前者返回 400 `invalid_archive`，原因里带 `no installable MAS path` 与最多三条未识别条目；后者在同步结果里记为 `failed`，**不创建版本**（`AutoPublish` 也不放行，因为放行的结果是一个安装 0 个文件的已发布版本）。字节不会落盘。

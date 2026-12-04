@@ -140,6 +140,48 @@ paths:
       parameters: [{name: version_id, in: path, required: true, schema: {type: string}}]
       requestBody: {required: true, content: {multipart/form-data: {schema: {type: object, required: [archive], properties: {archive: {type: string, format: binary}}}}}}
       responses: {'201': {description: Scan result}, 'default': {$ref: '#/components/responses/Error'}}
+  /author/versions/{version_id}/uploads:
+    post:
+      operationId: createAuthorArchiveUpload
+      description: 'Opens (or re-opens) one resumable upload session for a ZIP. Repeating the same fingerprint — filename, size_bytes, platform — returns the existing session together with the bytes already stored, which is what makes a reload or a retried upload continue instead of restarting from zero. Refused like the multipart upload: 409 immutable_version, 409 archive_shape_conflict, 400 invalid_archive.'
+      parameters: [{name: version_id, in: path, required: true, schema: {type: string}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [filename, size_bytes], properties: {filename: {type: string, description: 'Base name only; it must end in .zip.'}, size_bytes: {type: integer, format: int64}, platform: {type: string, enum: [windows, android]}}}}}}
+      responses:
+        '201': {description: New session}
+        '200': {description: Existing session; received_bytes names the resume point}
+        'default': {$ref: '#/components/responses/Error'}
+  /author/versions/{version_id}/uploads/{upload_id}:
+    get:
+      operationId: getAuthorArchiveUpload
+      description: 'Current state of one upload session. received_bytes is the byte offset the next chunk must use.'
+      parameters:
+        - {name: version_id, in: path, required: true, schema: {type: string}}
+        - {name: upload_id, in: path, required: true, schema: {type: string}}
+      responses: {'200': {description: Session view}, 'default': {$ref: '#/components/responses/Error'}}
+    put:
+      operationId: appendAuthorArchiveChunk
+      description: 'Appends one chunk at ?offset=. The offset must equal received_bytes: a mismatch answers 409 offset_mismatch carrying the true received_bytes, so a client resyncs instead of guessing, and a duplicated retry cannot corrupt the file. Each chunk declares its own Content-Length and may not run past size_bytes.'
+      parameters:
+        - {name: version_id, in: path, required: true, schema: {type: string}}
+        - {name: upload_id, in: path, required: true, schema: {type: string}}
+        - {name: offset, in: query, required: true, schema: {type: integer, format: int64}}
+      requestBody: {required: true, content: {application/octet-stream: {schema: {type: string, format: binary}}}}
+      responses: {'200': {description: Session view with the new received_bytes}, 'default': {$ref: '#/components/responses/Error'}}
+    delete:
+      operationId: abortAuthorArchiveUpload
+      description: 'Discards the staged bytes of one session; the upload starts clean next time.'
+      parameters:
+        - {name: version_id, in: path, required: true, schema: {type: string}}
+        - {name: upload_id, in: path, required: true, schema: {type: string}}
+      responses: {'204': {description: Session deleted}, 'default': {$ref: '#/components/responses/Error'}}
+  /author/versions/{version_id}/uploads/{upload_id}/complete:
+    post:
+      operationId: completeAuthorArchiveUpload
+      description: 'Scans and commits the assembled ZIP through the same code path as the multipart upload, so both produce an identical catalog record. Answers 409 upload_incomplete (carrying received_bytes) until every declared byte arrived.'
+      parameters:
+        - {name: version_id, in: path, required: true, schema: {type: string}}
+        - {name: upload_id, in: path, required: true, schema: {type: string}}
+      responses: {'201': {description: Scan result}, 'default': {$ref: '#/components/responses/Error'}}
   /author/versions/{version_id}/submit:
     post:
       operationId: submitAuthorVersion

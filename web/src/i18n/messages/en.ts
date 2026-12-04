@@ -21,6 +21,8 @@ export const en: Record<string, string> = {
   'common.delete': 'Delete',
   'common.close': 'Close',
   'common.retry': 'Retry',
+  // Dedicated copy for a request that hit its deadline: the server is alive but stuck.
+  'common.requestTimeout': 'Request timed out: no response in {seconds}s. The server may be blocked on a database or storage lock; retry shortly.',
   'common.edit': 'Edit',
   'common.copied': 'Copied',
   'common.unknown': 'Unknown',

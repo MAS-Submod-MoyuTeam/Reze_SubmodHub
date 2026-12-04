@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { readSession } from '../../../ui/auth-api';
 import { fetchAdminI18n, saveI18nEdits, type I18nAdminState, type I18nEdit } from '../../../ui/i18n-api';
+import { boundedFetcher, isRequestTimeout, requestTimeoutSeconds } from '../requestDeadline';
 import {
   I18N_FILE_MAX_BYTES,
   LANG_LABELS,
@@ -162,15 +163,20 @@ export const I18nSettings: React.FC<Props> = ({ apiBase, revision, onSaved, onCo
     setLoading(true);
     setLoadError(null);
     try {
-      const data = await fetchAdminI18n(apiBase);
+      // 与站点设置同一条存储锁：读取同样要有截止时间，卡住时落到可重试的错误态。
+      const data = await fetchAdminI18n(apiBase, boundedFetcher());
       setState(data);
       setDrafts({});
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : 'failed_to_load_translations');
+      setLoadError(
+        isRequestTimeout(err)
+          ? t('common.requestTimeout', { seconds: String(requestTimeoutSeconds()) })
+          : err instanceof Error ? err.message : 'failed_to_load_translations'
+      );
     } finally {
       setLoading(false);
     }
-  }, [apiBase]);
+  }, [apiBase, t]);
 
   useEffect(() => {
     void load();

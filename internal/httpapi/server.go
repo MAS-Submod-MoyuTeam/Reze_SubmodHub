@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/base64"
@@ -430,6 +431,10 @@ type Store struct {
 	deliveryRuntime deliveryRuntime
 	DeliverySecrets *delivery.Secrets
 	mu              sync.RWMutex
+	// uploadMu serializes resumable-upload session mutation (append, complete,
+	// abort). Sessions live on disk, so it guards the read-modify-write of one
+	// offset, not an in-memory index.
+	uploadMu        sync.Mutex
 	Catalog         Catalog
 	DataDir         string
 	UploadToken     string
@@ -515,13 +520,24 @@ func newStore(dataDir string, initial Catalog, loadLocalCatalog bool) (*Store, e
 	s.GitHubSyncMaxAge = resolveGitHubSyncMaxAge(s.Catalog.Settings.GitHubSyncMaxAge)
 	return s, nil
 }
+// catalogWriteTimeout bounds one catalog-snapshot write. saveLocked() runs while
+// holding the store write lock, so a database that stalls (disk wait, lost
+// connection, pool exhaustion) would otherwise hold that lock for as long as the
+// I/O hangs — and every reader, including GET /api/v1/admin/settings and the
+// session lookup, queues behind it for the same unbounded time. The deadline
+// turns that into a normal save failure: the caller reverts its change and the
+// lock is released.
+const catalogWriteTimeout = 15 * time.Second
+
 func (s *Store) saveLocked() error {
 	b, err := json.MarshalIndent(s.Catalog, "", "  ")
 	if err != nil {
 		return err
 	}
 	if s.DB != nil {
-		_, err = s.DB.Exec("INSERT INTO catalog_snapshot (id, document) VALUES (1, $1) ON CONFLICT (id) DO UPDATE SET document = EXCLUDED.document", b)
+		ctx, cancel := context.WithTimeout(context.Background(), catalogWriteTimeout)
+		defer cancel()
+		_, err = s.DB.ExecContext(ctx, "INSERT INTO catalog_snapshot (id, document) VALUES (1, $1) ON CONFLICT (id) DO UPDATE SET document = EXCLUDED.document", b)
 		return err
 	}
 	tmp := filepath.Join(s.DataDir, "catalog.json.tmp")
@@ -741,6 +757,10 @@ func (s *Store) authorMods(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Store) authorVersionResource(w http.ResponseWriter, r *http.Request) {
+	if s.isUploadSessionPath(r.URL.Path) {
+		s.uploadSessions(w, r)
+		return
+	}
 	if strings.HasSuffix(strings.TrimSuffix(r.URL.Path, "/"), "/archive") || strings.HasSuffix(strings.TrimSuffix(r.URL.Path, "/"), "/images") {
 		s.uploadArchive(w, r)
 		return
@@ -1913,7 +1933,7 @@ func (s *Store) uploadArchive(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if version.State == "published" || version.State == "approved" || version.State == "ready_for_review" {
+	if archiveUploadBlocked(version) {
 		writeError(w, http.StatusConflict, "immutable_version", "version archive cannot be replaced")
 		return
 	}
@@ -1926,12 +1946,8 @@ func (s *Store) uploadArchive(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 400, "unsupported_platform", "platform must be one of windows, android")
 		return
 	}
-	if platform != "" && len(version.PlatformAssets) == 0 && version.ArchivePath != "" {
-		writeError(w, http.StatusConflict, "archive_shape_conflict", "this version already ships one archive for every platform; delete it and upload per-platform archives instead")
-		return
-	}
-	if platform == "" && len(version.PlatformAssets) > 0 {
-		writeError(w, http.StatusConflict, "archive_shape_conflict", "this version already ships per-platform archives; upload with ?platform=")
+	if code, message := archiveShapeProblem(version, platform); code != "" {
+		writeError(w, http.StatusConflict, code, message)
 		return
 	}
 	limit := s.archiveLimit()
@@ -1974,6 +1990,15 @@ func (s *Store) uploadArchive(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 400, "invalid_archive", err.Error())
 		return
 	}
+	s.commitArchiveUpload(w, versionID, platform, archivePath, size, hash, report, version.ModID)
+}
+
+// commitArchiveUpload writes the catalog record for one stored archive.
+//
+// Both upload paths end here — the single-shot multipart POST and the
+// resumable chunk session — so the states, hashes, report keys and stale-file
+// cleanup of an uploaded package cannot drift apart between them.
+func (s *Store) commitArchiveUpload(w http.ResponseWriter, versionID, platform, archivePath string, size int64, hash string, report packagezip.Report, expectedModID string) {
 	s.mu.Lock()
 	v, ok := s.Catalog.Versions[versionID]
 	if !ok {
@@ -1982,7 +2007,7 @@ func (s *Store) uploadArchive(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 404, "not_found", "version was not found")
 		return
 	}
-	if v.ModID != version.ModID || v.State == "published" || v.State == "approved" || v.State == "ready_for_review" {
+	if v.ModID != expectedModID || v.State == "published" || v.State == "approved" || v.State == "ready_for_review" {
 		s.mu.Unlock()
 		_ = os.Remove(archivePath)
 		writeError(w, http.StatusConflict, "immutable_version", "version changed during upload")
@@ -2071,11 +2096,11 @@ func (s *Store) uploadArchive(w http.ResponseWriter, r *http.Request) {
 	}
 	v = resolveVersionDependencies(s.Catalog, v)
 	s.Catalog.Versions[versionID] = v
-	err = s.saveLocked()
+	saveErr := s.saveLocked()
 	s.mu.Unlock()
-	if err != nil {
+	if saveErr != nil {
 		_ = os.Remove(archivePath)
-		writeError(w, 500, "storage_error", err.Error())
+		writeError(w, 500, "storage_error", saveErr.Error())
 		return
 	}
 	// Replaced files are removed only after the new record is durable, so a
@@ -2169,37 +2194,11 @@ func (s *Store) persistArchiveAs(versionID, base string, src io.Reader, isSprite
 		_ = os.Remove(tmp)
 		return "", 0, "", packagezip.Report{}, fmt.Errorf("%w: archive exceeds %d MiB limit", errArchiveRejected, limit>>20)
 	}
-	// Scan straight off the temp file: *os.File is an io.ReaderAt, so a large
-	// archive never has to be loaded into the heap just to be inspected.
-	scanFile, err := os.Open(tmp)
-	if err != nil {
-		_ = os.Remove(tmp)
-		return "", 0, "", packagezip.Report{}, err
-	}
-	report, scanErr := scanArchiveReader(scanFile, n, isSpritepack, archiveScanLimits(limit))
-	_ = scanFile.Close()
-	if scanErr != nil {
-		_ = os.Remove(tmp)
-		return "", 0, "", packagezip.Report{}, fmt.Errorf("%w: %v", errArchiveRejected, scanErr)
-	}
-	// A ZIP that maps nothing is not a package, it is a source tree or a
-	// mislabelled download. Storing it would publish a version whose install
-	// plan is empty, so the client would "succeed" while writing no file.
-	if err := requireInstallableFiles(report); err != nil {
-		_ = os.Remove(tmp)
-		return "", 0, "", packagezip.Report{}, err
-	}
-	token, err := randomToken()
-	if err != nil {
-		_ = os.Remove(tmp)
-		return "", 0, "", packagezip.Report{}, err
-	}
-	final := filepath.Join(s.DataDir, "archives", base+"-"+token[:12]+".zip")
-	if err = os.Rename(tmp, final); err != nil {
-		_ = os.Remove(tmp)
-		return "", 0, "", packagezip.Report{}, err
-	}
-	return final, n, hex.EncodeToString(h.Sum(nil)), report, nil
+	// The digest is already computed while copying, so the file is not read a
+	// second time; everything after "the bytes exist on disk" — size ceiling,
+	// scan, installable-content check, immutable naming — lives in one place
+	// that the resumable upload path shares.
+	return s.finalizeStagedArchive(tmp, base, n, hex.EncodeToString(h.Sum(nil)), isSpritepack)
 }
 
 // scanArchiveReader is the single owner of "which scanner runs for this mod":
@@ -2345,7 +2344,9 @@ func withCORS(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Access-Control-Allow-Origin", "*")
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Idempotency-Key")
-		w.Header().Set("Access-Control-Allow-Methods", "GET,POST,OPTIONS")
+		// Chunked uploads append with PUT and cancel with DELETE, so a cross-origin
+		// client (the packaged client writing releases) can use the same endpoints.
+		w.Header().Set("Access-Control-Allow-Methods", "GET,HEAD,POST,PUT,PATCH,DELETE,OPTIONS")
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(204)
 			return

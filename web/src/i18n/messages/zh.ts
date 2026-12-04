@@ -20,6 +20,8 @@ export const zh: Record<string, string> = {
   'common.delete': '删除',
   'common.close': '关闭',
   'common.retry': '重试',
+  // 「有截止时间的请求」专属：超时不是普通的网络失败，说明后端还活着但被拖住了。
+  'common.requestTimeout': '请求超时：{seconds} 秒没有回应。服务端可能被数据库或存储锁拖住，请稍后重试。',
   'common.edit': '编辑',
   'common.copied': '已复制',
   'common.unknown': '未知',

@@ -67,7 +67,7 @@ test('reviewer requests server pages, retries failures, and refreshes the last f
     assert.ok(requests.includes('/api/v1/review/submissions?page=1&page_size=10'));
     assert.equal(requests.includes('/api/v1/review/submissions'), false, 'provider must not fetch an unbounded review list');
     assert.equal(requests.some((path) => path.includes('/review/audit')), false, 'audit must load only when opened');
-    assert.match(container.textContent!, /文件列表与校验和/);
+    assert.doesNotMatch(container.textContent!, /文件列表与校验和/);
     await click('下一页', nav());
     assert.match(container.querySelector('h2.text-base')!.textContent!, /Mod 11/);
     assert.ok(requests.includes('/api/v1/review/submissions?page=2&page_size=10'));
@@ -151,7 +151,12 @@ test('reviewer opens each platform report of a per-platform submission', async (
         scan_report: { files: [{ source: 'windows.rpy', target: 'game/windows.rpy', size: 11, sha256: 'h1', class: 'script' }] },
         scan_reports: {
           'scan_v1-windows': { files: [{ source: 'windows.rpy', target: 'game/windows.rpy', size: 11, sha256: 'h1', class: 'script' }] },
-          'scan_v1-android': { files: [{ source: 'android.rpy', target: 'game/android.rpy', size: 22, sha256: 'h2', class: 'script' }] },
+          'scan_v1-android': {
+            files: [
+              { source: 'android.rpy', target: 'game/android.rpy', size: 22, sha256: 'h2', class: 'script' },
+              { source: 'lib/native.so', target: 'game/lib/native.so', size: 64, sha256: 'b'.repeat(64), class: 'binary' },
+            ],
+          },
         },
         archive_availability: { shared: false, platforms: ['windows', 'android'] },
       });
@@ -171,11 +176,11 @@ test('reviewer opens each platform report of a per-platform submission', async (
     await settle();
     assert.match(container.textContent!, /逐个平台看报告/);
     assert.match(container.textContent!, /2048 bytes/, 'the chosen platform size replaces the empty version-wide size');
-    assert.match(container.textContent!, /windows\.rpy/);
-    assert.doesNotMatch(container.textContent!, /android\.rpy/, 'the other platform is not shown until it is selected');
+    assert.match(container.textContent!, /只有 RenPy 脚本和素材/, 'the windows build reports no native module');
+    assert.doesNotMatch(container.textContent!, /含原生模块/, 'the other platform report is not shown until it is selected');
     await act(async () => { platformTab('Android').click(); });
     await settle();
-    assert.match(container.textContent!, /android\.rpy/);
+    assert.match(container.textContent!, /含原生模块/, 'the selected platform brings its own report');
     assert.match(container.textContent!, /4096 bytes/);
   } finally {
     await act(async () => { root.unmount(); });
@@ -330,10 +335,10 @@ test('downloads the build whose report is on screen', async (t) => {
   }
 });
 
-// The reviewer's job is a decision, not reading a file list: the per-file table is
-// reference material and starts folded. The summary has to keep saying what is
-// inside, otherwise folding would hide the only warning about native binaries.
-test('package file tree starts folded and its summary still says what is inside', async () => {
+// The reviewer's job is a decision, not reading a file list: the per-file table
+// is not rendered at all any more, and the conclusion cards still carry the
+// warnings that decide the outcome.
+test('the per-file file tree block is gone while the conclusion cards stay', async () => {
   const harness = await mountReviewPage({
     scanReport: {
       files: [
@@ -343,23 +348,17 @@ test('package file tree starts folded and its summary still says what is inside'
     },
   });
   try {
-    const tree = Array.from(harness.container.querySelectorAll('details')).find((item) =>
-      item.querySelector('summary')?.textContent?.includes('文件列表与校验和'),
+    assert.doesNotMatch(harness.container.textContent!, /文件列表与校验和/);
+    assert.equal(
+      Array.from(harness.container.querySelectorAll('details summary')).some((summary) =>
+        summary.textContent?.includes('文件列表与校验和'),
+      ),
+      false,
+      'no disclosure control restates the file list',
     );
-    assert.ok(tree, 'the file tree is a disclosure control');
-    assert.equal(tree.open, false, 'the per-file table is folded by default');
-    const summary = tree.querySelector('summary')!;
-    assert.match(summary.textContent!, /共 2 个文件/);
-    assert.match(summary.textContent!, /1 个二进制文件/);
-    assert.match(summary.textContent!, /展开每个文件的校验和与提示/);
-    // Folding the table must not fold the conclusion that a native binary is inside.
+    assert.equal(harness.container.querySelector('table'), null, 'the per-file table is not rendered');
     assert.match(harness.container.textContent!, /含原生模块/);
     assert.match(harness.container.textContent!, /Sprite 礼物名与注册冲突/);
-    assert.deepEqual(
-      Array.from(tree.querySelectorAll('th')).map((cell) => cell.textContent),
-      ['包内路径', '安装位置', '类型', '大小', 'SHA-256', '提示'],
-    );
-    assert.equal(tree.querySelector('td[title]')?.getAttribute('title'), 'a'.repeat(64), 'the full hash is one hover away');
   } finally {
     await harness.restore();
   }

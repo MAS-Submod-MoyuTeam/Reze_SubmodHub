@@ -23,6 +23,7 @@ import {
   Info,
 } from 'lucide-react';
 import { readSession } from '../../../ui/auth-api';
+import { boundedFetcher } from '../requestDeadline';
 import { AnimatePresence, m } from './Motion';
 import { panelVariants } from '../../../ui/motion-presets';
 import {
@@ -86,7 +87,8 @@ export function DownloadNodeSettings({ apiBase, reloadSignal = 0 }: { apiBase: s
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      setSettings(await fetchDownloadNodes(apiBase));
+      // 与站点设置同一条存储锁：读取也要有截止时间，卡住时落到可重试的错误态。
+      setSettings(await fetchDownloadNodes(apiBase, boundedFetcher()));
       setError('');
     } catch (err) {
       setError(failure(err));

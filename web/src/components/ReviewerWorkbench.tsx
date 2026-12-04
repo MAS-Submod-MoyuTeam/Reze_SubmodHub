@@ -11,7 +11,7 @@ import { formatVersionLabel } from './versionHistory';
 import { tabSegmentClass } from './selectionStyles';
 import { formatBytes } from './formatBytes';
 import { ReviewFileDiffSummary } from './ReviewFileDiff';
-import { shortHash } from './clientDownload';
+
 import { reviewArchiveErrorText, triggerArchiveSave } from './reviewArchive';
 import { fetchReviewArchive, getReviewSubmission, listReviewSubmissions, listReviewAudit, platformScanReportId } from '../../../ui/submission-api';
 import { AnimatePresence, m } from './Motion';
@@ -21,7 +21,6 @@ import {
   CheckCircle2,
   XCircle,
   FileCode,
-  FolderTree,
   AlertTriangle,
   Send,
   Eye,
@@ -99,16 +98,12 @@ export const ReviewerWorkbench: React.FC = () => {
   // The optional chosen platform: undefined for a single-archive submission,
   // because its one report is filed under the version-wide key.
   const reportKey = reviewDetail && shippedPlatforms?.length ? platformScanReportId(reviewDetail.version.id, chosenPlatform) : undefined;
-  // The comparison shown above the file tree. It is keyed like `scan_reports`, so
+  // The comparison shown in the diff summary. It is keyed like `scan_reports`, so
   // the platform a reviewer switched to is the platform whose diff is on screen.
   const selectedDiff = reviewDetail
     ? reviewDetail.file_diffs?.[reportKey ?? platformScanReportId(reviewDetail.version.id)]
     : undefined;
   const reportUnsupportedCount = selectedServerReport?.unsupported?.length || 0;
-  // The per-file table is reference material: these counts let the folded summary
-  // still say whether opening it is worth a reviewer's time.
-  const reportFiles = activeReport?.files ?? [];
-  const reportBinaryCount = reportFiles.filter((file) => file.kind === 'binary').length;
   const reportConflictCount = activeReport?.blockers.length ?? 0;
   const [decisionModalMode, setDecisionModalMode] = useState<'approve' | 'reject' | null>(null);
   const [decisionReason, setDecisionReason] = useState('');
@@ -120,7 +115,7 @@ export const ReviewerWorkbench: React.FC = () => {
   // freezes the build into a snapshot without bytes, and a deleted version keeps
   // its submission only, so the page must not offer a download that cannot work.
   // The download follows the platform whose report is on screen, so the ZIP a
-  // reviewer opens is the build the file list above describes.
+  // reviewer opens is the build the platform report above describes.
   const archivePlatform = shippedPlatforms?.length && (chosenPlatform === 'windows' || chosenPlatform === 'android') ? chosenPlatform : undefined;
   const archiveAvailability = reviewDetail?.archive_availability;
   const archiveReady = Boolean(reviewDetail) && (archivePlatform
@@ -627,84 +622,6 @@ export const ReviewerWorkbench: React.FC = () => {
                       </details>
                     </div>
 
-                    {/* Package File Tree Inspector: the per-file table is reference
-                        material, so it starts folded — the conclusion cards above say
-                        whether anything needs a human, and the summary keeps the counts
-                        that decide whether opening it is worth the reviewer's time. */}
-                    <details className="group rounded border border-neutral-200 bg-white overflow-hidden">
-                      <summary className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 cursor-pointer select-none list-none hover:bg-neutral-50 [&::-webkit-details-marker]:hidden active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">
-                        <span className="text-xs font-semibold text-neutral-800 flex items-center gap-1.5">
-                          <FolderTree className="w-4 h-4 text-neutral-600" />
-                          {t('reviewer.fileTreeTitle')}
-                        </span>
-                        <span className="text-[11px] text-neutral-500">
-                          {t('reviewer.fileTreeCount', { count: reportFiles.length })}
-                          {reportBinaryCount > 0 && (
-                            <span className="text-rose-700 font-semibold"> · {t('reviewer.binaryCount', { count: reportBinaryCount })}</span>
-                          )}
-                        </span>
-                        <span className="ml-auto flex items-center gap-1 text-[11px] text-neutral-500">
-                          <span className="group-open:hidden">{t('reviewer.expandFileHashes')}</span>
-                          <span className="hidden group-open:inline">{t('common.collapse')}</span>
-                          <ChevronDown className="w-3.5 h-3.5 transition-transform group-open:rotate-180" />
-                        </span>
-                      </summary>
-
-                      <div className="border-t border-neutral-200 overflow-x-auto">
-                        <table className="w-full min-w-[720px] text-left text-xs border-collapse">
-                          <thead className="bg-neutral-50 border-b border-neutral-200 text-neutral-500">
-                            <tr>
-                              <th className="py-2 px-3">{t('reviewer.colSource')}</th>
-                              <th className="py-2 px-3">{t('reviewer.colTarget')}</th>
-                              <th className="py-2 px-3">{t('reviewer.colKind')}</th>
-                              <th className="py-2 px-3">{t('reviewer.colSize')}</th>
-                              <th className="py-2 px-3">SHA-256</th>
-                              <th className="py-2 px-3">{t('reviewer.colDiagnosis')}</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-neutral-100">
-                            {reportFiles.map((file, idx) => (
-                              <tr key={idx} className="hover:bg-neutral-50">
-                                <td className="py-2 px-3 font-mono text-[11px] text-neutral-800">
-                                  {file.source_path}
-                                </td>
-                                <td className="py-2 px-3 font-mono text-[11px] text-neutral-600">
-                                  {file.target_path}
-                                </td>
-                                <td className="py-2 px-3">
-                                  <span
-                                    className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
-                                      file.kind === 'binary'
-                                        ? 'bg-rose-100 text-rose-800 font-bold'
-                                        : file.kind === 'script'
-                                        ? 'bg-purple-50 text-purple-800'
-                                        : 'bg-neutral-100 text-neutral-700'
-                                    }`}
-                                  >
-                                    {file.kind}
-                                  </span>
-                                </td>
-                                <td className="py-2 px-3 font-mono tabular-nums text-neutral-600 text-[11px]">
-                                  {(file.size_bytes / 1024).toFixed(1)} KB
-                                </td>
-                                <td className="py-2 px-3 font-mono text-[10px] text-neutral-500 whitespace-nowrap" title={file.sha256}>
-                                  {shortHash(file.sha256) || '—'}
-                                </td>
-                                <td className="py-2 px-3 text-[11px]">
-                                  {file.warnings && file.warnings.length > 0 ? (
-                                    <span className="text-rose-600 font-medium">
-                                      {file.warnings.join('; ')}
-                                    </span>
-                                  ) : (
-                                    <span className="text-emerald-700">{t('reviewer.safe')}</span>
-                                  )}
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </details>
                   </div>
                 )}
               </>

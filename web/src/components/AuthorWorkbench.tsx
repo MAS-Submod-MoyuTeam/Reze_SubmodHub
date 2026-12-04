@@ -32,7 +32,6 @@ import { withLocalizedValue } from '../../../ui/localized-text';
 import { isValidTagSelection, orderByCatalog } from './tagSelection';
 import {
   Plus,
-  Upload,
   FileCheck,
   AlertTriangle,
   AlertCircle,
@@ -57,6 +56,8 @@ import {
 import { AnimatePresence, m } from './Motion';
 import { overlayVariants, panelVariants } from '../../../ui/motion-presets';
 import { tabSegmentClass, valueSegmentClass } from './selectionStyles';
+import { UploadProgressDialog, type UploadProgressView } from './UploadProgressDialog';
+import { ArchiveUploadError } from '../../../ui/archive-upload';
 
 export const AuthorWorkbench: React.FC = () => {
   const { t, resolve, lang } = useI18n();
@@ -161,12 +162,16 @@ export const AuthorWorkbench: React.FC = () => {
   const [newDependencies, setNewDependencies] = useState<ModDependency[]>([{ mod_id: '', mod_title: '', version_range: '', required: true }]);
   const [manualVersions, setManualVersions] = useState<Record<string, string>>({});
 
-  // Upload simulation state
+  // Upload state. Every number the dialog shows comes from the server through
+  // the resumable upload client: percent, throughput and eta are measurements,
+  // not an animation. The File of the last attempt is kept so a failed upload
+  // can continue from the bytes the server already holds.
   const [isUploading, setIsUploading] = useState(false);
   const [submittingVersionId, setSubmittingVersionId] = useState<string | null>(null);
   const [latestOnPublish, setLatestOnPublish] = useState<Record<string, boolean>>({});
-  const [uploadProgress, setUploadProgress] = useState(0);
-  const [selectedVersionForUpload, setSelectedVersionForUpload] = useState<string>('');
+  const [uploadView, setUploadView] = useState<UploadProgressView | null>(null);
+  const uploadAbortRef = useRef<AbortController | null>(null);
+  const lastUploadRef = useRef<{ versionId: string; file: File; platform?: AssetPlatform } | null>(null);
   const archiveInputRef = useRef<HTMLInputElement>(null);
   const uploadVersionIdRef = useRef<string>('');
   // Which platform the picked file belongs to. Empty means the single archive
@@ -522,23 +527,74 @@ export const AuthorWorkbench: React.FC = () => {
     setVersionFormTarget(null);
   };
 
-  const handleUploadArchive = async (versionId: string, file: File, platform?: AssetPlatform) => {
+  const runArchiveUpload = async (versionId: string, file: File, platform?: AssetPlatform) => {
+    lastUploadRef.current = { versionId, file, platform };
+    const controller = new AbortController();
+    uploadAbortRef.current = controller;
     setIsUploading(true);
-    setSelectedVersionForUpload(versionId);
-    setUploadProgress(20);
+    setUploadView({ phase: 'preparing', uploaded: 0, total: file.size, percent: 0, bytesPerSecond: 0, etaMs: null, resuming: false, resumePercent: 0, filename: file.name, error: '', detail: '' });
     try {
-      await uploadArchiveAndScan(versionId, file, platform);
-      setUploadProgress(100);
+      await uploadArchiveAndScan(versionId, file, platform, (progress) => {
+        setUploadView((previous) => previous ? {
+          ...previous,
+          ...progress,
+          filename: file.name,
+          // The resume notice keeps the offset the file was picked up at, not the
+          // moving percentage of the transfer that is now running.
+          resuming: previous.resuming || progress.resuming,
+          resumePercent: previous.resumePercent || (progress.resuming ? progress.percent : 0),
+          error: '',
+          detail: '',
+        } : previous);
+      }, controller.signal);
       // The report key follows the platform, so the inspector must open the one
       // that was just written instead of a same-named single-archive report.
       setInspectingReportId(platformScanReportId(versionId, platform));
-    } catch {
-      // Context action already exposes the server error toast.
+      setUploadView(null);
+    } catch (error) {
+      if ((error as Error)?.name === 'AbortError') {
+        setUploadView(null);
+        return;
+      }
+      // The staged bytes stay on the server, so the dialog offers "继续上传"
+      // instead of forcing the author to start over from zero.
+      setUploadView((previous) => previous ? {
+        ...previous,
+        phase: 'uploading',
+        // The server's code AND its explanation: "invalid_archive" alone still
+        // leaves the author guessing which rule the ZIP broke.
+        error: error instanceof ArchiveUploadError ? error.code : error instanceof Error ? error.message : 'unknown_error',
+        detail: error instanceof ArchiveUploadError ? error.detail : '',
+        bytesPerSecond: 0,
+        etaMs: null,
+      } : previous);
     } finally {
+      uploadAbortRef.current = null;
       setIsUploading(false);
-      setUploadProgress(0);
-      setSelectedVersionForUpload('');
     }
+  };
+
+  const handleUploadArchive = (versionId: string, file: File, platform?: AssetPlatform) => runArchiveUpload(versionId, file, platform);
+
+  // Aborting on purpose discards the staged bytes: "取消" is not the same promise
+  // as a dropped connection, so it must not silently resume later.
+  const cancelArchiveUpload = () => {
+    const controller = uploadAbortRef.current;
+    uploadAbortRef.current = null;
+    lastUploadRef.current = null;
+    controller?.abort();
+    setUploadView(null);
+    setIsUploading(false);
+  };
+
+  const retryArchiveUpload = () => {
+    const last = lastUploadRef.current;
+    if (last) void runArchiveUpload(last.versionId, last.file, last.platform);
+  };
+
+  const dismissArchiveUpload = () => {
+    lastUploadRef.current = null;
+    setUploadView(null);
   };
 
 
@@ -1241,45 +1297,12 @@ export const AuthorWorkbench: React.FC = () => {
         </div>
       )}
 
-      {/* Uploading Progress Modal */}
-      <AnimatePresence>
-      {isUploading && (
-        <m.div
-          variants={overlayVariants}
-          initial="initial"
-          animate="animate"
-          exit="exit"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs"
-        >
-          <m.div
-            variants={panelVariants}
-            initial="initial"
-            animate="animate"
-            exit="exit"
-            className="bg-white rounded-lg p-6 max-w-sm w-full space-y-4 text-center shadow-xl"
-          >
-            <Upload className="w-8 h-8 text-emerald-700 mx-auto animate-bounce" />
-            <div>
-              <h3 className="text-sm font-semibold text-neutral-900">
-                {t('author.uploadingScan')}
-              </h3>
-              <p className="text-xs text-neutral-500 mt-1">
-                {t('author.uploadingScanHint')}
-              </p>
-            </div>
-            <div className="w-full bg-neutral-100 rounded-full h-2 overflow-hidden">
-              <div
-                className="bg-emerald-600 h-full transition-all duration-300"
-                style={{ width: `${uploadProgress}%` }}
-              />
-            </div>
-            <div className="text-[11px] font-mono text-neutral-400">
-              {t('author.idempotencyOk', { percent: uploadProgress })}
-            </div>
-          </m.div>
-        </m.div>
-      )}
-      </AnimatePresence>
+      <UploadProgressDialog
+        view={uploadView}
+        onCancel={cancelArchiveUpload}
+        onRetry={retryArchiveUpload}
+        onDismiss={dismissArchiveUpload}
+      />
 
       {/* Full Scan Report Inspector Modal */}
       <AnimatePresence>

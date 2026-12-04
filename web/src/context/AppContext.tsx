@@ -19,7 +19,8 @@ import {
 } from '../types/submodhub';
 import { fetchDownloadDescriptor, fetchPublishedCatalog, fetchPublishedVersions } from '../../../ui/catalog-api';
 import { loginFlarum as loginFlarumRequest, logout as logoutRequest, readSession, Session } from '../../../ui/auth-api';
-import { clearVersionDeprecation as clearVersionDeprecationRequest, createAuthorMod, createAuthorVersion, decideReview, deleteAuthorMod as deleteAuthorModRequest, deleteAuthorVersion, deprecateVersion as deprecateVersionRequest, editAuthorVersion, markPublishedVersionLatest, platformScanReportId, publishReview, submitAuthorVersion, unpublishAuthorMod as unpublishAuthorModRequest, unpublishVersion as unpublishVersionRequest, updateAuthorMod, uploadAuthorArchive, uploadModImages, syncAuthorModGitHub, fetchAuthorModWorkflow, fetchAuthorWorkflowTemplate, type SyncSummary, type GitHubWorkflowSnippet, type GitHubWorkflowTemplate, type GitHubWorkflowRules } from '../../../ui/submission-api';
+import { clearVersionDeprecation as clearVersionDeprecationRequest, createAuthorMod, createAuthorVersion, decideReview, deleteAuthorMod as deleteAuthorModRequest, deleteAuthorVersion, deprecateVersion as deprecateVersionRequest, editAuthorVersion, markPublishedVersionLatest, platformScanReportId, publishReview, submitAuthorVersion, unpublishAuthorMod as unpublishAuthorModRequest, unpublishVersion as unpublishVersionRequest, updateAuthorMod, uploadModImages, syncAuthorModGitHub, fetchAuthorModWorkflow, fetchAuthorWorkflowTemplate, type SyncSummary, type GitHubWorkflowSnippet, type GitHubWorkflowTemplate, type GitHubWorkflowRules } from '../../../ui/submission-api';
+import { uploadArchiveResumable, type ArchiveUploadProgress } from '../../../ui/archive-upload';
 import { mapServerScanReport } from './scanReport';
 import { refreshWindowText as formatRefreshWindow, type SourcePolicy } from '../components/sourceConfig';
 import { assetPlatformLabel } from '../types/submodhub';
@@ -103,7 +104,7 @@ export interface AppContextType {
   createModDraft: (data: Partial<ModSummary>) => Promise<string>;
   updateModDraft: (modId: string, data: Partial<ModSummary>) => Promise<boolean>;
   createCandidateVersion: (modId: string, version: string, releaseNotes: string, dependencies?: ModVersion['dependencies']) => Promise<string>;
-  uploadArchiveAndScan: (versionId: string, file: File | { name: string; size: number }, platform?: AssetPlatform) => Promise<string>;
+  uploadArchiveAndScan: (versionId: string, file: File | { name: string; size: number }, platform?: AssetPlatform, onProgress?: (progress: ArchiveUploadProgress) => void, signal?: AbortSignal) => Promise<string>;
   uploadDetailImages: (modId: string, files: File[]) => Promise<boolean>;
   submitVersionForReview: (versionId: string, markLatest: boolean) => Promise<boolean>;
   setLatestPublishedVersion: (versionId: string) => Promise<void>;
@@ -480,13 +481,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const uploadArchiveAndScan = useCallback(
-    async (versionId: string, file: File | { name: string; size: number }, platform?: AssetPlatform): Promise<string> => {
+    async (versionId: string, file: File | { name: string; size: number }, platform?: AssetPlatform, onProgress?: (progress: ArchiveUploadProgress) => void, signal?: AbortSignal): Promise<string> => {
       const reportId = platformScanReportId(versionId, platform);
 
       if (file instanceof File) {
         const base = apiBase();
         try {
-          const result = await uploadAuthorArchive(base, versionId, file, file.name, platform);
+          // Chunked and resumable: a dropped connection costs one chunk, and the
+          // dialog gets real byte counts instead of a fabricated bar.
+          const result = await uploadArchiveResumable(base, versionId, file, { platform, filename: file.name, onProgress, signal });
           if (result.scan_report) {
             setScanReports((prev) => ({ ...prev, [reportId]: mapServerScanReport(versionId, result.scan_report!, reportId) }));
           }
