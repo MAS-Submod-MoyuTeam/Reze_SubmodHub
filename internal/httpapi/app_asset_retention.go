@@ -5,6 +5,11 @@ package httpapi
 // the descriptor never advertises them, while mod archives are still delivered
 // for as long as their version is published. So the software itself keeps one
 // version per node and everything else is released.
+//
+// One version per node is also what lets an installer keep the name users see:
+// the uploaded object name is the download file name (Cloudreve signs it into the
+// link, so nothing downstream can rename it), and a new release takes that name
+// over instead of uploading a versioned sibling.
 
 import (
 	"context"
@@ -27,29 +32,35 @@ const (
 	// delivery worker with uploads, so a provider that accepts the connection and
 	// then stalls must not hold the worker for its own HTTP timeout.
 	appAssetPruneBudget = 2 * time.Minute
-	// appAssetObjectPrefix is the marker the object-naming rule owns. A failed
-	// read-back moves an upload to "<name>-<nonce>", so an app object is matched
-	// by prefix and installer shape rather than by the generated tag/hash parts.
-	appAssetObjectPrefix = "app-"
-	// appAssetNonceLen is how many hex characters the read-back failure suffix
-	// keeps from the nonce (see finishAppMirror).
+	// appAssetNonceLen is how many hex characters a retry nonce keeps: it names the
+	// object a failed read-back moves the upload to, and it is the trailing group
+	// the predicate below still recognises in leftovers of the previous rule.
 	appAssetNonceLen = 12
 )
 
-// isAppAssetObjectName reports whether an object is an installer this server
-// uploaded: "app-<tag>-<sha12>-<asset>", where <asset> ends in .exe or .apk, plus
-// the "<name>-<12 hex>" shape a failed read-back leaves behind. Matching that
-// shape rather than "the name contains .exe" keeps mod archives — which live in
-// the same directory and are never retired — out of the delete set.
+// isAppAssetObjectName reports whether a directory entry is an installer of the
+// client application.
+//
+// The uploaded name is the published asset name — that is what the user saves the
+// file as, so it can carry no version marker of its own — which leaves the
+// extension as the shape: every mirrorable asset ends in .exe or .apk, and the
+// mod archives sharing the directory end in .zip. The node directory is the
+// project's own (see docs/download-delivery.md), so a `.exe`/`.apk` here can only
+// be an installer. Objects named by the rule this one replaced
+// ("<tag>-<hash>-<asset>") keep the same extension, so they are collected too.
+//
+// The one shape that needs a look past the extension is the leftover of a failed
+// read-back: those used to be named "<asset>-<12 hex>", with the nonce after the
+// extension. Nothing generates that any more (a retry now keeps the extension
+// last), and the branch goes away with the last such object.
+//
+// The current release's installers survive because the keep set is compared
+// first: this predicate only decides which leftovers may be collected.
 func isAppAssetObjectName(name string) bool {
-	if !strings.HasPrefix(name, appAssetObjectPrefix) {
-		return false
-	}
 	lower := strings.ToLower(name)
 	if isInstallerName(lower) {
 		return true
 	}
-	// Only the trailing nonce may follow the installer suffix.
 	if i := strings.LastIndexByte(lower, '-'); i > 0 {
 		nonce := lower[i+1:]
 		if len(nonce) == appAssetNonceLen && isLowerHex(nonce) {
@@ -76,6 +87,9 @@ func isLowerHex(s string) bool {
 // serves. It reports false until every mirrorable asset of that release is ready
 // on that node: retiring the previous installers before the new ones are
 // downloadable would leave clients with nothing to fetch.
+//
+// The key is the uploaded name, which is also the published asset name, so the
+// set that must survive is exactly the names the descriptor advertises.
 func appNodeKeepSet(n DeliveryNode, mirrors []AppAssetMirror, tag string, candidates []github.Asset) (map[string]bool, bool) {
 	keep := make(map[string]bool, len(candidates))
 	for _, a := range candidates {

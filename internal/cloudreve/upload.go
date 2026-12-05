@@ -20,11 +20,21 @@ type uploadSession struct {
 	Credential string   `json:"credential"`
 }
 
+// validateUploadTarget is the request contract shared by both upload entry
+// points: a plain name inside one directory, a size the provider is trusted to
+// hold.
+func validateUploadTarget(directory, name string, size int64) error {
+	if size <= 0 || size > 128<<20 || name == "" || path.Base(name) != name || strings.ContainsAny(name, "/\\") || !strings.HasPrefix(directory, "/") {
+		return errors.New("cloudreve_upload_invalid")
+	}
+	return nil
+}
+
 // Upload reconciles by deterministic object name before creating a session.
 // A caller must independently read back and hash the returned object before ready.
 func (c *Client) Upload(ctx context.Context, directory, name string, source io.ReaderAt, size int64) (Object, error) {
-	if size <= 0 || size > 128<<20 || name == "" || path.Base(name) != name || strings.ContainsAny(name, "/\\") || !strings.HasPrefix(directory, "/") {
-		return Object{}, errors.New("cloudreve_upload_invalid")
+	if err := validateUploadTarget(directory, name, size); err != nil {
+		return Object{}, err
 	}
 	listing, err := c.EnsureDirectory(ctx, directory)
 	if err != nil {
@@ -94,6 +104,51 @@ func (c *Client) Upload(ctx context.Context, directory, name string, source io.R
 	}
 	return Object{}, errors.New("cloudreve_upload_object_not_found")
 }
+
+// UploadReplacing puts an object under a name that has to stay stable across
+// releases.
+//
+// That is what keeps a downloaded file's name equal to the published asset name:
+// Cloudreve builds Content-Disposition from the stored object name and signs that
+// name into the download link, so a versioned object name reaches the user as a
+// versioned file name, while a name shared by two releases collides. The caller
+// therefore keeps one release per directory and this call takes the name over
+// from the release it replaces.
+//
+// An object already holding the name is reused when it declares the same size, so
+// an interrupted pass does not re-upload. Otherwise it is retired first, because
+// the provider refuses two objects sharing a name in one directory. Reuse is not
+// proof of content: sizes can match and bytes differ, which is why the caller
+// still reads the object back and hashes it before declaring the mirror ready.
+func (c *Client) UploadReplacing(ctx context.Context, directory, name string, source io.ReaderAt, size int64) (Object, error) {
+	if err := validateUploadTarget(directory, name, size); err != nil {
+		return Object{}, err
+	}
+	listing, err := c.EnsureDirectory(ctx, directory)
+	if err != nil {
+		return Object{}, err
+	}
+	for _, existing := range listing.Objects {
+		if existing.Name != name {
+			continue
+		}
+		if existing.Type != "file" {
+			return Object{}, errors.New("cloudreve_object_conflict")
+		}
+		if existing.Size == size {
+			return existing, nil
+		}
+		if existing.ID == "" {
+			return Object{}, errors.New("cloudreve_object_conflict")
+		}
+		if removeErr := c.RemoveObjects(ctx, directory, []string{existing.ID}); removeErr != nil {
+			return Object{}, removeErr
+		}
+		break
+	}
+	return c.Upload(ctx, directory, name, source, size)
+}
+
 func (c *Client) remoteChunk(ctx context.Context, address, credential string, index int, body io.Reader, size int64) error {
 	u, err := url.Parse(address)
 	if err != nil || !c.allowedStorageURL(u) {

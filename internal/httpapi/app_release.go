@@ -315,20 +315,45 @@ func appMirrorCandidates(release github.Release, sums map[string]string) []githu
 	return out
 }
 
-func appObjectName(tag, sha, assetName string) string {
-	safeTag := strings.Map(func(r rune) rune {
-		switch {
-		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', r == '.', r == '-', r == '_':
-			return r
-		default:
-			return '-'
-		}
-	}, tag)
-	short := sha
-	if len(short) > 12 {
-		short = short[:12]
+// appObjectName is the name an installer is uploaded under, and therefore the
+// name it is downloaded as.
+//
+// Cloudreve answers a download with Content-Disposition built from the stored
+// object name, and signs that name into the link: rewriting the trailing segment
+// of a signed URL is rejected (403), a query parameter is ignored, and an
+// anchor's `download` attribute does not apply cross-origin. Nothing downstream
+// can rename the file, so the uploaded name has to be the published asset name —
+// the one the site shows.
+//
+// Uniqueness across releases is not needed to make that work: a node keeps only
+// the release it serves, so the next release takes the name over instead of
+// uploading a versioned sibling (see `cloudreve.Client.UploadReplacing`).
+func appObjectName(assetName string) string {
+	return assetName
+}
+
+// appObjectNonceName moves a retry off an object whose read-back failed. The
+// extension stays last so the leftover is still recognised — and collected — as
+// an installer.
+func appObjectNonceName(assetName, nonce string) string {
+	ext := path.Ext(assetName)
+	return strings.TrimSuffix(assetName, ext) + "-" + nonce + ext
+}
+
+// appObjectNameIsCurrent reports whether a persisted object name is one this
+// naming rule still delivers: the published asset name, or the retry name derived
+// from it after a failed read-back.
+//
+// The retry name counts as current on purpose. Treating it as drift would send
+// every pass back to the plain name, fail the read-back again, take a nonce again
+// — an upload loop that never converges. Only a name from an older rule (which
+// does not start with the asset stem) is worth re-uploading.
+func appObjectNameIsCurrent(objectName, assetName string) bool {
+	if objectName == appObjectName(assetName) {
+		return true
 	}
-	return fmt.Sprintf("app-%s-%s-%s", safeTag, short, assetName)
+	ext := path.Ext(assetName)
+	return strings.HasPrefix(objectName, strings.TrimSuffix(assetName, ext)+"-") && strings.HasSuffix(objectName, ext)
 }
 
 func (s *Store) reconcileAppMirrors(release github.Release, sums map[string]string) error {
@@ -362,7 +387,7 @@ func (s *Store) reconcileAppMirrors(release github.Release, sums map[string]stri
 			continue
 		}
 		for _, a := range candidates {
-			fresh := AppAssetMirror{NodeID: n.ID, NodeRevision: n.Revision, Tag: release.TagName, AssetName: a.Name, SHA256: sums[a.Name], SizeBytes: a.Size, ObjectName: appObjectName(release.TagName, sums[a.Name], a.Name), State: "pending"}
+			fresh := AppAssetMirror{NodeID: n.ID, NodeRevision: n.Revision, Tag: release.TagName, AssetName: a.Name, SHA256: sums[a.Name], SizeBytes: a.Size, ObjectName: appObjectName(a.Name), State: "pending"}
 			index := slices.IndexFunc(updated, func(m AppAssetMirror) bool { return m.NodeID == n.ID && m.AssetName == a.Name })
 			if index < 0 {
 				updated = append(updated, fresh)
@@ -370,7 +395,11 @@ func (s *Store) reconcileAppMirrors(release github.Release, sums map[string]stri
 				continue
 			}
 			old := updated[index]
-			if old.NodeRevision != n.Revision || old.SHA256 != fresh.SHA256 || old.SizeBytes != fresh.SizeBytes {
+			// A stale ObjectName is a re-upload, not a no-op: the object name is
+			// part of what the download delivers (the saved file name), so a row
+			// still naming an object from an older naming rule would keep serving
+			// that older name forever even though the bytes are current.
+			if old.NodeRevision != n.Revision || old.SHA256 != fresh.SHA256 || old.SizeBytes != fresh.SizeBytes || !appObjectNameIsCurrent(old.ObjectName, a.Name) {
 				updated[index] = fresh
 				changed = true
 			}
@@ -447,7 +476,7 @@ func (s *Store) finishAppMirror(job AppAssetMirror, fileID string, workErr error
 		case errors.Is(workErr, errMirrorVerification):
 			next.ErrorCode = errMirrorVerification.Error()
 			if nonce, err := randomToken(); err == nil {
-				next.ObjectName = appObjectName(job.Tag, job.SHA256, job.AssetName) + "-" + nonce[:12]
+				next.ObjectName = appObjectNonceName(job.AssetName, nonce[:appAssetNonceLen])
 			}
 		}
 		next.RetryAt = time.Now().UTC().Add(time.Minute * time.Duration(1<<min(next.Attempts, 10)))
@@ -508,7 +537,7 @@ func (s *Store) copyAppMirror(ctx context.Context, job AppAssetMirror, n Deliver
 	if err != nil {
 		return "", err
 	}
-	obj, err := client.Upload(ctx, n.Directory, job.ObjectName, file, job.SizeBytes)
+	obj, err := client.UploadReplacing(ctx, n.Directory, job.ObjectName, file, job.SizeBytes)
 	if err != nil {
 		return "", err
 	}

@@ -111,7 +111,7 @@ func readyAppMirrors(t *testing.T, s *Store, provider *fakeAppProvider, tag stri
 			AssetName:    a.Name,
 			SHA256:       sums[a.Name],
 			SizeBytes:    a.Size,
-			ObjectName:   appObjectName(tag, sums[a.Name], a.Name),
+			ObjectName:   appObjectName(a.Name),
 			FileID:       "id-" + a.Name,
 			State:        "ready",
 		}
@@ -240,29 +240,33 @@ func TestMaintainAppAssetsRetiresOldInstallersOnceComplete(t *testing.T) {
 	}
 }
 
-// The predicate decides what may be deleted, so it must match the names this
-// server generates (installer, read-back residual) and nothing that merely looks
-// similar. Archives share the directory and are never deleted by retention.
+// The predicate decides what may be collected, so it must match every installer
+// shape this server has uploaded and nothing else that lives in the directory.
+// The current release's own installers are protected by the keep set, not by
+// their name: the uploaded name has to be the published asset name, because that
+// is the name the user saves the file as.
 func TestAppAssetObjectPredicateCoversGeneratedNamesOnly(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		want bool
 	}{
+		// The published asset name, which is what the download is called.
+		{"submodhub-windows-amd64.exe", true},
+		{"submodhub-android-arm64-0.10.7.apk", true},
+		{"updater.exe", true},
+		{"SubmodHub-Windows-AMD64.EXE", true},
+		// Names of the rule this one replaced, which nodes still hold.
 		{"app-v9.9.9-abcdefabcdef-submodhub-windows-amd64.exe", true},
-		{"app-v9.9.9-abcdefabcdef-submodhub-android-arm64.apk", true},
-		{"app-v9.9.9-abcdefabcdef-updater.exe", true},
-		// A read-back failure renames the object to "<name>-<12 hex>".
 		{"app-v9.9.9-abcdefabcdef-updater.exe-0123456789ab", true},
-		// Mod archives live in the same directory and are never retired.
+		// A read-back failure moves the retry off the asset name.
+		{"submodhub-windows-amd64-0123456789ab.exe", true},
+		// Mod archives share the directory and are never collected here.
 		{"mod-1-abcdefabcdef.zip", false},
 		{"app-mod-v1-abcdefabcdef.zip", false},
-		// "app-" plus an installer suffix in the middle is not an installer.
-		{"app-v1-notes.exe.txt", false},
+		// A name that merely contains an installer suffix is not an installer.
+		{"submodhub-windows-amd64.exe.txt", false},
 		{"app-v1-notes.apk.bak", false},
-		// A name that is not the generated shape must not be adopted as one.
-		{"app-lesson.exe", true},
-		{"v9.9.9-submodhub.exe", false},
-		{"app-v1-updater.exe-notahash12", false},
+		{"notes.txt", false},
 	} {
 		if got := isAppAssetObjectName(tc.name); got != tc.want {
 			t.Errorf("isAppAssetObjectName(%q) = %v, want %v", tc.name, got, tc.want)

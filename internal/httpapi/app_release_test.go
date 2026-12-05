@@ -409,7 +409,9 @@ func TestAppMirrorReconcileClaimAndFinish(t *testing.T) {
 		t.Fatalf("expected three app assets pending, got %+v", s.Catalog.AppAssetMirrors)
 	}
 	for _, m := range s.Catalog.AppAssetMirrors {
-		if m.State != "pending" || m.SHA256 != sums[m.AssetName] || !strings.HasPrefix(m.ObjectName, "app-v9.9.9-"+sums[m.AssetName][:12]+"-") {
+		// The uploaded name is the published asset name: it is the file name the
+		// browser saves, because Cloudreve signs the object name into the link.
+		if m.State != "pending" || m.SHA256 != sums[m.AssetName] || m.ObjectName != m.AssetName {
 			t.Fatalf("pending mirror: %+v", m)
 		}
 	}
@@ -500,7 +502,7 @@ func TestAppMirrorUploadRejectsBytesThatDisagreeWithPublishedHash(t *testing.T) 
 	if failed == nil || failed.State != "failed" || failed.ErrorCode != "mirror_verification_failed" || failed.Attempts != 1 || failed.RetryAt.IsZero() {
 		t.Fatalf("failed mirror state: %+v", failed)
 	}
-	if !strings.Contains(failed.ObjectName, job.ObjectName) || failed.ObjectName == job.ObjectName {
+	if failed.ObjectName == job.ObjectName || !strings.HasPrefix(failed.ObjectName, strings.TrimSuffix(job.ObjectName, ".exe")+"-") || !strings.HasSuffix(failed.ObjectName, ".exe") {
 		t.Fatalf("verification failures must move to a new object name: %+v", failed)
 	}
 }
@@ -539,14 +541,19 @@ func TestMaintainAppAssetsUploadsThroughProvider(t *testing.T) {
 	}
 	s.maintainAppAssets(context.Background())
 
+	rel, sums, _ := s.appReleaseSnapshot()
+	mirrored := map[string]bool{}
+	for _, a := range appMirrorCandidates(rel, sums) {
+		mirrored[a.Name] = true
+	}
 	mu.Lock()
 	defer mu.Unlock()
 	if len(uploaded) != 1 {
 		t.Fatalf("exactly one asset per worker pass must be attempted: %+v", uploaded)
 	}
 	for name, size := range uploaded {
-		if !strings.HasPrefix(name, "app-v9.9.9-") {
-			t.Fatalf("unexpected object name: %s", name)
+		if !mirrored[name] {
+			t.Fatalf("the uploaded object must carry the published asset name: %s", name)
 		}
 		if size <= 0 {
 			t.Fatalf("upload size not declared: %s=%d", name, size)
