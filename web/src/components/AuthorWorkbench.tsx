@@ -111,7 +111,6 @@ export const AuthorWorkbench: React.FC = () => {
   const [newDescription, setNewDescription] = useState<LocalizedText>({});
   const [newCategory, setNewCategory] = useState<ModCategory>('submod');
   const [newMasRange, setNewMasRange] = useState('>=0.12.14');
-  const [newPriority, setNewPriority] = useState(20);
   const [newTags, setNewTags] = useState<string[]>([]);
   // 标签只能从站点目录里选：目录由管理员在设置页维护，作者端不做任何硬编码。
   const [tagGroups, setTagGroups] = useState<TagGroup[]>([]);
@@ -322,7 +321,6 @@ export const AuthorWorkbench: React.FC = () => {
         description: newDescription,
         category: newCategory,
         mas_version_range: newMasRange,
-        recommended_priority: Number(newPriority),
         tags,
         supported_platforms: effectivePlatforms,
         source_type: newSourceType,
@@ -377,7 +375,6 @@ export const AuthorWorkbench: React.FC = () => {
       description: newDescription,
       category: newCategory,
       mas_version_range: newMasRange,
-      recommended_priority: Number(newPriority),
       tags,
       supported_platforms: effectivePlatforms,
       source_type: newSourceType,
@@ -413,7 +410,6 @@ export const AuthorWorkbench: React.FC = () => {
     setNewDescription({ ...(mod.description ?? {}) });
     setNewCategory(mod.category);
     setNewMasRange(mod.mas_version_range);
-    setNewPriority(mod.recommended_priority);
     setNewTags(mod.tags);
     // 发布平台只保留真的能单独出包的两个平台；早期草稿的声明集合原样回显。
     // 声明不满两个平台时回显成「按平台适配」，否则回显成「全平台兼容」——
@@ -459,7 +455,6 @@ export const AuthorWorkbench: React.FC = () => {
     setNewDescription({});
     setNewCategory('submod');
     setNewMasRange('>=0.12.14');
-    setNewPriority(20);
     setNewTags([]);
     setNewPlatforms(['windows', 'android']);
     setNewLocalSplitPlatforms(false);
@@ -902,8 +897,6 @@ export const AuthorWorkbench: React.FC = () => {
                       <span className="font-mono text-neutral-400">ID: {activeMod.id}</span>
                       <span>·</span>
                       <span className="font-medium text-emerald-700">{activeMod.category}</span>
-                      <span>·</span>
-                      <span>{t('author.priority', { value: activeMod.recommended_priority })}</span>
                       <span>·</span>
                       <span>{t('author.platforms', { list: uploadPlatforms(activeMod.supported_platforms).map(assetPlatformLabel).join(' / ') })}</span>
                     </div>
@@ -2010,22 +2003,6 @@ export const AuthorWorkbench: React.FC = () => {
                     required
                     value={newMasRange}
                     onChange={(e) => setNewMasRange(e.target.value)}
-                    className="w-full text-xs px-2.5 py-1.5 rounded border border-neutral-300 focus:outline-none focus:border-emerald-600 font-mono"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-medium text-neutral-700 mb-1">
-                    {t('author.priorityLabel')}
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={100}
-                    value={newPriority}
-                    onChange={(e) => setNewPriority(Number(e.target.value))}
                     className="w-full text-xs px-2.5 py-1.5 rounded border border-neutral-300 focus:outline-none focus:border-emerald-600 font-mono"
                   />
                 </div>

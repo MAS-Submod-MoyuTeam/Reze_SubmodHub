@@ -18,7 +18,6 @@ export const sampleMod: ModSummary = {
   tags: ['dialogue'],
   supported_platforms: ['windows', 'android'],
   mas_version_range: '>=0.12.14',
-  recommended_priority: 20,
   latest_version_id: 'v1',
   downloads_count: 10,
   created_at: '2026-01-01T00:00:00Z',

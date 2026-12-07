@@ -253,7 +253,6 @@ export const zh: Record<string, string> = {
   'detail.downloadVerified': 'ZIP 校验通过，已开始下载。',
   'detail.downloadFailed': '下载未完成：{error}',
   'detail.downloadInfoFailed': '无法取得下载信息：{error}',
-  'detail.recommendedPriority': '推荐安装顺序：{priority}',
   'detail.unpublishMod': '下架项目',
   'detail.unpublishing': '正在下架…',
   'detail.confirmUnpublishMod': '确认下架「{title}」？下架后目录里不再显示，版本、ZIP 和详情图都会保留。',

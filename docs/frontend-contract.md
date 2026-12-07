@@ -64,7 +64,7 @@
     "author": { "id": "user_1", "display_name": "Author" },
     "category": "submod", "tags": ["工具", "绘图"],
     "supported_platforms": ["windows", "android"],
-    "mas_version_range": ">=0.12", "recommended_priority": 0,
+    "mas_version_range": ">=0.12",
     "latest_version_id": "ver_456"
   },
   "version": {

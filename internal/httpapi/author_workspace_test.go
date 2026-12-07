@@ -95,16 +95,15 @@ func TestAdminCanUnpublishOtherAuthorModAndPreserveArtifacts(t *testing.T) {
 	store, err := NewStore(dir, Catalog{
 		Mods: []Mod{
 			{
-				ID:                  "other-mod",
-				Title:               "Other Mod",
-				Summary:             LocalizedText{"zh": "A mod by someone else"},
-				Author:              Author{ID: "author-user", DisplayName: "Author"},
-				Category:            "submod",
-				LatestVersionID:     "v1",
-				ImagePaths:          []string{"/tmp/img1.png"},
-				RecommendedPriority: 10,
-				SupportedPlatforms:  []string{"windows", "linux"},
-				MASVersionRange:     ">=0.12.0",
+				ID:                 "other-mod",
+				Title:              "Other Mod",
+				Summary:            LocalizedText{"zh": "A mod by someone else"},
+				Author:             Author{ID: "author-user", DisplayName: "Author"},
+				Category:           "submod",
+				LatestVersionID:    "v1",
+				ImagePaths:         []string{"/tmp/img1.png"},
+				SupportedPlatforms: []string{"windows", "linux"},
+				MASVersionRange:    ">=0.12.0",
 			},
 		},
 		Versions: map[string]Version{

@@ -253,7 +253,6 @@ export const en: Record<string, string> = {
   'detail.downloadVerified': 'ZIP verified — the download has started.',
   'detail.downloadFailed': 'Download did not finish: {error}',
   'detail.downloadInfoFailed': 'Could not get the download info: {error}',
-  'detail.recommendedPriority': 'Recommended install order: {priority}',
   'detail.unpublishMod': 'Take mod down',
   'detail.unpublishing': 'Taking the mod down…',
   'detail.confirmUnpublishMod': 'Take "{title}" down? It stops showing in the catalog; versions, ZIPs and images are kept.',

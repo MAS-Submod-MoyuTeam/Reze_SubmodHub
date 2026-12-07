@@ -42,10 +42,10 @@ test('updates mod metadata through the authenticated author endpoint', async () 
     assert.equal(String(input), '/api/v1/author/mods/mod_1');
     assert.equal(init?.method, 'PATCH');
     assert.equal(init?.credentials, 'same-origin');
-    assert.deepEqual(JSON.parse(String(init?.body)), { title: 'Updated', summary: 'Short', description: '## Details', category: 'submod', tags: ['dialogue'], supported_platforms: ['windows'], mas_version_range: '>=0.12.14', recommended_priority: 20 });
+    assert.deepEqual(JSON.parse(String(init?.body)), { title: 'Updated', summary: 'Short', description: '## Details', category: 'submod', tags: ['dialogue'], supported_platforms: ['windows'], mas_version_range: '>=0.12.14' });
     return new Response(JSON.stringify({ id: 'mod_1', title: 'Updated', summary: 'Short', description: '## Details', category: 'submod', author: { id: 'u1', display_name: 'Author' } }), { status: 200 });
   }) as typeof fetch;
-  const result = await updateAuthorMod('/api/v1', 'mod_1', { title: 'Updated', summary: 'Short', description: '## Details', category: 'submod', tags: ['dialogue'], supported_platforms: ['windows'], mas_version_range: '>=0.12.14', recommended_priority: 20 }, fetcher);
+  const result = await updateAuthorMod('/api/v1', 'mod_1', { title: 'Updated', summary: 'Short', description: '## Details', category: 'submod', tags: ['dialogue'], supported_platforms: ['windows'], mas_version_range: '>=0.12.14' }, fetcher);
   assert.equal(result.description, '## Details');
 });
 

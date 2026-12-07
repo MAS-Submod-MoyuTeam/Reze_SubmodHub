@@ -381,7 +381,13 @@ export const ModDetailModal: React.FC<ModDetailModalProps> = ({
             <h4 className="text-xs font-semibold text-neutral-900 uppercase tracking-wider">
               {t('detail.description')}
             </h4>
-            <MarkdownText value={resolve(currentMod.description) || resolve(currentMod.summary)} className="text-neutral-600 bg-neutral-50 p-3 rounded border border-neutral-100" />
+            {/* 详细简介支持 Markdown；一句话简介不支持，按纯文本显示（作者只写一句话，
+                星号/井号原样显示才是本意）。 */}
+            {resolve(currentMod.description) ? (
+              <MarkdownText value={resolve(currentMod.description)} className="text-neutral-600 bg-neutral-50 p-3 rounded border border-neutral-100" />
+            ) : (
+              <p className="whitespace-pre-wrap break-words text-neutral-600 bg-neutral-50 p-3 rounded border border-neutral-100">{resolve(currentMod.summary)}</p>
+            )}
           </div>
 
           {detailImages.length > 0 && <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{detailImages.map((url, index) => <img key={url} src={url} alt={t('detail.imageAlt', { title: currentMod.title, index: index + 1 })} loading="lazy" className="w-full max-h-80 object-contain rounded border border-neutral-200 bg-neutral-50" />)}</div>}
@@ -699,7 +705,6 @@ export const ModDetailModal: React.FC<ModDetailModalProps> = ({
 
         {/* Modal Footer */}
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-neutral-200 bg-neutral-50/70 px-4 py-2.5 text-[11px] text-neutral-500 sm:px-6 sm:py-3 sm:text-xs">
-          <span className="min-w-0 truncate">{t('detail.recommendedPriority', { priority: currentMod.recommended_priority })}</span>
           <div className="ml-auto flex items-center gap-2">
             {isAdmin && currentMod.is_published && (
               <button

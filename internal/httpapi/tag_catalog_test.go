@@ -225,7 +225,7 @@ func TestModTagsValidationAndParentCompletion(t *testing.T) {
 	token := strings.Repeat("c", 64)
 	store.sessions[sessionKey(token)] = authSession{User: authUser{ID: "flarum:9", DisplayName: "Author"}, GroupIDs: []string{}, CSRF: "csrf", Expires: time.Now().Add(time.Hour)}
 
-	base := `{"title":"Demo","summary":{"zh":"s"},"description":{"zh":"d"},"category":"submod","supported_platforms":["windows"],"mas_version_range":"","recommended_priority":1`
+	base := `{"title":"Demo","summary":{"zh":"s"},"description":{"zh":"d"},"category":"submod","supported_platforms":["windows"],"mas_version_range":""`
 
 	// No tag at all is rejected: every mod must carry at least one.
 	res, _ := authorModRequest(t, http.MethodPost, server.URL+"/api/v1/author/mods", token, base+`,"tags":[]}`)
@@ -256,12 +256,12 @@ func TestModTagsValidationAndParentCompletion(t *testing.T) {
 
 	// Editing rejects unknown tags and empty tags without touching the stored mod.
 	res, _ = authorModRequest(t, http.MethodPatch, server.URL+"/api/v1/author/mods/"+mod.ID, token,
-		`{"title":"Demo","summary":{"zh":"s"},"description":{"zh":"d"},"category":"submod","tags":["nope"],"supported_platforms":["windows"],"recommended_priority":1}`)
+		`{"title":"Demo","summary":{"zh":"s"},"description":{"zh":"d"},"category":"submod","tags":["nope"],"supported_platforms":["windows"]}`)
 	if res.StatusCode != 400 {
 		t.Fatalf("unknown tag on edit = %d, want 400", res.StatusCode)
 	}
 	res, _ = authorModRequest(t, http.MethodPatch, server.URL+"/api/v1/author/mods/"+mod.ID, token,
-		`{"title":"Demo","summary":{"zh":"s"},"description":{"zh":"d"},"category":"submod","tags":[],"supported_platforms":["windows"],"recommended_priority":1}`)
+		`{"title":"Demo","summary":{"zh":"s"},"description":{"zh":"d"},"category":"submod","tags":[],"supported_platforms":["windows"]}`)
 	if res.StatusCode != 400 {
 		t.Fatalf("empty tags on edit = %d, want 400", res.StatusCode)
 	}
@@ -274,7 +274,7 @@ func TestModTagsValidationAndParentCompletion(t *testing.T) {
 
 	// Selecting the parent alone is allowed.
 	res, updated := authorModRequest(t, http.MethodPatch, server.URL+"/api/v1/author/mods/"+mod.ID, token,
-		`{"title":"Demo","summary":{"zh":"s"},"description":{"zh":"d"},"category":"submod","tags":["工具"],"supported_platforms":["windows"],"recommended_priority":1}`)
+		`{"title":"Demo","summary":{"zh":"s"},"description":{"zh":"d"},"category":"submod","tags":["工具"],"supported_platforms":["windows"]}`)
 	if res.StatusCode != 200 || strings.Join(updated.Tags, ",") != "工具" {
 		t.Fatalf("parent-only edit = %d %v", res.StatusCode, updated.Tags)
 	}
@@ -287,7 +287,7 @@ func TestModTagsValidationAndParentCompletion(t *testing.T) {
 	}
 	store.mu.Unlock()
 	res, _ = authorModRequest(t, http.MethodPatch, server.URL+"/api/v1/author/mods/"+mod.ID, token,
-		`{"title":"Demo","summary":{"zh":"s"},"description":{"zh":"d"},"category":"submod","tags":["a1","a2","a3","a4","a5","b1","b2"],"supported_platforms":["windows"],"recommended_priority":1}`)
+		`{"title":"Demo","summary":{"zh":"s"},"description":{"zh":"d"},"category":"submod","tags":["a1","a2","a3","a4","a5","b1","b2"],"supported_platforms":["windows"]}`)
 	if res.StatusCode != 400 {
 		t.Fatalf("over cap = %d, want 400", res.StatusCode)
 	}

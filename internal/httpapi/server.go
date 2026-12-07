@@ -171,7 +171,6 @@ type Mod struct {
 	Tags                    []string      `json:"tags"`
 	SupportedPlatforms      []string      `json:"supported_platforms"`
 	MASVersionRange         string        `json:"mas_version_range"`
-	RecommendedPriority     int           `json:"recommended_priority"`
 	LatestVersionID         string        `json:"latest_version_id"`
 	LatestVersion           string        `json:"latest_version"`
 	SizeBytes               int64         `json:"size_bytes"`
@@ -634,20 +633,19 @@ func (s *Store) authorMods(w http.ResponseWriter, r *http.Request) {
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, 16384)
 	var req struct {
-		Title               string        `json:"title"`
-		Summary             LocalizedText `json:"summary"`
-		Description         LocalizedText `json:"description"`
-		AuthorDisplayName   string        `json:"author_display_name"`
-		Category            string        `json:"category"`
-		Tags                []string      `json:"tags"`
-		SupportedPlatforms  []string      `json:"supported_platforms"`
-		MASVersionRange     string        `json:"mas_version_range"`
-		RecommendedPriority int           `json:"recommended_priority"`
-		SourceType          string        `json:"source_type"`
-		GitHubOwner         string        `json:"github_owner"`
-		GitHubRepo          string        `json:"github_repo"`
-		GitHubAssetRegex    string        `json:"github_asset_regex"`
-		GitHubSourceCode    bool          `json:"github_source_code"`
+		Title              string        `json:"title"`
+		Summary            LocalizedText `json:"summary"`
+		Description        LocalizedText `json:"description"`
+		AuthorDisplayName  string        `json:"author_display_name"`
+		Category           string        `json:"category"`
+		Tags               []string      `json:"tags"`
+		SupportedPlatforms []string      `json:"supported_platforms"`
+		MASVersionRange    string        `json:"mas_version_range"`
+		SourceType         string        `json:"source_type"`
+		GitHubOwner        string        `json:"github_owner"`
+		GitHubRepo         string        `json:"github_repo"`
+		GitHubAssetRegex   string        `json:"github_asset_regex"`
+		GitHubSourceCode   bool          `json:"github_source_code"`
 		// A non-nil list switches this source to per-platform discovery; nil or
 		// empty keeps the single-file rule.
 		GitHubPlatformAssets []GitHubPlatformRule `json:"github_platform_assets"`
@@ -719,22 +717,21 @@ func (s *Store) authorMods(w http.ResponseWriter, r *http.Request) {
 	// activity, so a strict creation order stays available to list consumers.
 	createdAt := time.Now().UTC()
 	mod := Mod{
-		ID:                  id,
-		Title:               strings.TrimSpace(req.Title),
-		Summary:             summary,
-		Description:         description,
-		Author:              Author{ID: session.User.ID, DisplayName: authorDisplayName},
-		Category:            req.Category,
-		Tags:                tags,
-		SupportedPlatforms:  platforms,
-		MASVersionRange:     req.MASVersionRange,
-		RecommendedPriority: req.RecommendedPriority,
-		CreatedAt:           &createdAt,
-		SourceType:          srcType,
-		GitHubOwner:         strings.TrimSpace(req.GitHubOwner),
-		GitHubRepo:          strings.TrimSpace(req.GitHubRepo),
-		GitHubAssetRegex:    strings.TrimSpace(req.GitHubAssetRegex),
-		GitHubSourceCode:    req.GitHubSourceCode,
+		ID:                 id,
+		Title:              strings.TrimSpace(req.Title),
+		Summary:            summary,
+		Description:        description,
+		Author:             Author{ID: session.User.ID, DisplayName: authorDisplayName},
+		Category:           req.Category,
+		Tags:               tags,
+		SupportedPlatforms: platforms,
+		MASVersionRange:    req.MASVersionRange,
+		CreatedAt:          &createdAt,
+		SourceType:         srcType,
+		GitHubOwner:        strings.TrimSpace(req.GitHubOwner),
+		GitHubRepo:         strings.TrimSpace(req.GitHubRepo),
+		GitHubAssetRegex:   strings.TrimSpace(req.GitHubAssetRegex),
+		GitHubSourceCode:   req.GitHubSourceCode,
 	}
 	// Validation already normalized the rules; store the canonical order so the
 	// workbench and the sync loop agree without re-sorting.
@@ -1223,20 +1220,19 @@ func (s *Store) authorModResource(w http.ResponseWriter, r *http.Request) {
 		modID := parts[0]
 		r.Body = http.MaxBytesReader(w, r.Body, 16384)
 		var req struct {
-			Title               string        `json:"title"`
-			Summary             LocalizedText `json:"summary"`
-			Description         LocalizedText `json:"description"`
-			AuthorDisplayName   string        `json:"author_display_name"`
-			Category            string        `json:"category"`
-			Tags                []string      `json:"tags"`
-			SupportedPlatforms  []string      `json:"supported_platforms"`
-			MASVersionRange     string        `json:"mas_version_range"`
-			RecommendedPriority int           `json:"recommended_priority"`
-			SourceType          *string       `json:"source_type"`
-			GitHubOwner         *string       `json:"github_owner"`
-			GitHubRepo          *string       `json:"github_repo"`
-			GitHubAssetRegex    *string       `json:"github_asset_regex"`
-			GitHubSourceCode    *bool         `json:"github_source_code"`
+			Title              string        `json:"title"`
+			Summary            LocalizedText `json:"summary"`
+			Description        LocalizedText `json:"description"`
+			AuthorDisplayName  string        `json:"author_display_name"`
+			Category           string        `json:"category"`
+			Tags               []string      `json:"tags"`
+			SupportedPlatforms []string      `json:"supported_platforms"`
+			MASVersionRange    string        `json:"mas_version_range"`
+			SourceType         *string       `json:"source_type"`
+			GitHubOwner        *string       `json:"github_owner"`
+			GitHubRepo         *string       `json:"github_repo"`
+			GitHubAssetRegex   *string       `json:"github_asset_regex"`
+			GitHubSourceCode   *bool         `json:"github_source_code"`
 			// Omitted keeps the stored platform rules; an explicit list replaces
 			// them, and an empty list returns to the single-file rule.
 			GitHubPlatformAssets *[]GitHubPlatformRule `json:"github_platform_assets"`
@@ -1294,7 +1290,6 @@ func (s *Store) authorModResource(w http.ResponseWriter, r *http.Request) {
 		mod.Category = req.Category
 		mod.Tags = tags
 		mod.MASVersionRange = req.MASVersionRange
-		mod.RecommendedPriority = req.RecommendedPriority
 		if req.SourceType != nil || req.GitHubOwner != nil || req.GitHubRepo != nil || req.GitHubAssetRegex != nil || req.GitHubSourceCode != nil || req.GitHubPlatformAssets != nil {
 			newSourceType := mod.GetSourceType()
 			if req.SourceType != nil {
