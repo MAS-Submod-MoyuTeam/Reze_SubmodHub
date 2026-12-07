@@ -600,7 +600,11 @@ func (s *DesktopService) ListOperations() ([]OperationDetail, error) {
 	if err != nil {
 		return nil, err
 	}
-	var res []OperationDetail
+	// 空账本必须是空切片而不是 nil：Go 把 nil 切片序列化成 `null`，前端拿到的
+	// 「列表」就成了 null，点击修复已安装模组时直接撞上
+	// `Cannot read properties of null (reading 'find')`。同包的 ListInstalledArchives
+	// 与 ScanInstalledSpritepacks 已经按同一条约定返回 `[]T{}`/make(...)。
+	res := make([]OperationDetail, 0, len(journals))
 	for _, j := range journals {
 		res = append(res, s.mapJournalToDetail(&j))
 	}

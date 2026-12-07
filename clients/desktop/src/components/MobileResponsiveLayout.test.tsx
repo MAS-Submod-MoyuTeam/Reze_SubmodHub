@@ -219,7 +219,6 @@ test('CatalogView: responsive secondary filter groups platform, compatibility, a
     tags: ['语音', 'AI'],
     supported_platforms: ['windows', 'android'],
     mas_version_range: '>=0.12.0',
-    recommended_priority: 5,
     latest_version_id: 'ver_1',
     latest_version: '1.0.0',
     size_bytes: 4096,

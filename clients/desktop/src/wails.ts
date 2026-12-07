@@ -99,7 +99,24 @@ export const ExecutePlan = (request: Parameters<typeof bridge.ExecutePlan>[0]) =
 export const ApplyArchive = (request: Parameters<typeof bridge.ApplyArchive>[0]) => invoke('ApplyArchive', () => bridge.ApplyArchive(request), [request]);
 export const Uninstall = (operationID: string, uninstallID: string) => invoke('Uninstall', () => bridge.Uninstall(operationID, uninstallID), [operationID, uninstallID]);
 export const Recover = (operationID: string) => invoke('Recover', () => bridge.Recover(operationID), [operationID]);
-export const ListOperations = () => invoke<Operation[]>('ListOperations', () => (native as any).ListOperations ? (native as any).ListOperations() : Promise.resolve([]));
+/**
+ * 后端 `ListOperations` 返回的是 Go 切片：事务账本里一条记录都没有时，Go 把它
+ * 序列化成 `null`（生成的绑定写的也是 `OperationDetail[] | null`）。这一侧对外
+ * 声明的是 `Operation[]`，所以「null 就是空列表」在这里一次性归一，调用点不再
+ * 各自 `Array.isArray` 兜底——否则按下去就会撞上
+ * `Cannot read properties of null (reading 'find')`。
+ */
+function toOperationList(value: Operation[] | null | undefined): Operation[] {
+  return Array.isArray(value) ? value : [];
+}
+
+export const ListOperations = () =>
+  invoke<Operation[]>('ListOperations', async () => {
+    // 绑定缺席时后端压根没有事务账本（浏览器模式走上面的 HTTP 分支）：空列表。
+    const call = (native as any).ListOperations as (() => Promise<Operation[] | null>) | undefined;
+    if (!call) return [];
+    return toOperationList(await call.call(native));
+  });
 export const GetOperation = (operationID: string) => invoke<Operation>('GetOperation', () => (native as any).GetOperation ? (native as any).GetOperation(operationID) : Promise.reject(new Error('not_implemented')), [operationID]);
 export const RollbackOperation = (operationID: string) => invoke<void>('RollbackOperation', () => (native as any).RollbackOperation ? (native as any).RollbackOperation(operationID) : (native as any).Recover(operationID), [operationID]);
 export const BrowseMASDirectory = () => browserMode ? Promise.reject(new Error('browser_mode_manual_path')) : bridge.BrowseMASDirectory();
@@ -196,6 +213,37 @@ export const isAndroid = (): boolean => {
     if (typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent)) return true;
   }
   return false;
+};
+
+/**
+ * 当前页面是否跑在 Wails 运行时里。
+ *
+ * 桌面端由运行时挂 `window._wails`，Android 走 `window.wails`（JS 桥），两个都算。
+ * 纯浏览器调试、以及 node 测试进程里都没有它们。
+ */
+const hasWailsRuntime = (): boolean => {
+  if (typeof window === 'undefined') return false;
+  const holder = window as unknown as { _wails?: { environment?: unknown }; wails?: { invokeAsync?: unknown } };
+  return Boolean(holder._wails?.environment || holder.wails?.invokeAsync);
+};
+
+/**
+ * 在系统浏览器里打开外部网站。
+ *
+ * 必须走服务端 `OpenExternalURL`，不能用 Wails 的 `Browser.OpenURL`：那一条在
+ * Android 上落到 `internal/browser` 的 `xdg-open` 分支（`browser_other.go` 的
+ * 构建标签是 `!darwin && !windows`），Android 没有这个可执行文件，调用直接失败，
+ * 用户看到的就是「点了继续访问没反应」。服务端在 Android 走 native bridge 的
+ * `Intent.ACTION_VIEW`，桌面走各平台的系统打开器。
+ *
+ * 浏览器调试模式没有原生运行时，退回 `window.open`。
+ */
+export const openInSystemBrowser = async (url: string): Promise<void> => {
+  if (browserMode || !hasWailsRuntime()) {
+    globalThis.window?.open(url, '_blank', 'noopener,noreferrer');
+    return;
+  }
+  await Call.ByName('main.DesktopService.OpenExternalURL', url);
 };
 
 export type LocalSubmod = {

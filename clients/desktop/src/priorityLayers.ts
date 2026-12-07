@@ -1,4 +1,12 @@
 /**
+ * 新装模组的初始优先级。
+ *
+ * 服务端不再下发「推荐安装顺序」：从目录安装时的起始优先级由客户端自己定，
+ * 之后一律在牌序页调整。更新已有模组时沿用它的现优先级，不会被打回默认值。
+ */
+export const DEFAULT_MOD_PRIORITY = 20;
+
+/**
  * Determines whether a navigation tab is supported and enabled in the desktop client.
  */
 export function isAllowedNavTab(tab: string): boolean {

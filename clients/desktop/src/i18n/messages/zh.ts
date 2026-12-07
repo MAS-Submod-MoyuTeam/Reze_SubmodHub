@@ -883,4 +883,9 @@ export const zh: Record<string, string> = {
   'priority.blocked': '有阻断项，改不了：{items}',
   'priorityView.activeOwner': '现在生效的是：',
   'priorityView.layersCount': '{count} 个模组参与覆盖',
+  'externalLink.confirmTitle': '打开外部网站？',
+  'externalLink.confirmBody': '即将用系统浏览器打开 {host}。外部网站的内容不由 RezeHub 提供。',
+  'externalLink.cancel': '取消',
+  'externalLink.continue': '继续访问',
+  'externalLink.openFailed': '没能唤起系统浏览器，请手动访问：{url}',
 };

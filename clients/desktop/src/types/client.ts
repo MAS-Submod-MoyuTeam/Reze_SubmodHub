@@ -72,7 +72,6 @@ export interface ModSummary {
   tags: string[];
   supported_platforms: PlatformType[];
   mas_version_range: string;
-  recommended_priority: number;
   latest_version_id: string;
   latest_version: string;
   size_bytes: number;

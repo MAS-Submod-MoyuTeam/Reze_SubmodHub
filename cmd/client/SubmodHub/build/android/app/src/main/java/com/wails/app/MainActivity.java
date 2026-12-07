@@ -242,6 +242,30 @@ public class MainActivity extends AppCompatActivity {
                 return super.shouldInterceptRequest(view, request);
             }
 
+            /**
+             * 顶层导航只在应用自己的页面里发生；任何跑出去的 http(s) 地址都交给系统
+             * 浏览器（Intent.ACTION_VIEW），而不是让 WebView 把应用界面换成那个站点。
+             *
+             * 这是兜底而不是主路径：正常点击由前端拦截并先弹二次确认，确认后走
+             * DesktopService.OpenExternalURL。这条兜底保证「前端没拦住」时用户最多
+             * 少一次确认，而不是永远回不到应用。
+             */
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                if (request == null || !request.isForMainFrame()) return false;
+                Uri target = request.getUrl();
+                if (target == null) return false;
+                String host = target.getHost();
+                if (host != null && host.equals(WAILS_HOST)) return false;
+                String scheme = target.getScheme();
+                if ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)) {
+                    if (DEBUG) Log.d(TAG, "external navigation -> system browser: " + target);
+                    bridge.openURL(target.toString());
+                }
+                // 非 http(s) 的顶层导航（意图/自定义 scheme）同样不交给 WebView。
+                return true;
+            }
+
             @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);

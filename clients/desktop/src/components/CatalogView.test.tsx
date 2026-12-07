@@ -26,7 +26,6 @@ const mockMod: ModSummary = {
   tags: ['语音'],
   supported_platforms: ['windows'],
   mas_version_range: '>=0.12.0',
-  recommended_priority: 5,
   latest_version_id: 'ver_1',
   latest_version: '1.0.0',
   size_bytes: 4096,

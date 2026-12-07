@@ -59,6 +59,12 @@ func browserServiceHandler(service *DesktopService) http.Handler {
 			if err = arg(0, &modID); err == nil {
 				result, err = service.ModShareLink(modID)
 			}
+		case "OpenExternalURL":
+			// 浏览器调试模式也走同一条「交给系统浏览器」的链路，行为和真机一致。
+			var target string
+			if err = arg(0, &target); err == nil {
+				err = service.OpenExternalURL(target)
+			}
 		case "ListInstalledModFiles":
 			var installationID, modID string
 			if err = arg(0, &installationID); err == nil {

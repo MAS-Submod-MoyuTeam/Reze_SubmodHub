@@ -4,8 +4,8 @@ import { mapPlanPreview } from './planPreview';
 import { loadInstalledFiles } from './installedFiles';
 import { resolveHasUpdate, summarizeIntegrity } from './modHealth';
 import type { IntegrityTotals } from './modHealth';
-import { PreviewRepair, fetchRegistrationMatches } from './wails';
-import { isAllowedNavTab } from './priorityLayers';
+import { PreviewRepair, fetchRegistrationMatches, openInSystemBrowser } from './wails';
+import { DEFAULT_MOD_PRIORITY, isAllowedNavTab } from './priorityLayers';
 import { TitleBar } from './components/TitleBar';
 import { Sidebar, ActiveTab } from './components/Sidebar';
 import { CatalogView } from './components/CatalogView';
@@ -25,6 +25,9 @@ import { describeLaunchFailure, hasInProgressTransaction, isTransactionInProgres
 import { describeScanFailure } from './scanErrors';
 import { StorageAccessBanner } from './components/StorageAccessBanner';
 import { MobileNavBar } from './components/MobileNavBar';
+import { ExternalLinkConfirm } from './components/ExternalLinkConfirm';
+import { useExternalLinkGuard } from './useExternalLinkGuard';
+import type { ExternalTarget } from './externalLink';
 import { ShareLinkPrompt } from './components/ShareLinkPrompt';
 import { describeLinkedMod, resolveDeepLinkMod, shouldPromptClipboardLink } from './modLink';
 import { modIDFromLink } from '../../../ui/mod-link';
@@ -330,6 +333,11 @@ export default function App() {
   const [storageState, setStorageState] = useState<'granted' | 'denied' | 'unsupported' | 'error' | string>('pending');
   const [isStorageRefreshing, setIsStorageRefreshing] = useState(false);
 
+  // 外部网站：客户端不自己渲染，也绝不能让 WebView 整页导航过去——那会把整棵界面
+  // 连同自绘标题栏一起换掉，事后补不回来。点链接先排队等确认，确认后交给系统浏览器。
+  const [pendingExternal, setPendingExternal] = useState<ExternalTarget | null>(null);
+  useExternalLinkGuard(setPendingExternal);
+
   const checkStoragePermission = async () => {
     if (!isAndroidDevice) return;
     setIsStorageRefreshing(true);
@@ -436,7 +444,7 @@ export default function App() {
         author: mod.author || { id: '', display_name: t('app.unknownAuthor') },
         category: mod.category || 'submod', tags: mod.tags || [],
         supported_platforms: mod.supported_platforms || [], mas_version_range: mod.mas_version_range || '',
-        recommended_priority: mod.recommended_priority || 0, latest_version_id: version.id,
+        latest_version_id: version.id,
         latest_version: version.version, size_bytes: version.size_bytes, sha256: version.sha256,
         updated_at: '', downloads_count: mod.downloads_count || 0,
       }));
@@ -635,8 +643,9 @@ export default function App() {
       if (reqId !== operationsRequestIdRef.current || (targetInstId && activeInstallationIdRef.current !== targetInstId)) {
         return;
       }
-      // 空列表就是空列表：浏览器模式也不注入编造的事务历史。
-      setOperations(Array.isArray(ops) ? ops : []);
+      // 空列表就是空列表：null→[] 的归一在 wails.ts 的桥接层，浏览器模式也不注入
+      // 编造的事务历史。
+      setOperations(ops);
       operationsErrorShownRef.current = false;
     } catch (error) {
       // 保留上一次已知状态，但必须让用户知道屏幕上是旧数据。
@@ -1088,7 +1097,7 @@ export default function App() {
 
       await SetMASRoot(activeInstallation.path_hint);
       const existing = installedMods.find((item) => item.mod_id === mod.id);
-      const targetPriority = existing?.priority ? existing.priority : (mod.recommended_priority || 0);
+      const targetPriority = existing?.priority || DEFAULT_MOD_PRIORITY;
       const preview = await PreviewArchive({
         operation_id: operationId,
         archive_id: staged.archive_id,
@@ -1418,7 +1427,7 @@ export default function App() {
             || catalogMods.find((item) => item.id === plan.mod_id)?.author?.display_name
             || exists?.author_name
             || t('app.unknownAuthor');
-          const nextPriority = plan.priority ?? (exists?.priority ?? 0);
+          const nextPriority = plan.priority ?? (exists?.priority ?? DEFAULT_MOD_PRIORITY);
           if (exists) return prev.map((item) => item.mod_id === plan.mod_id ? {
             ...item, installed_version: plan.version_str, installed_version_id: plan.version_id,
             latest_version: plan.version_str, latest_version_id: plan.version_id,
@@ -1964,6 +1973,21 @@ export default function App() {
           onOpenSettings={handleOpenAppUpdateSettings}
           isAndroid={isAndroidDevice}
         />
+
+        {/* 9. 外部网站二次确认：确认后交给系统浏览器，客户端不再自己渲染。 */}
+        {pendingExternal && (
+          <ExternalLinkConfirm
+            target={pendingExternal}
+            onCancel={() => setPendingExternal(null)}
+            onConfirm={() => {
+              const target = pendingExternal;
+              setPendingExternal(null);
+              void openInSystemBrowser(target.url).catch(() => {
+                showToast(t('externalLink.openFailed', { url: target.url }));
+              });
+            }}
+          />
+        )}
       </div>
 
       {instanceSwitch && (

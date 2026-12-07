@@ -40,7 +40,6 @@ function makeMockMod(id: string = 'mod_sprite', category: 'spritepack' | 'submod
     tags: [],
     supported_platforms: ['windows', 'android'],
     mas_version_range: '>=0.12.0',
-    recommended_priority: 100,
     latest_version: '1.0.0',
     latest_version_id: `v_${id}_1`,
     size_bytes: 1000,
@@ -438,6 +437,74 @@ test('ModDetailModal DOM: 详情页头部有分享按钮，列表项没有', asy
     const shareButton = rootContainer.querySelector('button[aria-label="复制分享链接"]');
     assert.ok(shareButton, '详情页必须提供分享入口');
     assert.match(shareButton!.textContent || '', /分享/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('ModDetailModal DOM: 一句话简介按纯文本显示，详细简介才走 Markdown', async () => {
+  // 产品规则：一句话简介不再支持 Markdown。没有详细简介时，摘要里的 ** 原样显示，
+  // 不能被渲染成 <strong>；有详细简介时，Markdown 照旧生效。
+  const mod = makeMockMod('mod_plain_summary', 'submod');
+  mod.summary = { zh: '**加粗** 的一句话简介' };
+  mod.description = {};
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async () => new Promise(() => {})) as any;
+  try {
+    await act(async () => {
+      reactRoot.render(
+        <ModDetailModal
+          mod={mod}
+          catalogMods={[mod]}
+          onSelectMod={() => {}}
+          onClose={() => {}}
+          onStartInstallPlan={() => {}}
+          onStartUninstallPlan={() => {}}
+          onDownloadArchive={() => {}}
+          isDownloadingArchive={false}
+          isInstalling={false}
+          archiveProgress={null}
+          isInstalled={false}
+          installedLoadingStatus="success"
+        />
+      );
+    });
+
+    assert.match(rootContainer.textContent || '', /\*\*加粗\*\* 的一句话简介/);
+    assert.equal(rootContainer.querySelector('strong'), null, '一句话简介不该解析出 Markdown 元素');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('ModDetailModal DOM: 有详细简介时仍渲染 Markdown', async () => {
+  const mod = makeMockMod('mod_md_description', 'submod');
+  mod.description = { zh: '**加粗** 的详细简介' };
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async () => new Promise(() => {})) as any;
+  try {
+    await act(async () => {
+      reactRoot.render(
+        <ModDetailModal
+          mod={mod}
+          catalogMods={[mod]}
+          onSelectMod={() => {}}
+          onClose={() => {}}
+          onStartInstallPlan={() => {}}
+          onStartUninstallPlan={() => {}}
+          onDownloadArchive={() => {}}
+          isDownloadingArchive={false}
+          isInstalling={false}
+          archiveProgress={null}
+          isInstalled={false}
+          installedLoadingStatus="success"
+        />
+      );
+    });
+
+    const strong = rootContainer.querySelector('strong');
+    assert.ok(strong, '详细简介仍要渲染 Markdown');
+    assert.match(strong!.textContent || '', /加粗/);
   } finally {
     globalThis.fetch = originalFetch;
   }

@@ -870,4 +870,9 @@ export const en: Record<string, string> = {
   'priority.blocked': 'Blocked, cannot apply: {items}',
   'priorityView.activeOwner': 'Effective owner:',
   'priorityView.layersCount': '{count} mods contribute layers',
+  'externalLink.confirmTitle': 'Open external website?',
+  'externalLink.confirmBody': 'This opens {host} in your system browser. The site is not operated by RezeHub.',
+  'externalLink.cancel': 'Cancel',
+  'externalLink.continue': 'Continue',
+  'externalLink.openFailed': 'Could not launch the system browser — open this URL manually: {url}',
 };

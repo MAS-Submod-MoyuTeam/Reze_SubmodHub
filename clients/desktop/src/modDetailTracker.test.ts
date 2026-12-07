@@ -21,7 +21,6 @@ function makeMockMod(id: string, category: 'spritepack' | 'submod' = 'spritepack
     tags: [],
     supported_platforms: ['windows', 'android'],
     mas_version_range: '>=0.12.0',
-    recommended_priority: 100,
     latest_version: '1.0.0',
     latest_version_id: `v_${id}_1`,
     size_bytes: 1000,

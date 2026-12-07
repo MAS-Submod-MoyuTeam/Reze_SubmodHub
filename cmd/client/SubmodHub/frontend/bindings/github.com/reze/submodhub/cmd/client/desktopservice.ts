@@ -165,6 +165,23 @@ export function OpenAppUpdateSettings(): $CancellablePromise<boolean> {
     return $Call.ByID(4153239172);
 }
 
+/**
+ * OpenExternalURL 在系统浏览器里打开外部网站。
+ * 
+ * 为什么不再用 Wails 的 `Browser.OpenURL`：那一条在 Android 上落到
+ * `internal/browser` 的 `xdg-open` 分支（`browser_other.go` 的构建标签是
+ * `!darwin && !windows`）。Android 根本没有这个可执行文件，`exec.Start` 直接
+ * 返回错误，界面上的表现就是「点了继续访问，什么都没发生」。
+ * 
+ * Android 必须走 native bridge 的 Intent.ACTION_VIEW —— 也就是
+ * `application.Android.OpenURL`（见 open_external_android.go），它落到
+ * WailsBridge.openURL：`new Intent(Intent.ACTION_VIEW, uri)` 加
+ * `FLAG_ACTIVITY_NEW_TASK`，和原生应用里打开外部链接的做法一致。
+ */
+export function OpenExternalURL(rawURL: string): $CancellablePromise<void> {
+    return $Call.ByID(3945332087, rawURL);
+}
+
 export function PreviewAdopt(request: $models.AdoptRequest): $CancellablePromise<$models.PlanResult> {
     return $Call.ByID(2529938515, request);
 }

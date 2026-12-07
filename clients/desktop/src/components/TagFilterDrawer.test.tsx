@@ -39,7 +39,6 @@ function makeMod(index: number, overrides: Partial<ModSummary> = {}): ModSummary
     tags: ['语音'],
     supported_platforms: ['windows'],
     mas_version_range: '>=0.12.0',
-    recommended_priority: 0,
     latest_version_id: `ver_${index}`,
     latest_version: '1.0.0',
     size_bytes: 4096,

@@ -49,7 +49,7 @@ const publishedEntry = {
     id: 'mod_1', title: 'Settled Mod', summary: { zh: 'summary' }, description: { zh: '' },
     author: { id: 'usr_1', display_name: 'Reze' }, category: 'submod',
     tags: ['语音'], supported_platforms: ['windows'], mas_version_range: '>=0.12.0',
-    recommended_priority: 0, downloads_count: 3,
+    downloads_count: 3,
   },
   version: { id: 'ver_1', version: '1.0.0', size_bytes: 1024, sha256: 'sha256' },
 };

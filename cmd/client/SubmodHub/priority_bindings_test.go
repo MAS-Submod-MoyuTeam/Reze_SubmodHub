@@ -139,7 +139,7 @@ func TestDesktopServicePriorityEndToEnd(t *testing.T) {
 	}
 }
 
-func TestPreviewArchiveRecommendedPriorityPropagation(t *testing.T) {
+func TestPreviewArchivePriorityPropagation(t *testing.T) {
 	root := t.TempDir()
 	safeCleanupDir(t, root)
 	_ = os.MkdirAll(filepath.Join(root, "game"), 0755)
@@ -151,7 +151,7 @@ func TestPreviewArchiveRecommendedPriorityPropagation(t *testing.T) {
 
 	zipData := createPriorityTestZip("game/Submods/my_mod/test.rpy", "# Submod test\n")
 
-	// 1. PreviewArchive with recommended priority 55
+	// 1. PreviewArchive with priority 55
 	preview, err := service.PreviewArchive(ArchiveInstallRequest{
 		OperationID:   "op_install_prio",
 		ModID:         "mod_custom",

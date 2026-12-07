@@ -263,6 +263,9 @@ export const ModDetailModal: React.FC<Props> = ({
 
   const progress = mod.category === 'spritepack' ? spriteProgress : archiveProgress;
   const progressPercent = progress && progress.total > 0 ? Math.min(100, Math.round(progress.received / progress.total * 100)) : 0;
+  // 详细简介支持 Markdown；一句话简介不支持（作者只写一句话，星号/井号原样显示才是本意）。
+  const descriptionText = resolve(mod.description);
+  const summaryText = resolve(mod.summary);
 
   // Determine whether this version differs from what is currently installed
   const isVersionChanged = Boolean(
@@ -291,7 +294,7 @@ export const ModDetailModal: React.FC<Props> = ({
             <span className="min-w-0 break-all">{shareError}</span>
           </div>
         )}
-        <section className="space-y-2"><h3 className="font-semibold text-neutral-100">{t('modDetail.descriptionHeading')}</h3><div className="rounded border border-neutral-800 bg-neutral-950 p-3 text-neutral-300"><Markdown value={resolve(mod.description) || resolve(mod.summary) || t('modDetail.noDescription')} /></div></section>
+        <section className="space-y-2"><h3 className="font-semibold text-neutral-100">{t('modDetail.descriptionHeading')}</h3><div className="rounded border border-neutral-800 bg-neutral-950 p-3 text-neutral-300">{descriptionText ? <Markdown value={descriptionText} /> : <p className="whitespace-pre-wrap break-words">{summaryText || t('modDetail.noDescription')}</p>}</div></section>
         {images.length > 0 && <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{images.map((url, index) => <img key={url} src={url} alt={t('modDetail.screenshotAlt', { title: mod.title, index: index + 1 })} loading="lazy" className="max-h-80 w-full rounded border border-neutral-800 bg-neutral-950 object-contain" />)}</div>}
         {loading && <p className="text-neutral-400">{t('modDetail.loadingDetails')}</p>}
         {manifestError && mod.category !== 'spritepack' && (
