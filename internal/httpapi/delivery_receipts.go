@@ -28,8 +28,12 @@ type completionClaims struct {
 	SizeBytes int64  `json:"s"`
 	ExpiresAt int64  `json:"e"`
 	Nonce     string `json:"n"`
+	// DeliveryType records how the bytes were offered. A builtin delivery is
+	// already counted when the API streams it, so only the other types need the
+	// completion report to move the published download count.
+	DeliveryType string `json:"d,omitempty"`
 }
-type deliveryCounters struct{ Attempts, Completed int64 }
+type deliveryCounters struct{ Attempts, Completed, Direct int64 }
 type receiptRuntime struct {
 	mu         sync.Mutex
 	key        []byte
@@ -50,7 +54,7 @@ func receiptHash(token string) string {
 // version has: for a per-platform version that is the requested platform's hash
 // and size, so a completion report can never be satisfied by another platform's
 // archive.
-func (s *Store) issueDownloadAttempt(v Version) (string, error) {
+func (s *Store) issueDownloadAttempt(v Version, deliveryType string) (string, error) {
 	s.mu.RLock()
 	current, exists := s.Catalog.Versions[v.ID]
 	valid := exists && current.State == "published"
@@ -77,7 +81,15 @@ func (s *Store) issueDownloadAttempt(v Version) (string, error) {
 	if _, err := rand.Read(nonce); err != nil {
 		return "", err
 	}
-	claims := completionClaims{v.ID, v.ModID, v.SHA256, v.SizeBytes, time.Now().Add(time.Hour).Unix(), hex.EncodeToString(nonce)}
+	claims := completionClaims{
+		VersionID:    v.ID,
+		ModID:        v.ModID,
+		SHA256:       v.SHA256,
+		SizeBytes:    v.SizeBytes,
+		ExpiresAt:    time.Now().Add(time.Hour).Unix(),
+		Nonce:        hex.EncodeToString(nonce),
+		DeliveryType: deliveryType,
+	}
 	body, _ := json.Marshal(claims)
 	rt := &s.receipts
 	rt.mu.Lock()
@@ -156,6 +168,12 @@ func (s *Store) recordCompletion(token, versionID, hash string, size int64) erro
 	}
 	count := rt.pending[claims.ModID]
 	count.Completed++
+	// The descriptor's delivery type decides who already counted these bytes: a
+	// builtin delivery was counted by the archive response itself, so adding the
+	// completion too would report two downloads for one install.
+	if claims.DeliveryType != "" && claims.DeliveryType != "builtin" {
+		count.Direct++
+	}
 	rt.pending[claims.ModID] = count
 	return nil
 }
@@ -224,6 +242,7 @@ func (s *Store) flushDownloadMetrics() error {
 		count := pending[m.ID]
 		s.Catalog.Mods[i].DownloadAttempts += count.Attempts
 		s.Catalog.Mods[i].ClientReportedDownloads += count.Completed
+		s.Catalog.Mods[i].DownloadsCount += count.Direct
 	}
 	err := s.saveLocked()
 	if err != nil {
@@ -239,6 +258,7 @@ func (s *Store) flushDownloadMetrics() error {
 			current := rt.pending[id]
 			current.Attempts += count.Attempts
 			current.Completed += count.Completed
+			current.Direct += count.Direct
 			rt.pending[id] = current
 		}
 		rt.mu.Unlock()

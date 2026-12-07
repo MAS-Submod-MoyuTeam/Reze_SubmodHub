@@ -219,7 +219,12 @@ func (s *Store) spritepackResource(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Version-ID", v.ID)
 		w.Header().Set("X-Sprite-Selection-Hash", hex.EncodeToString(setFingerprint[:]))
 		w.Header().Set("X-Sprite-Sets", strings.Join(sortedIDs, ","))
-		_, _ = io.Copy(w, bytes.NewReader(b))
+		// The selection ZIP is builtin server transfer, exactly like an archive
+		// response: it counts once per served delivery, whether the request named
+		// one set or every set. A rejected selection never reaches this point.
+		if n, err := io.Copy(w, bytes.NewReader(b)); err == nil && n == int64(len(b)) {
+			s.recordDownload(modID)
+		}
 	default:
 		writeError(w, http.StatusNotFound, "not_found", "spritepack endpoint was not found")
 	}

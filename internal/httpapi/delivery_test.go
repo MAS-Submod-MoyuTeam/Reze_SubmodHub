@@ -58,7 +58,7 @@ func TestDownloadAttemptRechecksPublication(t *testing.T) {
 	changed := original
 	changed.State = "draft"
 	s.Catalog.Versions["v"] = changed
-	if _, err := s.issueDownloadAttempt(original); err == nil {
+	if _, err := s.issueDownloadAttempt(original, "builtin"); err == nil {
 		t.Fatal("withdrawn publication received a delivery token")
 	}
 }

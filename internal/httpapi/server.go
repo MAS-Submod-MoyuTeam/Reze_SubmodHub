@@ -1877,7 +1877,7 @@ func (s *Store) downloadDescriptor(w http.ResponseWriter, r *http.Request) {
 			issued.PlatformAssets = nil
 		}
 	}
-	token, err := s.issueDownloadAttempt(issued)
+	token, err := s.issueDownloadAttempt(issued, description.DeliveryType)
 	if err != nil {
 		if errors.Is(err, errDeliveryPublicationChanged) {
 			writeError(w, 404, "not_found", "published archive was not found")

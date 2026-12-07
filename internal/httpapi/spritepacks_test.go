@@ -181,6 +181,24 @@ func TestPublishedSpritepackListsSetsAndDownloadsSelection(t *testing.T) {
 			t.Fatal("download included another set")
 		}
 	}
+	// A served selection ZIP is builtin server transfer, so it counts as one
+	// download however many sets it carries: partial selection and the full set
+	// list are each one delivery.
+	if got := s.Catalog.Mods[0].DownloadsCount; got != 1 {
+		t.Fatalf("partial selection downloads_count = %d, want 1", got)
+	}
+	all, err := http.Get(server.URL + "/api/v1/spritepacks/m1/download?sets=" + manifest.Sets[0].ID + "," + manifest.Sets[1].ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = io.Copy(io.Discard, all.Body)
+	all.Body.Close()
+	if all.StatusCode != http.StatusOK {
+		t.Fatalf("full download status %d", all.StatusCode)
+	}
+	if got := s.Catalog.Mods[0].DownloadsCount; got != 2 {
+		t.Fatalf("full selection downloads_count = %d, want 2", got)
+	}
 	bad, err := http.Get(server.URL + "/api/v1/spritepacks/m1/download?sets=invalid")
 	if err != nil {
 		t.Fatal(err)
@@ -188,6 +206,9 @@ func TestPublishedSpritepackListsSetsAndDownloadsSelection(t *testing.T) {
 	bad.Body.Close()
 	if bad.StatusCode != http.StatusBadRequest {
 		t.Fatalf("invalid selection status %d", bad.StatusCode)
+	}
+	if got := s.Catalog.Mods[0].DownloadsCount; got != 2 {
+		t.Fatalf("rejected selection downloads_count = %d, want 2", got)
 	}
 }
 

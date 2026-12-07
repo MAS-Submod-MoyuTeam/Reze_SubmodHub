@@ -62,7 +62,7 @@ go run ./cmd/cloudreve-probe -create-temporary-file -payload-bytes 134086656
 
 JSON / PostgreSQL `catalog_snapshot` 增加字段，无新表迁移。备份元数据、归档目录、主密钥。新增节点不搬全部GitHub历史，镜像失败不撤销发布。
 
-指标分别为 `download_attempts`（描述签发尝试）、`client_reported_downloads`（校验后幂等客户端报告完成）、原 `downloads_count`（内置服务端传输，无法覆盖直链）。不能相加当人数或独立交付审计。完成回执仅是客户端报告。
+指标分别为 `download_attempts`（描述签发尝试）、`client_reported_downloads`（校验后幂等客户端报告完成）、`downloads_count`（前端展示的「下载量」）。`downloads_count` 一次交付记一次：内置传输由归档响应或精灵包选择集 ZIP 送出字节时直接记（精灵包按选中的集数打包，选一部分集与选全部集各记一次，校验不通过、集 ID 非法等未送出的请求不记）；Cloudreve 与转发节点这类直链交付服务端看不到字节，由带 `delivery_type` 的完成回执补记，内置回执不重复计。三个指标仍不可相加当人数或独立交付审计，完成回执仍是客户端报告。
 
 描述GET不写快照、不分配持久尝试记录或全局名额；使用进程级随机HMAC密钥签发一小时token。尝试和完成增量在内存按mod聚合，每15秒批量保存一次，保存失败保留增量重试。进程异常退出可丢失尚未flush的指标；重启使旧回执失效，但不影响归档下载。已接受token的去重信息仅存内存、按版本最多2048个未过期token；达到上限只拒绝该版本新的完成报告，不影响描述和其他版本。指标为尽力统计，不是财务级计量。
 

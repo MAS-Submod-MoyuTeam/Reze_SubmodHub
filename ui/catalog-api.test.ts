@@ -291,3 +291,47 @@ test('rejects protocol-relative archive URLs and oversized browser downloads', a
     assert.equal(archiveRequested, false);
   }
 });
+
+test('reports a verified direct delivery once and never reports a builtin one', async () => {
+  const bytes = new TextEncoder().encode('direct zip');
+  const hash = createHash('sha256').update(bytes).digest('hex');
+  const run = async (deliveryType: 'builtin' | 'cloudreve') => {
+    const posts: Array<{ url: string; body: Record<string, unknown> }> = [];
+    const fetcher = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (init?.method === 'POST') {
+        posts.push({ url, body: JSON.parse(String(init.body)) });
+        return Response.json({ recorded: true });
+      }
+      if (url.endsWith('/download')) {
+        return Response.json({ url: '/api/v1/archives/v1', expires_at: '2099-01-01T00:00:00Z', sha256: hash, size_bytes: bytes.length, delivery_type: deliveryType, completion_token: 'tok' });
+      }
+      return new Response(bytes);
+    };
+    await fetchVerifiedArchive('v1', '/api/v1', fetcher as typeof fetch);
+    return posts;
+  };
+
+  const direct = await run('cloudreve');
+  assert.equal(direct.length, 1);
+  assert.ok(direct[0].url.endsWith('/api/v1/versions/v1/download-complete'));
+  assert.deepEqual(direct[0].body, { completion_token: 'tok', sha256: hash, size_bytes: bytes.length });
+
+  // The API counted these bytes while streaming them; a second report would double it.
+  assert.deepEqual(await run('builtin'), []);
+});
+
+test('a rejected completion report never fails a verified download', async () => {
+  const bytes = new TextEncoder().encode('direct zip');
+  const hash = createHash('sha256').update(bytes).digest('hex');
+  const fetcher = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (init?.method === 'POST') return new Response('forbidden', { status: 403 });
+    if (url.endsWith('/download')) {
+      return Response.json({ url: '/api/v1/archives/v1', expires_at: '2099-01-01T00:00:00Z', sha256: hash, size_bytes: bytes.length, delivery_type: 'cloudreve', completion_token: 'tok' });
+    }
+    return new Response(bytes);
+  };
+  const archive = await fetchVerifiedArchive('v1', '/api/v1', fetcher as typeof fetch);
+  assert.equal(archive.sha256, hash);
+});

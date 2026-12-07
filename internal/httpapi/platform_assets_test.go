@@ -983,14 +983,14 @@ func TestCompletionReceiptBindsPlatformBytes(t *testing.T) {
 	issued.SizeBytes = windows.SizeBytes
 	issued.PlatformAssets = nil
 	store.Catalog.Versions["v1"] = issued
-	token, err := store.issueDownloadAttempt(issued)
+	token, err := store.issueDownloadAttempt(issued, "builtin")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := store.recordCompletion(token, "v1", "windows-hash", 11); err != nil {
 		t.Fatalf("completion for the issued platform bytes failed: %v", err)
 	}
-	second, err := store.issueDownloadAttempt(issued)
+	second, err := store.issueDownloadAttempt(issued, "builtin")
 	if err != nil {
 		t.Fatal(err)
 	}

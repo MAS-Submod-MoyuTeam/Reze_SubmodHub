@@ -14,7 +14,6 @@ export interface CatalogMod {
   tags?: string[];
   supported_platforms?: Array<'windows' | 'android'>;
   mas_version_range?: string;
-  recommended_priority?: number;
   latest_version_id: string;
   downloads_count?: number;
   client_reported_downloads?: number;
@@ -239,6 +238,33 @@ export async function fetchDownloadDescriptor(versionID: string, base = '/api/v1
   return descriptor;
 }
 
+/**
+ * Tell the API that a verified download finished. A builtin descriptor is
+ * already counted by the bytes the API streamed, so only direct deliveries
+ * need this report; it is best-effort and never fails the download.
+ */
+export async function reportDownloadCompletion(
+  versionID: string,
+  token: string,
+  sha256: string,
+  sizeBytes: number,
+  base = '/api/v1',
+  fetcher: typeof fetch = fetch,
+): Promise<boolean> {
+  const root = base.replace(/\/$/, '');
+  try {
+    const response = await fetcher(`${root}/versions/${encodeURIComponent(versionID)}/download-complete`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ completion_token: token, sha256, size_bytes: sizeBytes }),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
 export async function fetchVerifiedArchive(
   versionID: string,
   base = '/api/v1',
@@ -307,6 +333,11 @@ export async function fetchVerifiedArchive(
   }
   const hash = bytesToHex(sha256(bytes));
   if (hash !== descriptor.sha256) throw new Error('download_hash_mismatch');
+  // Direct deliveries (Cloudreve, relay nodes) never pass through this server, so
+  // the verified completion is the only evidence that a download happened.
+  if (descriptor.completion_token && descriptor.delivery_type && descriptor.delivery_type !== 'builtin') {
+    await reportDownloadCompletion(versionID, descriptor.completion_token, hash, size, base, fetcher);
+  }
   // The descriptor names the platform it resolved, so a caller can label the file
   // it received without guessing from the requested value.
   return { blob: new Blob([bytes], { type: 'application/zip' }), sha256: hash, size_bytes: size, platform: descriptor.platform };
