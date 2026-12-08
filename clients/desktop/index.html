@@ -3,6 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!--
+      本次构建的客户端版本。内联守卫只能在 HTML 里读到自己的版本号，所以它必须是
+      一个可被构建替换的占位符（见 vite.config.ts 的 transformIndexHtml）。
+      占位符没被替换时，守卫按「版本不可知」放行——兜底机制不该因为构建失误锁死用户。
+    -->
+    <meta name="submodhub-client-version" content="%CLIENT_VERSION%" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48 64x64" href="/favicon.ico" />
     <link rel="icon" type="image/png" sizes="32x32" href="/app-icon.png" />
@@ -19,6 +25,255 @@
   </head>
   <body class="bg-neutral-950 text-neutral-100 antialiased select-none overflow-hidden h-screen h-[100dvh] w-screen font-sans">
     <div id="root" class="h-full w-full"></div>
+    <!--
+      强制更新守卫。它是全站唯一允许在 React 之前就画东西的地方，理由只有一个：
+      这个窗口必须在「前端渲染不出来」的时候仍然成立。
+
+      所以这里没有 import、不依赖 React、不依赖 Tailwind（样式内联在脚本里）：
+      后端一旦升到旧客户端驱动不了的版本，旧客户端的 React 树可能整棵崩掉，而这段
+      代码仍然要跑起来，把「你需要更新」这张不可跳过的窗口画出来。
+
+      判定完全在客户端做：服务端只通过 /api/v1/client-policy 声明最低可用版本，
+      因为「怎么在旧客户端里画出提示」只有旧客户端自己知道。
+
+      失败一律放行（网络不通、接口 5xx、版本号读不到、比较不了）：兜底窗口的作用
+      是拦住已知不兼容的版本，不是把用户锁在一个自己也说不清的页面上。
+    -->
+    <script id="submodhub-boot-guard">
+      (function () {
+        'use strict';
+
+        var POLICY_PATH = '/api/v1/client-policy';
+        var POLICY_TIMEOUT_MS = 4000;
+
+        // 主入口在挂载 React 之前 await 这个 Promise。守卫把它挂到 window 上而不是
+        // 导出模块：内联脚本与打包产物之间没有模块边界可用。
+        var settle = null;
+        var finished = false;
+        var state = { blocked: false, clientVersion: '', policy: null };
+        window.__SUBMODHUB_BOOT__ = {
+          ready: new Promise(function (resolve) { settle = resolve; }),
+          state: state,
+        };
+
+        function finish(blocked, policy) {
+          if (finished) return;
+          finished = true;
+          state.blocked = blocked;
+          if (policy) state.policy = policy;
+          if (settle) settle(state);
+        }
+
+        function clientVersion() {
+          var meta = document.querySelector('meta[name="submodhub-client-version"]');
+          return meta ? String(meta.getAttribute('content') || '').trim() : '';
+        }
+
+        // 只认最多三段十进制数字（可带前导 v）。返回 null 表示「无法比较」，
+        // 与「版本更低」是两件事：前者放行，后者拦下。
+        function parseVersion(raw) {
+          if (typeof raw !== 'string') return null;
+          var text = raw.trim();
+          if (/^[vV]\d/.test(text)) text = text.slice(1);
+          if (!text || text.length > 24) return null;
+          var parts = text.split('.');
+          if (parts.length > 3) return null;
+          var numbers = [0, 0, 0];
+          for (var i = 0; i < parts.length; i++) {
+            if (!/^\d{1,6}$/.test(parts[i])) return null;
+            numbers[i] = parseInt(parts[i], 10);
+          }
+          return numbers;
+        }
+
+        function compareVersions(left, right) {
+          var a = parseVersion(left);
+          var b = parseVersion(right);
+          if (!a || !b) return null;
+          for (var i = 0; i < 3; i++) {
+            if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1;
+          }
+          return 0;
+        }
+
+        // 窗口在 React 之外，拿不到 LangProvider 的语言状态；此时语言偏好还没读出来，
+        // 只能用浏览器自己的声明。中英两套文案都内联在这里，不查词典。
+        function language() {
+          var tags = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
+          for (var i = 0; i < tags.length; i++) {
+            if (String(tags[i] || '').toLowerCase().indexOf('zh') === 0) return 'zh';
+          }
+          return 'en';
+        }
+
+        var COPY = {
+          zh: {
+            title: '需要更新客户端',
+            lead: '这个版本已经太旧，本站不再保证它能正常工作。继续使用会看到残留不全或直接报错的界面，请安装新版本后再打开。',
+            current: '当前客户端',
+            required: '最低可用版本',
+            action: '打开下载页',
+            retry: '重新检查',
+            hint: '按钮没有反应时，请在浏览器中打开：',
+          },
+          en: {
+            title: 'Update required',
+            lead: 'This build is too old for this site. Continuing may show parts of a broken interface, so please install the new version and open it again.',
+            current: 'This client',
+            required: 'Oldest supported',
+            action: 'Open download page',
+            retry: 'Check again',
+            hint: 'If the button does nothing, open this address in a browser:',
+          },
+        };
+
+        var STYLE = [
+          '#forced-update{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;background:#09090b;color:#fafafa;overflow:auto;user-select:text;font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}',
+          '#forced-update .fu-card{display:flex;flex-direction:column;gap:14px;width:100%;max-width:26rem;padding:28px;border:1px solid #27272a;border-radius:16px;background:#131316;box-shadow:0 24px 64px rgba(0,0,0,.55)}',
+          '#forced-update .fu-mark{font-size:.6875rem;letter-spacing:.14em;text-transform:uppercase;color:#71717a}',
+          '#forced-update h1{margin:0;font-size:1.125rem;font-weight:600;letter-spacing:-.01em}',
+          '#forced-update .fu-lead{margin:0;font-size:.8125rem;line-height:1.65;color:#a1a1aa}',
+          '#forced-update .fu-versions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0;padding:12px;border:1px solid #27272a;border-radius:10px;background:#0c0c0f}',
+          '#forced-update .fu-versions div{display:flex;flex-direction:column;gap:2px}',
+          '#forced-update dt{font-size:.6875rem;color:#71717a}',
+          '#forced-update dd{margin:0;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.8125rem;color:#fafafa}',
+          '#forced-update .fu-primary{display:inline-flex;align-items:center;justify-content:center;height:38px;border-radius:10px;background:#059669;color:#fff;font-size:.8125rem;font-weight:600;text-decoration:none}',
+          '#forced-update .fu-primary:hover{background:#047857}',
+          '#forced-update .fu-secondary{height:34px;border-radius:10px;border:1px solid #27272a;background:transparent;color:#d4d4d4;font:inherit;font-size:.75rem;cursor:pointer}',
+          '#forced-update .fu-secondary:hover{background:#18181b}',
+          '#forced-update .fu-hint{margin:0;font-size:.6875rem;line-height:1.6;color:#71717a;word-break:break-all}',
+          '#forced-update .fu-hint code{font-family:"JetBrains Mono",ui-monospace,monospace;color:#a1a1aa}',
+        ].join('');
+
+        function element(tag, className, text) {
+          var node = document.createElement(tag);
+          if (className) node.className = className;
+          if (text !== undefined && text !== null) node.textContent = text;
+          return node;
+        }
+
+        function versionRow(label, value) {
+          var row = element('div');
+          row.appendChild(element('dt', '', label));
+          // 版本号本身可能带前导 v（管理员手填或历史格式），前缀统一由这里补，
+          // 不让窗口出现 "vv0.10.20"。
+          row.appendChild(element('dd', '', 'v' + String(value).trim().replace(/^[vV](?=\d)/, '')));
+          return row;
+        }
+
+        function render(policy, current) {
+          var copy = COPY[language()];
+
+          var style = element('style');
+          style.textContent = STYLE;
+          document.head.appendChild(style);
+          if (document.documentElement) document.documentElement.style.colorScheme = 'dark';
+
+          var overlay = element('div');
+          overlay.id = 'forced-update';
+          overlay.setAttribute('role', 'alert');
+          overlay.setAttribute('aria-live', 'assertive');
+
+          var card = element('div', 'fu-card');
+          card.appendChild(element('div', 'fu-mark', 'RezeHub'));
+          card.appendChild(element('h1', '', copy.title));
+          card.appendChild(element('p', 'fu-lead', copy.lead));
+
+          var versions = element('dl', 'fu-versions');
+          versions.appendChild(versionRow(copy.current, current));
+          versions.appendChild(versionRow(copy.required, policy.min_client_version));
+          card.appendChild(versions);
+
+          var download = policy.release_url
+            ? element('a', 'fu-primary', copy.action)
+            : null;
+          if (download) {
+            download.href = policy.release_url;
+            // 窗口里没有任何原生桥接可用：外部地址交给系统或浏览器打开即可，
+            // 即使 WebView 拦下了跳转，下面的明文地址仍然可以手动复制。
+            download.target = '_blank';
+            download.rel = 'noreferrer';
+            card.appendChild(download);
+          }
+
+          var retry = element('button', 'fu-secondary', copy.retry);
+          retry.type = 'button';
+          retry.addEventListener('click', function () { window.location.reload(); });
+          card.appendChild(retry);
+
+          if (policy.release_url) {
+            var hint = element('p', 'fu-hint');
+            hint.appendChild(document.createTextNode(copy.hint + ' '));
+            hint.appendChild(element('code', '', policy.release_url));
+            card.appendChild(hint);
+          }
+
+          overlay.appendChild(card);
+          document.body.appendChild(overlay);
+        }
+
+        function decide(policy) {
+          var required = policy && typeof policy.min_client_version === 'string'
+            ? policy.min_client_version.trim()
+            : '';
+          // 老服务端没有这个字段 / 管理员没填：都不构成约束。
+          if (!policy || policy.enforced === false || required === '') return finish(false);
+
+          var current = clientVersion();
+          var order = compareVersions(current, required);
+          if (order === null) {
+            if (window.console && console.warn) {
+              console.warn('[submodhub] 客户端版本无法比较，已跳过强制更新检查：' + (current || '(缺少 meta)'));
+            }
+            return finish(false);
+          }
+          if (order >= 0) return finish(false);
+
+          state.clientVersion = current;
+          render(policy, current);
+          finish(true, policy);
+        }
+
+        function check() {
+          if (typeof fetch !== 'function') return finish(false);
+          var controller = null;
+          var timer = null;
+          var options = {
+            headers: { Accept: 'application/json' },
+            cache: 'no-store',
+            credentials: 'same-origin',
+          };
+          if (typeof AbortController === 'function') {
+            controller = new AbortController();
+            options.signal = controller.signal;
+          }
+          // 超时既 abort 也直接放行：万一某个 WebView 不支持 abort，Promise 也必须
+          // 落地，否则主入口会永远等在门口，连正常的界面都看不到。
+          timer = setTimeout(function () {
+            if (controller) { try { controller.abort(); } catch (error) { /* 已结束 */ } }
+            finish(false);
+          }, POLICY_TIMEOUT_MS);
+
+          fetch(POLICY_PATH, options).then(function (response) {
+            if (!response || !response.ok) return null;
+            return response.json();
+          }).then(function (policy) {
+            clearTimeout(timer);
+            decide(policy);
+          }, function () {
+            clearTimeout(timer);
+            finish(false);
+          });
+        }
+
+        try {
+          check();
+        } catch (error) {
+          if (window.console && console.error) console.error('[submodhub] 强制更新检查失败，已放行', error);
+          finish(false);
+        }
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

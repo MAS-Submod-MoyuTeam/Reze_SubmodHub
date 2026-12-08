@@ -18,9 +18,16 @@ const appVersion = fs.existsSync(versionFile)
   ? fs.readFileSync(versionFile, "utf8").trim()
   : "0.0.0-dev";
 
+// 强制更新守卫住在 `clients/desktop/index.html` 的内联脚本里，它读不到打包产物的
+// `__APP_VERSION__`，所以版本必须在构建时写进那份 HTML 的 meta 标签。
+const stampClientVersion = {
+  name: "submodhub-client-version",
+  transformIndexHtml: (html: string) => html.replaceAll("%CLIENT_VERSION%", appVersion),
+};
+
 export default defineConfig({
   root: desktopRoot,
-  plugins: [react(), tailwindcss(), ...(browserMode ? [] : [wails(path.resolve(currentDir, "bindings"))])],
+  plugins: [react(), tailwindcss(), ...(browserMode ? [] : [wails(path.resolve(currentDir, "bindings"))]), stampClientVersion],
   define: {
     __APP_VERSION__: JSON.stringify(appVersion),
   },

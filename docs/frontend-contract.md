@@ -91,6 +91,7 @@
 | `GET /versions/{version_id}/download` | 公开 | `{url,expires_at,sha256,size_bytes,delivery_type,node_id,allowed_download_origins,completion_token,fallback_reason?}`；普通包可为外部HTTPS直链，精灵包本地；不缓存描述 |
 | `POST /versions/{version_id}/download-complete` | 持一次尝试token | `{completion_token,sha256,size_bytes}`；一小时内当前进程幂等接受客户端完成报告，指标每15秒批量保存；重启使旧token失效；版本报告去重满时429，仅影响报告；直链交付（描述 `delivery_type` 非 `builtin`）的完成回执计入展示用的 `downloads_count`，内置交付的回执只计客户端报告、不重复计下载；不能冒充独立交付审计 |
 | `GET /app-update` | 公开 | 应用自更新描述：`{tag_name,version,name,notes,prerelease,published_at,checksum_url,release_url,snapshot_age_seconds,assets:[{name,size_bytes,sha256,delivery_type,node_id,url,expires_at,allowed_download_origins,github_url}]}`；`release_url` 是 GitHub Release 页面（说明加全部资产），即使没有任何镜像资产也会返回，供下载入口兜底；`delivery_type` 只会是 `cloudreve` 或 `github`（无 builtin 字节代理）；仅返回已读回校验的镜像直链；`snapshot_age_seconds` 是服务端快照年龄，超过 30 分钟客户端会再问一次 GitHub；元数据未就绪 `503 app_release_unavailable`，客户端据此回落 GitHub；不缓存 |
+| `GET /client-policy` | 公开 | `{server_version,min_client_version,enforced,release_url}`；客户端启动时判断是否强制更新，`min_client_version` 为空串表示未启用；判定在客户端做（见「客户端强制更新策略」）；不缓存 |
 | `GET /admin/download-nodes` | 管理员 | 含固定builtin、脱敏节点、共享revision、主密钥配置状态及无外部节点回落提示；无密码/密文/内部对象 |
 | `POST /admin/download-nodes` / `PUT /admin/download-nodes/{id}` | 管理员+CSRF+同源 | `{revision,node}`；类型约束能力；秘密仅写，空密码保留；共享设置revision冲突409 |
 | `DELETE /admin/download-nodes/{id}` | 管理员+CSRF+同源 | `{revision}`；builtin不可删除，不删除网盘对象 |
@@ -349,6 +350,23 @@ journal 事务阶段为 `planned -> prepared -> applying -> committing -> commit
 
 无需鉴权（窗口本身可从外部观测，且不含任何凭据）。`configured=false` 表示自动刷新已关闭，前端必须渲染为「已关闭自动刷新」而不是「0 分钟」。
 
+### 客户端强制更新策略（公开）
+`GET /api/v1/client-policy` 是客户端启动时（React 之前）读的那一份声明，无需鉴权、`no-store`：
+
+```json
+{
+  "server_version": "0.10.20",
+  "min_client_version": "0.10.20",
+  "enforced": true,
+  "release_url": "https://github.com/MAS-Submod-MoyuTeam/Reze_SubmodHub/releases/latest"
+}
+```
+
+- `min_client_version` 是**最低可用版本**（规范化成 `x.y.z`），空串表示未启用强制更新；`enforced` 只是它的布尔投影，客户端不能只信其中一个。
+- `release_url` 指向 Release 页面而不是单个资产：窗口出现时客户端可能已经无法驱动新接口，页面永远存在，资产不一定。
+- 判定在客户端完成。服务端只声明阈值，因为「怎么在旧客户端里画出提示」只有旧客户端自己知道。
+- 客户端比较失败（版本号读不到、格式不认识、接口不通、超时）一律**放行**：兜底窗口拦的是已知不兼容的版本，不能把自己读不到的情况也当成拦人理由。
+
 ### 目录标签筛选（Web + 客户端）
 
 - 入口：目录页右下角悬浮按钮组，标签按钮紧挨刷新按钮（刷新在最下，标签在它上方，返回顶部再叠一层）；头部只留一个同样的入口，不再平铺标签行。角标只报「正在生效的标签数」，不区分包含与排除。
@@ -375,16 +393,17 @@ journal 事务阶段为 `planned -> prepared -> applying -> committing -> commit
 - 管理员删掉某个标签并保存目录时，服务端在同一事务里把该标签从模组上移除（审计事件带 `tags_changed` 与 `pruned_mod_tags`）。因此存量模组可能暂时没有标签，作者/管理员下次保存该模组时必须补选。
 
 ### 管理端 GitHub API 令牌
-`GET /api/v1/admin/settings` 返回 `github_proxy_template`、`github_token_configured`、`github_token_encrypted`、`github_token_hint`（末四位）、`github_sync_max_age`（当前生效的检查更新窗口）、`tag_catalog`（当前生效的标签目录）、`master_key_configured`、`revision`，**永不回显令牌本身**。`PATCH` 可带 `github_sync_max_age`（Go duration；空串恢复默认 60 分钟，`0` 关闭自动刷新）。
+`GET /api/v1/admin/settings` 返回 `github_proxy_template`、`github_token_configured`、`github_token_encrypted`、`github_token_hint`（末四位）、`github_sync_max_age`（当前生效的检查更新窗口）、`min_client_version`（客户端强制更新阈值，空串表示关闭）、`tag_catalog`（当前生效的标签目录）、`master_key_configured`、`revision`，**永不回显令牌本身**。`PATCH` 可带 `github_sync_max_age`（Go duration；空串恢复默认 60 分钟，`0` 关闭自动刷新）。
 
 装了令牌时响应额外带 `github_token_usage`（没有令牌时整个字段缺失，因为匿名请求花的是共享 IP 配额，不属于任何一把令牌）：
 
 - `requests_last_hour`：本服务近 60 分钟发给 GitHub API 的请求数，滚动窗口，含 GitHub 不收费的 304 条件请求；进程重启或更换令牌后从 0 重新开始。
 - `rate_limit`：GitHub 在最近一次响应里回报的官方配额（`limit`、`used`、可选 `reset_at`、`observed_at`）。它包含其他共用同一把令牌的服务，但只在回源之后才更新；代理摘掉 `X-Ratelimit-*` 响应头、或令牌刚换上还没发过请求时，该字段缺失，此时前端应显示「等待下一次回源」而不是 0。
 
-`PATCH /api/v1/admin/settings` 接受 `{ github_proxy_template?, github_token?, github_sync_max_age?, tag_catalog?, revision }`：
+`PATCH /api/v1/admin/settings` 接受 `{ github_proxy_template?, github_token?, github_sync_max_age?, min_client_version?, tag_catalog?, revision }`：
 - `tag_catalog` 整份替换标签目录，格式同 `GET /api/v1/tags` 的 `groups`（子标签是 `{name,description}` 对象，不是裸字符串）；服务端 trim、去重并按规则校验（空目录、超长、跨层级重名、`,#`、控制字符、描述超长均返回 400 `invalid_tag_catalog`），保存后同步清理模组上已不存在的标签。只改描述也算一次目录变更（审计 `tags_changed`）。
 - `github_sync_max_age` 为 Go duration；空串恢复默认 60 分钟，`0` 关闭自动刷新。
+- `min_client_version` 为客户端强制更新阈值：允许 `x.y` / `x.y.z`（可带前导 `v`），服务端一律规范化成三段数字后存储，格式不合法返回 400 `invalid_min_client_version`；空串关闭强制更新。写错成高于已发布版本的值会让所有旧客户端被挡下且无法自行解除，管理页必须给出这条警告。
 - 若部署设置了非空 `GITHUB_SYNC_MAX_AGE`，响应额外包含 `github_sync_max_age_locked: true`；管理页应禁用窗口编辑。直接 PATCH 该字段返回 409 `github_sync_max_age_env_override`，其他设置仍可修改。
 - 字段可省略，但至少要提供一个，否则 400；省略的字段保持原值。
 - `github_token: ""`（或纯空白）表示清除已存令牌；非空则必须是可打印 ASCII、无空格换行、≤255 字符，否则 400 `invalid_github_token`。

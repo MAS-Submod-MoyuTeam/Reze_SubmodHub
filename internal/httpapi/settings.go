@@ -4,9 +4,11 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -68,6 +70,7 @@ func (s *Store) handleAdminSettings(w http.ResponseWriter, r *http.Request) {
 			GitHubProxyTemplate *string     `json:"github_proxy_template"`
 			GitHubToken         *string     `json:"github_token"`
 			GitHubSyncMaxAge    *string     `json:"github_sync_max_age"`
+			MinClientVersion    *string     `json:"min_client_version"`
 			TagCatalog          *[]TagGroup `json:"tag_catalog"`
 			Revision            *uint64     `json:"revision"`
 		}
@@ -77,8 +80,8 @@ func (s *Store) handleAdminSettings(w http.ResponseWriter, r *http.Request) {
 			writeError(w, 400, "validation_failed", "revision required")
 			return
 		}
-		if payload.GitHubProxyTemplate == nil && payload.GitHubToken == nil && payload.GitHubSyncMaxAge == nil && payload.TagCatalog == nil {
-			writeError(w, 400, "validation_failed", "at least one of github_proxy_template, github_token, github_sync_max_age or tag_catalog is required")
+		if payload.GitHubProxyTemplate == nil && payload.GitHubToken == nil && payload.GitHubSyncMaxAge == nil && payload.MinClientVersion == nil && payload.TagCatalog == nil {
+			writeError(w, 400, "validation_failed", "at least one of github_proxy_template, github_token, github_sync_max_age, min_client_version or tag_catalog is required")
 			return
 		}
 
@@ -116,6 +119,19 @@ func (s *Store) handleAdminSettings(w http.ResponseWriter, r *http.Request) {
 			token = &trimmed
 		}
 
+		// The forced-update threshold is validated before the lock is taken: a
+		// typo must never reach the stored settings, because every client reads
+		// it at startup and one bad value would lock them all out.
+		var minClientVersion *string
+		if payload.MinClientVersion != nil {
+			normalized, err := normalizeMinClientVersion(*payload.MinClientVersion)
+			if err != nil {
+				writeError(w, 400, "invalid_min_client_version", err.Error())
+				return
+			}
+			minClientVersion = &normalized
+		}
+
 		// The catalog is validated before any state changes, so a bad edit never
 		// reaches the stored settings or the mods that reference them.
 		var tagCatalog []TagGroup
@@ -147,6 +163,10 @@ func (s *Store) handleAdminSettings(w http.ResponseWriter, r *http.Request) {
 		newRev := prev.Revision + 1
 		if payload.GitHubProxyTemplate != nil {
 			s.Catalog.Settings.GitHubProxyTemplate = tpl
+		}
+		minVersionChanged := minClientVersion != nil && *minClientVersion != prev.MinClientVersion
+		if minClientVersion != nil {
+			s.Catalog.Settings.MinClientVersion = *minClientVersion
 		}
 		if payload.GitHubSyncMaxAge != nil {
 			s.Catalog.Settings.GitHubSyncMaxAge = maxAge
@@ -186,14 +206,17 @@ func (s *Store) handleAdminSettings(w http.ResponseWriter, r *http.Request) {
 		}
 		s.Catalog.Settings.Revision = newRev
 		s.Catalog.SettingsAudit = append(s.Catalog.SettingsAudit, SettingsAuditEvent{
-			ActorID:          session.User.ID,
-			At:               time.Now().UTC(),
-			PreviousTemplate: prev.GitHubProxyTemplate,
-			NewTemplate:      s.Catalog.Settings.GitHubProxyTemplate,
-			TokenChanged:     tokenChanged,
-			TagsChanged:      tagsChanged,
-			PrunedModTags:    prunedMods,
-			Revision:         newRev,
+			ActorID:                  session.User.ID,
+			At:                       time.Now().UTC(),
+			PreviousTemplate:         prev.GitHubProxyTemplate,
+			NewTemplate:              s.Catalog.Settings.GitHubProxyTemplate,
+			TokenChanged:             tokenChanged,
+			TagsChanged:              tagsChanged,
+			PrunedModTags:            prunedMods,
+			Revision:                 newRev,
+			MinClientVersionChanged:  minVersionChanged,
+			PreviousMinClientVersion: prev.MinClientVersion,
+			NewMinClientVersion:      s.Catalog.Settings.MinClientVersion,
 		})
 
 		// A new proxy or token invalidates any backoff learned under the old
@@ -237,6 +260,7 @@ func (s *Store) siteSettingsLocked() siteSettingsResponse {
 		GitHubProxyTemplate:    s.Catalog.Settings.GitHubProxyTemplate,
 		GitHubSyncMaxAge:       s.GitHubSyncMaxAge.String(),
 		GitHubSyncMaxAgeLocked: s.GitHubSyncMaxAgeOverride != nil,
+		MinClientVersion:       s.Catalog.Settings.MinClientVersion,
 		TagCatalog:             s.effectiveTagCatalogLocked(),
 		Revision:               s.Catalog.Settings.Revision,
 		MasterKeyConfigured:    s.DeliverySecrets != nil,
@@ -348,6 +372,50 @@ func resolveGitHubSyncMaxAge(stored string) time.Duration {
 	return parsed
 }
 
+// normalizeMinClientVersion validates the forced-update threshold typed into
+// the settings page and stores it in canonical form.
+//
+// The value is compared against a client build version by code that ships
+// inside that client, so its shape has to stay boring: at most three
+// dot-separated decimal components. "0.10" and "v0.10.20" are accepted because
+// people type them, and are stored as "0.10.0" / "0.10.20" so the stored value
+// and the value clients compare never disagree about what was declared.
+func normalizeMinClientVersion(raw string) (string, error) {
+	trimmed := strings.TrimSpace(raw)
+	// Drop a leading "v" only when a version actually follows it, so a bare "v"
+	// stays a typo instead of silently reading as "no forced update".
+	if len(trimmed) > 1 && (trimmed[0] == 'v' || trimmed[0] == 'V') && trimmed[1] >= '0' && trimmed[1] <= '9' {
+		trimmed = trimmed[1:]
+	}
+	if trimmed == "" {
+		return "", nil
+	}
+	invalid := errors.New("min_client_version must look like 1.2.3")
+	parts := strings.Split(trimmed, ".")
+	if len(parts) > 3 {
+		return "", invalid
+	}
+	var nums [3]int
+	for index, part := range parts {
+		// Six digits bounds the value well below any int overflow while still
+		// leaving room for a build number that grows past a few thousand.
+		if part == "" || len(part) > 6 {
+			return "", invalid
+		}
+		for _, r := range part {
+			if r < '0' || r > '9' {
+				return "", invalid
+			}
+		}
+		value, err := strconv.Atoi(part)
+		if err != nil {
+			return "", invalid
+		}
+		nums[index] = value
+	}
+	return fmt.Sprintf("%d.%d.%d", nums[0], nums[1], nums[2]), nil
+}
+
 // syncMaxAge reads the window under the lock so a settings change is picked up
 // by the next tick and the next page view instead of needing a restart.
 func (s *Store) syncMaxAge() time.Duration {
@@ -408,6 +476,10 @@ type siteSettingsResponse struct {
 	// never has to guess what an empty stored value means.
 	GitHubSyncMaxAge       string `json:"github_sync_max_age"`
 	GitHubSyncMaxAgeLocked bool   `json:"github_sync_max_age_locked"`
+	// MinClientVersion is the stored forced-update threshold; "" means the check
+	// is off. It is echoed even when empty so the settings page can render the
+	// current state instead of inferring it from an absent field.
+	MinClientVersion string `json:"min_client_version"`
 	// TagCatalog is the effective catalog (defaults when nothing was saved yet).
 	TagCatalog          []TagGroup `json:"tag_catalog"`
 	MasterKeyConfigured bool       `json:"master_key_configured"`

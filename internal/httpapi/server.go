@@ -313,6 +313,12 @@ type SiteSettings struct {
 	// a Go duration string. Empty means "use defaultGitHubSyncMaxAge"; "0"
 	// disables automatic refresh entirely.
 	GitHubSyncMaxAge string `json:"github_sync_max_age,omitempty"`
+	// MinClientVersion is the oldest client build this deployment still serves.
+	// It is a canonical "x.y.z" string, and empty means "no forced update". A
+	// client below it must update before it is allowed to render: the client
+	// compares this value with its own build version at startup and shows a
+	// blocking window instead of a UI a newer API can no longer drive.
+	MinClientVersion string `json:"min_client_version,omitempty"`
 	// TagCatalog is the authoritative tag list: main tags with optional children.
 	// The field has no omitempty on purpose — nil means "not configured yet" and
 	// falls back to defaultTagCatalog, while an empty slice is a deliberate (and,
@@ -336,6 +342,12 @@ type SettingsAuditEvent struct {
 	// a tag that no longer exists in the new catalog.
 	TagsChanged   bool `json:"tags_changed,omitempty"`
 	PrunedModTags int  `json:"pruned_mod_tags,omitempty"`
+	// MinClientVersionChanged records a forced-update threshold edit. Both sides
+	// are repeated because "when did we start blocking old clients" is a question
+	// only the audit trail can answer once the value moves again.
+	MinClientVersionChanged  bool   `json:"min_client_version_changed,omitempty"`
+	PreviousMinClientVersion string `json:"previous_min_client_version,omitempty"`
+	NewMinClientVersion      string `json:"new_min_client_version,omitempty"`
 	// I18nChanged records a UI-copy edit: how many dictionary keys the request
 	// touched and how many overrides remain afterwards.
 	I18nChanged    bool   `json:"i18n_changed,omitempty"`
@@ -563,6 +575,7 @@ func NewStoreHandler(s *Store) http.Handler {
 	})
 	mux.HandleFunc("/api/v1/version", s.versionInfo)
 	mux.HandleFunc("/api/v1/app-update", s.appUpdateDescriptor)
+	mux.HandleFunc("/api/v1/client-policy", s.clientPolicy)
 	mux.HandleFunc("/api/v1/source-policy", s.publicSourcePolicy)
 	mux.HandleFunc("/api/v1/tags", s.publicTagCatalog)
 	mux.HandleFunc("/api/v1/i18n", s.handlePublicI18n)

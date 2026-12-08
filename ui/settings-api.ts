@@ -79,6 +79,13 @@ export interface SiteSettings {
   github_sync_max_age: string;
   /** True when the deployment environment pins the refresh window. */
   github_sync_max_age_locked: boolean;
+  /**
+   * 客户端强制更新阈值（规范化的 x.y.z）；空字符串表示关闭。
+   *
+   * 客户端启动时先读公开的 `/api/v1/client-policy`，低于这个版本就停在强制更新窗口，
+   * 不再渲染界面——所以这里存的是「最低可用版本」，不是「最新版本」。
+   */
+  min_client_version: string;
   /** 实际生效的标签目录（未配置时为服务端默认值）。 */
   tag_catalog: TagGroup[];
   master_key_configured: boolean;
@@ -132,6 +139,8 @@ export interface SiteSettingsPatch {
   github_token?: string;
   /** 传空字符串恢复默认 60 分钟；传 "0" 关闭自动刷新。 */
   github_sync_max_age?: string;
+  /** 客户端强制更新阈值；传空字符串关闭强制更新。 */
+  min_client_version?: string;
   /** 整份替换标签目录；至少一个主标签，名称全局唯一。 */
   tag_catalog?: TagGroup[];
 }
@@ -187,6 +196,8 @@ export interface SettingsTransferDocument {
     github_proxy_template?: string;
     /** 存储值：空串表示用内置默认窗口。 */
     github_sync_max_age?: string;
+    /** 客户端强制更新阈值；空串表示关闭。缺省表示「保持服务端现值」。 */
+    min_client_version?: string;
     tag_catalog?: TagGroup[];
     /** 仅导入时有效：非空表示替换令牌，`""` 表示清除。 */
     github_token?: string;

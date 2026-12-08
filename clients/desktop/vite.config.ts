@@ -15,9 +15,17 @@ const appVersion = fs.existsSync(versionFile)
   ? fs.readFileSync(versionFile, 'utf8').trim()
   : '0.0.0-dev';
 
+// `index.html` 的强制更新守卫必须知道「自己是哪个版本」才能比较最低可用版本，
+// 而内联脚本读不到打包产物的 `__APP_VERSION__`，所以版本在构建时写进 meta 标签。
+// 占位符原样留下时守卫按「版本不可知」放行，不会把用户锁死。
+const stampClientVersion = {
+  name: 'submodhub-client-version',
+  transformIndexHtml: (html: string) => html.replaceAll('%CLIENT_VERSION%', appVersion),
+};
+
 export default defineConfig(() => {
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), stampClientVersion],
     define: {
       __APP_VERSION__: JSON.stringify(appVersion),
     },

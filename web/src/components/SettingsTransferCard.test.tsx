@@ -20,6 +20,7 @@ const settings = (): SiteSettings => ({
   github_token_hint: '',
   github_sync_max_age: '1h0m0s',
   github_sync_max_age_locked: false,
+  min_client_version: '',
   tag_catalog: [{ name: '工具' }],
   master_key_configured: true,
   revision: 12,

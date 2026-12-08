@@ -78,11 +78,20 @@ export const AdminPanel: React.FC = () => {
   const [syncMaxAgeConflictError, setSyncMaxAgeConflictError] = useState(false);
   const [syncMaxAgeLocked, setSyncMaxAgeLocked] = useState(false);
 
+  // Forced update: the oldest client build this deployment still serves. Every
+  // client reads it at startup and blocks itself when it is below — so this
+  // field is the one setting that can lock every installed client out, and the
+  // card says so. The stored value is echoed back rather than recomputed here,
+  // because the server canonicalizes it before saving.
+  const [minClientVersion, setMinClientVersion] = useState('');
+  const [savedMinClientVersion, setSavedMinClientVersion] = useState('');
+  const [savingMinClientVersion, setSavingMinClientVersion] = useState(false);
+  const [minClientVersionConflict, setMinClientVersionConflict] = useState(false);
+
   // Tag catalog: the authoritative list authors pick from. Editing it also prunes
   // tags that no longer exist from the mods that referenced them.
   const [tagCatalog, setTagCatalog] = useState<TagGroup[]>([]);
   const [tagCatalogConflict, setTagCatalogConflict] = useState(false);
-
   // Bumped after a settings import so the node card re-reads its own list; it
   // owns that state and cannot be refreshed from the import response alone.
   const [nodeReloadSignal, setNodeReloadSignal] = useState(0);
@@ -114,6 +123,9 @@ export const AdminPanel: React.FC = () => {
       setSyncMaxAge(data.github_sync_max_age || '');
       setSavedSyncMaxAge(data.github_sync_max_age || '');
       setSyncMaxAgeLocked(Boolean(data.github_sync_max_age_locked));
+      setMinClientVersion(data.min_client_version || '');
+      setSavedMinClientVersion(data.min_client_version || '');
+      setMinClientVersionConflict(false);
       setTagCatalog(data.tag_catalog || []);
       setTagCatalogConflict(false);
       setRevision(data.revision || 0);
@@ -225,6 +237,9 @@ export const AdminPanel: React.FC = () => {
     setSyncMaxAge(updated.github_sync_max_age || '');
     setSavedSyncMaxAge(updated.github_sync_max_age || '');
     setSyncMaxAgeLocked(Boolean(updated.github_sync_max_age_locked));
+    setMinClientVersion(updated.min_client_version || '');
+    setSavedMinClientVersion(updated.min_client_version || '');
+    setMinClientVersionConflict(false);
     setTagCatalog(updated.tag_catalog || []);
     setTagCatalogConflict(false);
     setRevision(updated.revision);
@@ -301,6 +316,43 @@ export const AdminPanel: React.FC = () => {
     }
   };
 
+  // Handle Saving the forced-update threshold. It is saved on its own because it
+  // is the only setting whose mistake is visible to every client at once: the
+  // server canonicalizes it, and the field is re-filled from the response so the
+  // page shows what clients will actually compare against.
+  const handleSaveMinClientVersion = async (valueToSave: string) => {
+    if (savingMinClientVersion) return;
+    setSavingMinClientVersion(true);
+    setMinClientVersionConflict(false);
+    try {
+      const session = await readSession(apiBase);
+      const updated = await updateSettings(
+        { min_client_version: valueToSave.trim() },
+        revision,
+        session.csrf_token,
+        apiBase
+      );
+      const saved = updated.min_client_version || '';
+      setMinClientVersion(saved);
+      setSavedMinClientVersion(saved);
+      setRevision(updated.revision);
+      showToast(
+        'success',
+        saved ? t('admin.minClientVersionSaved', { version: saved }) : t('admin.minClientVersionCleared')
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'unknown_error';
+      if (msg.includes('conflict') || msg.includes('409')) {
+        setMinClientVersionConflict(true);
+        showToast('error', t('admin.settingsConflict'));
+      } else {
+        showToast('error', t('admin.minClientVersionSaveFailed', { error: msg }));
+      }
+    } finally {
+      setSavingMinClientVersion(false);
+    }
+  };
+
   // Role Submit
   const submitRoles = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -342,6 +394,9 @@ export const AdminPanel: React.FC = () => {
 
   const isProxyDirty = proxyTemplate.trim() !== savedTemplate.trim();
   const isSyncMaxAgeDirty = syncMaxAge.trim() !== savedSyncMaxAge.trim();
+  const isMinClientVersionDirty = minClientVersion.trim() !== savedMinClientVersion.trim();
+  // `__APP_VERSION__` 由构建注入；jsdom 测试里没有这个全局，退化成不带版本号的提示。
+  const buildVersion = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '';
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
@@ -928,6 +983,125 @@ export const AdminPanel: React.FC = () => {
                       {savingSyncMaxAge ? t('admin.saving') : t('admin.syncSave')}
                     </button>
                   </div>
+                </div>
+              )}
+            </section>
+
+            {/* Forced Update Threshold Card */}
+            <section className="lg:col-span-2 bg-white border border-neutral-200/90 rounded-xl shadow-xs hover:shadow-sm transition-shadow p-6 flex flex-col justify-between space-y-6">
+              <div className="space-y-4">
+                <div className="flex items-start justify-between gap-3 border-b border-neutral-100 pb-4">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2.5 rounded-xl bg-amber-50 text-amber-700 border border-amber-100/80">
+                      <ShieldAlert className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h2 className="text-sm font-semibold text-neutral-900">{t('admin.minClientVersionTitle')}</h2>
+                      <p className="text-xs text-neutral-500">{t('admin.minClientVersionSubtitle')}</p>
+                    </div>
+                  </div>
+                  <span
+                    className={`shrink-0 text-[11px] font-medium px-2 py-0.5 rounded font-mono border ${
+                      savedMinClientVersion
+                        ? 'bg-amber-50 text-amber-800 border-amber-200/60'
+                        : 'bg-neutral-100 text-neutral-600 border-neutral-200/60'
+                    }`}
+                  >
+                    {savedMinClientVersion || t('admin.minClientVersionOff')}
+                  </span>
+                </div>
+
+                <p className="text-xs text-neutral-600 leading-relaxed">
+                  {t('admin.minClientVersionBody')}
+                </p>
+
+                {loadSettingsError ? (
+                  <div className="p-3.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0 text-rose-600 mt-0.5" />
+                    <span>{t('admin.minClientVersionLoadFailed', { error: loadSettingsError })}</span>
+                  </div>
+                ) : loadingSettings ? (
+                  <div className="py-8 text-center text-xs text-neutral-400 flex flex-col items-center justify-center gap-2">
+                    <RefreshCw className="w-5 h-5 animate-spin text-neutral-400" />
+                    <span>{t('admin.loading')}</span>
+                  </div>
+                ) : (
+                  <div className="space-y-3 pt-1">
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <label htmlFor="min-client-version-input" className="text-xs font-semibold text-neutral-800">
+                          {t('admin.minClientVersionLabel')}
+                        </label>
+                        {isMinClientVersionDirty && (
+                          <span className="text-[11px] font-medium text-amber-600 flex items-center gap-1">
+                            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                            {t('admin.unsavedChanges')}
+                          </span>
+                        )}
+                      </div>
+                      <input
+                        id="min-client-version-input"
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="off"
+                        spellCheck={false}
+                        value={minClientVersion}
+                        onChange={(event) => setMinClientVersion(event.target.value)}
+                        placeholder={t('admin.minClientVersionPlaceholder')}
+                        className="w-full rounded-lg border border-neutral-300 bg-neutral-50/40 px-3.5 py-2.5 text-xs text-neutral-900 focus:outline-hidden focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-500/15 font-mono transition-all"
+                      />
+                      <span className="block text-[11px] text-neutral-400 leading-normal">
+                        {buildVersion
+                          ? t('admin.minClientVersionHint', { version: buildVersion })
+                          : t('admin.minClientVersionHintNoBuild')}
+                      </span>
+                    </div>
+
+                    {/* 这一条是真正的护栏：声明值高于已发布版本时，所有客户端都会
+                        被挡在强制更新窗口里，且无法从客户端内部解除。 */}
+                    <div className="rounded-lg p-3 bg-amber-50/70 border border-amber-200/70 text-[11px] text-amber-900 flex items-start gap-2">
+                      <ShieldAlert className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+                      <span className="leading-normal">{t('admin.minClientVersionWarn')}</span>
+                    </div>
+
+                    {minClientVersionConflict && (
+                      <div className="p-3.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                          <span>{t('admin.conflict')}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void loadSettings()}
+                          className="px-2.5 py-1 rounded bg-amber-200/80 hover:bg-amber-300 text-amber-900 font-medium shrink-0 ml-2 transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                        >
+                          {t('admin.takeLatest')}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {!loadingSettings && !loadSettingsError && (
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-neutral-100">
+                  <button
+                    type="button"
+                    onClick={() => void handleSaveMinClientVersion('')}
+                    disabled={savingMinClientVersion || !savedMinClientVersion}
+                    className="px-3 py-2 rounded-lg border border-neutral-200 text-neutral-600 hover:text-rose-700 hover:border-rose-200 hover:bg-rose-50/50 disabled:opacity-40 text-xs font-medium transition-colors cursor-pointer active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                  >
+                    {t('admin.minClientVersionClear')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleSaveMinClientVersion(minClientVersion)}
+                    disabled={savingMinClientVersion || !isMinClientVersionDirty}
+                    className="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-40 text-white text-xs font-semibold transition-colors shadow-xs flex items-center gap-1.5 cursor-pointer active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                  >
+                    {savingMinClientVersion ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                    {savingMinClientVersion ? t('admin.saving') : t('admin.minClientVersionSave')}
+                  </button>
                 </div>
               )}
             </section>

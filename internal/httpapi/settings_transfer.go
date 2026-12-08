@@ -45,6 +45,11 @@ type settingsTransferSettings struct {
 	GitHubProxyTemplate string     `json:"github_proxy_template"`
 	GitHubSyncMaxAge    string     `json:"github_sync_max_age"`
 	TagCatalog          []TagGroup `json:"tag_catalog"`
+	// MinClientVersion is the forced-update threshold. A pointer so an import can
+	// tell "leave the stored threshold alone" (field absent or null) from
+	// "disable the check" (""): a document exported before this setting existed
+	// must not silently stop blocking old clients.
+	MinClientVersion *string `json:"min_client_version,omitempty"`
 	// I18nOverrides is the UI-copy override map. A pointer so an import can tell
 	// "leave the translations alone" (field absent or null) from "replace them"
 	// (an object; `{}` clears every override). A document exported before this
@@ -143,6 +148,9 @@ func (s *Store) handleAdminSettingsExport(w http.ResponseWriter, r *http.Request
 // settingsTransferLocked renders the current settings under the store lock.
 // Callers must hold s.mu (read or write).
 func (s *Store) settingsTransferLocked() settingsTransferDocument {
+	// Copied out of the catalog so the caller can marshal the document after
+	// releasing the lock without reading a field that may move underneath it.
+	minClientVersion := s.Catalog.Settings.MinClientVersion
 	doc := settingsTransferDocument{
 		Format:     settingsTransferFormat,
 		Version:    settingsTransferVersion,
@@ -155,6 +163,9 @@ func (s *Store) settingsTransferLocked() settingsTransferDocument {
 			GitHubSyncMaxAge: s.Catalog.Settings.GitHubSyncMaxAge,
 			TagCatalog:       s.effectiveTagCatalogLocked(),
 			I18nOverrides:    overridePointer(s.Catalog.Settings.I18nOverrides),
+			// Always written, including "" (= no forced update): a restore of this
+			// file should reproduce the client-facing policy exactly.
+			MinClientVersion: &minClientVersion,
 		},
 	}
 	nodes := make([]settingsTransferNode, 0, len(s.Catalog.DeliveryNodes))
@@ -246,8 +257,20 @@ func (s *Store) handleAdminSettingsImport(w http.ResponseWriter, r *http.Request
 		i18nOverrides = &normalized
 	}
 
+	// Absent/null keeps the installed threshold; a present value replaces it
+	// ("" disables the forced update).
+	var minClientVersion *string
+	if doc.Settings.MinClientVersion != nil {
+		normalized, err := normalizeMinClientVersion(*doc.Settings.MinClientVersion)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "invalid_min_client_version", err.Error())
+			return
+		}
+		minClientVersion = &normalized
+	}
+
 	s.mu.Lock()
-	importErr := s.applySettingsImportLocked(doc, session.User.ID, tpl, maxAge, tagCatalog, i18nOverrides)
+	importErr := s.applySettingsImportLocked(doc, session.User.ID, tpl, maxAge, minClientVersion, tagCatalog, i18nOverrides)
 	resp := s.siteSettingsLocked()
 	s.mu.Unlock()
 
@@ -262,7 +285,7 @@ func (s *Store) handleAdminSettingsImport(w http.ResponseWriter, r *http.Request
 // document and applies it in one save. Everything that can be rejected is
 // checked before the first mutation; only a save failure needs a rollback.
 // Callers must hold s.mu for writing.
-func (s *Store) applySettingsImportLocked(doc settingsTransferDocument, actorID, tpl, maxAge string, catalog []TagGroup, i18nOverrides *I18nOverrides) *settingsImportError {
+func (s *Store) applySettingsImportLocked(doc settingsTransferDocument, actorID, tpl, maxAge string, minClientVersion *string, catalog []TagGroup, i18nOverrides *I18nOverrides) *settingsImportError {
 	if s.GitHubSyncMaxAgeOverride != nil {
 		// The deployment environment owns this field; silently ignoring the
 		// document would make the next export disagree with the import.
@@ -361,6 +384,12 @@ func (s *Store) applySettingsImportLocked(doc settingsTransferDocument, actorID,
 	s.Catalog.Settings.GitHubProxyTemplate = tpl
 	s.Catalog.Settings.GitHubSyncMaxAge = maxAge
 	s.GitHubSyncMaxAge = resolveGitHubSyncMaxAge(maxAge)
+	// A document exported before this setting existed leaves the stored
+	// threshold alone; only a present value replaces it.
+	minVersionChanged := minClientVersion != nil && *minClientVersion != prev.MinClientVersion
+	if minClientVersion != nil {
+		s.Catalog.Settings.MinClientVersion = *minClientVersion
+	}
 	if tokenProvided {
 		s.Catalog.Settings.GitHubToken = nextToken
 	}
@@ -375,8 +404,8 @@ func (s *Store) applySettingsImportLocked(doc settingsTransferDocument, actorID,
 	}
 	s.Catalog.Settings.Revision = newRev
 	s.Catalog.SettingsAudit = append(s.Catalog.SettingsAudit, SettingsAuditEvent{
-		ActorID:        actorID,
-		At:             time.Now().UTC(),
+		ActorID:          actorID,
+		At:               time.Now().UTC(),
 		PreviousTemplate: prev.GitHubProxyTemplate,
 		NewTemplate:      tpl,
 		TokenChanged:     tokenProvided,
@@ -385,6 +414,10 @@ func (s *Store) applySettingsImportLocked(doc settingsTransferDocument, actorID,
 		I18nChanged:      i18nEdited,
 		I18nOverrideNo:   len(s.Catalog.Settings.I18nOverrides),
 		Revision:         newRev,
+
+		MinClientVersionChanged:  minVersionChanged,
+		PreviousMinClientVersion: prev.MinClientVersion,
+		NewMinClientVersion:      s.Catalog.Settings.MinClientVersion,
 	})
 
 	// A new proxy or token invalidates any backoff learned under the old
