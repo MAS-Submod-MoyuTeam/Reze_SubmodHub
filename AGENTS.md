@@ -7,3 +7,10 @@
 - 数据库需要更新时，使用独立的小脚本对测试目标服务器的后端执行更新即可，不必为此在项目中保留兼容逻辑。
 - 测试目标服务器地址：`100.72.137.92`。
 - `100.72.137.92` 上是本项目的测试实例：部署更新时无需全量备份，只需保证测试数据与设置项可恢复即可。它不是生产环境，本项目目前未计划投用。
+
+## 协作任务：issue 收集与开发辅助
+
+- 仓库：`MAS-Submod-MoyuTeam/Reze_SubmodHub`，远程 `https://github.com/MAS-Submod-MoyuTeam/Reze_SubmodHub.git`，主分支 `main`。
+- issue / PR 是本项目的主要需求来源：抓取后按模块归类（`api/`、`cmd/`、`clients/`、`deploy/`、`.github/`），标注优先级与是否涉及数据库变更。
+- 同一协作范围的其他项目：`E:\GithubKu\MAS_UniSync`、`J:\MAS\MonikaModDev-zhCN`。跨项目问题先判断归属再动手，改动只落在对应仓库。
+- 与上述三个项目无关的请求不处理，也不做顺带延伸。
