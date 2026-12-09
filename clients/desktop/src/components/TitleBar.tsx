@@ -133,9 +133,20 @@ export const TitleBar: React.FC<TitleBarProps> = ({
       {/* Left zone: Brand and Version */}
       <div className="flex items-center gap-2 sm:gap-3 min-w-0">
         <div className="flex items-center gap-2 shrink-0">
-          <div className="w-5 h-5 rounded bg-emerald-600 flex items-center justify-center text-white font-bold text-xs shadow-xs">
-            R
-          </div>
+          {/*
+            顶栏品牌标记必须是项目图标本身：这里曾经是一个绿底白字 "R" 的占位方块，
+            和窗口图标（build/appicon.png）、任务栏、favicon 都不是同一张图。
+            `/brand-mark.png` 是从 appicon.png 降采样出来的 128px 版本——public 里的
+            `app-icon.png` 只有 32px，直接按 24px 渲染在 HiDPI 屏上会发虚。
+            图标自带白色底，深色顶栏上用 ring 收一下边缘；文案随后出现，图片本身
+            不承载语义，因此 alt 置空并 aria-hidden。
+          */}
+          <img
+            src="/brand-mark.png"
+            alt=""
+            aria-hidden="true"
+            className="h-6 w-6 shrink-0 rounded-md object-cover ring-1 ring-white/10"
+          />
           <span className="font-semibold text-neutral-100 tracking-tight text-sm">
             RezeHub
           </span>

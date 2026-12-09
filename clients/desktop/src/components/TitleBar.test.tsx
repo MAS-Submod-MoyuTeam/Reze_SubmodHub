@@ -190,6 +190,23 @@ test('TitleBar: the running-game lock badge is a passive warning, not a simulato
   assert.doesNotMatch(badge, /<button/, '锁定徽章不该是可点击按钮');
 });
 
+test('TitleBar: 顶栏品牌标记是项目图标，不是字母占位', () => {
+  const html = renderToStaticMarkup(<TitleBar {...titleBarProps()} />);
+
+  // 曾经这里是一个绿底白字 “R” 的方块，和窗口图标/favicon 对不上。
+  const mark = html.match(/<img[^>]*brand-mark\.png[^>]*>/);
+  assert.ok(mark, '顶栏左侧应该渲染项目图标');
+  // 语义由紧随其后的品牌名承担，装饰性图标不进无障碍树。
+  assert.match(mark![0], /alt=""/);
+  assert.match(mark![0], /aria-hidden="true"/);
+
+  const text = html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  assert.ok(
+    text.startsWith('RezeHub'),
+    `顶栏文案应直接以品牌名开头，不该再有字母占位：${text.slice(0, 24)}`,
+  );
+});
+
 test('TitleBar DOM: every wails-no-drag region defers to the native hit test', async () => {
   const { container, doubleClick } = await renderTitleBar();
 
