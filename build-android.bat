@@ -95,12 +95,37 @@ if %errorlevel% neq 0 (
     goto :error
 )
 
-for /f "tokens=*" %%i in ('git status --porcelain 2^>nul ^| findstr /r "^??"') do (
-    set "HAS_UNTRACKED=1"
+:: git archive 只收已跟踪内容。未跟踪的新文件（例如新组件）不会进包，但已跟踪
+:: 代码可能已经 import 它们，远程前端构建会直接以「无法解析模块」失败；而远程
+:: 构建目录是增量解包的，上一次的残留文件会把这个问题掩盖掉。这里把
+:: --exclude-standard 的未跟踪文件追加进同一个 tar，避免依赖远程残留。
+set "UNTRACKED_LIST=%TEMP%\submodhub-untracked-%RANDOM%.txt"
+git ls-files --others --exclude-standard > "%UNTRACKED_LIST%" 2>nul
+set "UNTRACKED_ADDED=0"
+set "UNTRACKED_SKIPPED=0"
+set "UNTRACKED_FAILED=0"
+for /f "usebackq delims=" %%F in ("%UNTRACKED_LIST%") do (
+    set "SKIP_ENTRY="
+    :: Windows 保留设备名（CON/PRN/NUL 等）在这里是字符设备，tar 读取会阻塞，
+    :: 必须跳过而不是交给 tar 去试。
+    for %%N in (CON PRN AUX NUL COM1 COM2 COM3 COM4 COM5 COM6 COM7 COM8 COM9 LPT1 LPT2 LPT3 LPT4 LPT5 LPT6 LPT7 LPT8 LPT9) do (
+        if /i "%%~nF"=="%%N" set "SKIP_ENTRY=1"
+    )
+    if defined SKIP_ENTRY (
+        set /a UNTRACKED_SKIPPED+=1
+    ) else (
+        tar -rf "%TAR_FILE%" "%%F" >nul 2>nul
+        if errorlevel 1 (
+            set /a UNTRACKED_FAILED+=1
+        ) else (
+            set /a UNTRACKED_ADDED+=1
+        )
+    )
 )
-if defined HAS_UNTRACKED (
-    echo [提示] 检测到工作区存在未跟踪的新文件（??）。新文件需先执行 git add 才能被打包。
-)
+del /f /q "%UNTRACKED_LIST%" 2>nul
+if !UNTRACKED_ADDED! GTR 0 echo [提示] 已把 !UNTRACKED_ADDED! 个未跟踪文件一并打包。
+if !UNTRACKED_SKIPPED! GTR 0 echo [提示] 跳过 !UNTRACKED_SKIPPED! 个设备名条目，未打包。
+if !UNTRACKED_FAILED! GTR 0 echo [提示] !UNTRACKED_FAILED! 个未跟踪条目读取失败，已跳过。
 
 :: 3. 上传源码至远程编译主机
 echo.
