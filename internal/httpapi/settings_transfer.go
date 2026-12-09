@@ -50,6 +50,14 @@ type settingsTransferSettings struct {
 	// "disable the check" (""): a document exported before this setting existed
 	// must not silently stop blocking old clients.
 	MinClientVersion *string `json:"min_client_version,omitempty"`
+	// SuggestClientVersion / SuggestLag{Major,Minor,Patch} are the non-blocking
+	// "suggest an update" policy. Pointers for the same reason as above: a
+	// document written before this setting existed must not silently switch the
+	// suggestion off (an explicit "" or 0 still switches it off deliberately).
+	SuggestClientVersion *string `json:"suggest_client_version,omitempty"`
+	SuggestLagMajor      *int    `json:"suggest_lag_major,omitempty"`
+	SuggestLagMinor      *int    `json:"suggest_lag_minor,omitempty"`
+	SuggestLagPatch      *int    `json:"suggest_lag_patch,omitempty"`
 	// I18nOverrides is the UI-copy override map. A pointer so an import can tell
 	// "leave the translations alone" (field absent or null) from "replace them"
 	// (an object; `{}` clears every override). A document exported before this
@@ -151,6 +159,10 @@ func (s *Store) settingsTransferLocked() settingsTransferDocument {
 	// Copied out of the catalog so the caller can marshal the document after
 	// releasing the lock without reading a field that may move underneath it.
 	minClientVersion := s.Catalog.Settings.MinClientVersion
+	suggestClientVersion := s.Catalog.Settings.SuggestClientVersion
+	suggestLagMajor := s.Catalog.Settings.SuggestLagMajor
+	suggestLagMinor := s.Catalog.Settings.SuggestLagMinor
+	suggestLagPatch := s.Catalog.Settings.SuggestLagPatch
 	doc := settingsTransferDocument{
 		Format:     settingsTransferFormat,
 		Version:    settingsTransferVersion,
@@ -165,7 +177,11 @@ func (s *Store) settingsTransferLocked() settingsTransferDocument {
 			I18nOverrides:    overridePointer(s.Catalog.Settings.I18nOverrides),
 			// Always written, including "" (= no forced update): a restore of this
 			// file should reproduce the client-facing policy exactly.
-			MinClientVersion: &minClientVersion,
+			MinClientVersion:     &minClientVersion,
+			SuggestClientVersion: &suggestClientVersion,
+			SuggestLagMajor:      &suggestLagMajor,
+			SuggestLagMinor:      &suggestLagMinor,
+			SuggestLagPatch:      &suggestLagPatch,
 		},
 	}
 	nodes := make([]settingsTransferNode, 0, len(s.Catalog.DeliveryNodes))
@@ -269,8 +285,42 @@ func (s *Store) handleAdminSettingsImport(w http.ResponseWriter, r *http.Request
 		minClientVersion = &normalized
 	}
 
+	// Same contract for the suggestion policy: absent keeps the installed
+	// values, present ones replace them ("" / 0 disables a rule).
+	var suggestClientVersion *string
+	if doc.Settings.SuggestClientVersion != nil {
+		normalized, err := normalizeMinClientVersion(*doc.Settings.SuggestClientVersion)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "invalid_suggest_client_version", err.Error())
+			return
+		}
+		suggestClientVersion = &normalized
+	}
+	for name, raw := range map[string]*int{
+		"suggest_lag_major": doc.Settings.SuggestLagMajor,
+		"suggest_lag_minor": doc.Settings.SuggestLagMinor,
+		"suggest_lag_patch": doc.Settings.SuggestLagPatch,
+	} {
+		if raw != nil && (*raw < 0 || *raw > maxSuggestLag) {
+			writeError(w, http.StatusBadRequest, "invalid_suggest_lag", name+" must be between 0 and 999")
+			return
+		}
+	}
+
+	policy := importPolicy{
+		tpl:                  tpl,
+		maxAge:               maxAge,
+		minClientVersion:     minClientVersion,
+		suggestClientVersion: suggestClientVersion,
+		suggestLagMajor:      doc.Settings.SuggestLagMajor,
+		suggestLagMinor:      doc.Settings.SuggestLagMinor,
+		suggestLagPatch:      doc.Settings.SuggestLagPatch,
+		catalog:              tagCatalog,
+		i18nOverrides:        i18nOverrides,
+	}
+
 	s.mu.Lock()
-	importErr := s.applySettingsImportLocked(doc, session.User.ID, tpl, maxAge, minClientVersion, tagCatalog, i18nOverrides)
+	importErr := s.applySettingsImportLocked(doc, session.User.ID, policy)
 	resp := s.siteSettingsLocked()
 	s.mu.Unlock()
 
@@ -281,11 +331,27 @@ func (s *Store) handleAdminSettingsImport(w http.ResponseWriter, r *http.Request
 	writeJSON(w, http.StatusOK, resp)
 }
 
+// importPolicy carries the validated, normalized non-credential settings an
+// import applies in one save. It exists as a struct because the list of
+// policy fields grows with the product and a nine-argument function is where
+// arguments start getting swapped by accident.
+type importPolicy struct {
+	tpl                  string
+	maxAge               string
+	minClientVersion     *string
+	suggestClientVersion *string
+	suggestLagMajor      *int
+	suggestLagMinor      *int
+	suggestLagPatch      *int
+	catalog              []TagGroup
+	i18nOverrides        *I18nOverrides
+}
+
 // applySettingsImportLocked validates the credential-bearing parts of the
 // document and applies it in one save. Everything that can be rejected is
 // checked before the first mutation; only a save failure needs a rollback.
 // Callers must hold s.mu for writing.
-func (s *Store) applySettingsImportLocked(doc settingsTransferDocument, actorID, tpl, maxAge string, minClientVersion *string, catalog []TagGroup, i18nOverrides *I18nOverrides) *settingsImportError {
+func (s *Store) applySettingsImportLocked(doc settingsTransferDocument, actorID string, policy importPolicy) *settingsImportError {
 	if s.GitHubSyncMaxAgeOverride != nil {
 		// The deployment environment owns this field; silently ignoring the
 		// document would make the next export disagree with the import.
@@ -380,34 +446,52 @@ func (s *Store) applySettingsImportLocked(doc settingsTransferDocument, actorID,
 	prevSyncMaxAge := s.GitHubSyncMaxAge
 	prevAuditLen := len(s.Catalog.SettingsAudit)
 
-	tagsChanged := !tagCatalogEqual(prev.TagCatalog, catalog)
-	s.Catalog.Settings.GitHubProxyTemplate = tpl
-	s.Catalog.Settings.GitHubSyncMaxAge = maxAge
-	s.GitHubSyncMaxAge = resolveGitHubSyncMaxAge(maxAge)
+	tagsChanged := !tagCatalogEqual(prev.TagCatalog, policy.catalog)
+	s.Catalog.Settings.GitHubProxyTemplate = policy.tpl
+	s.Catalog.Settings.GitHubSyncMaxAge = policy.maxAge
+	s.GitHubSyncMaxAge = resolveGitHubSyncMaxAge(policy.maxAge)
 	// A document exported before this setting existed leaves the stored
 	// threshold alone; only a present value replaces it.
-	minVersionChanged := minClientVersion != nil && *minClientVersion != prev.MinClientVersion
-	if minClientVersion != nil {
-		s.Catalog.Settings.MinClientVersion = *minClientVersion
+	minVersionChanged := policy.minClientVersion != nil && *policy.minClientVersion != prev.MinClientVersion
+	if policy.minClientVersion != nil {
+		s.Catalog.Settings.MinClientVersion = *policy.minClientVersion
+	}
+	suggestChanged := policy.suggestClientVersion != nil && *policy.suggestClientVersion != prev.SuggestClientVersion
+	if policy.suggestClientVersion != nil {
+		s.Catalog.Settings.SuggestClientVersion = *policy.suggestClientVersion
+	}
+	for _, lag := range []struct {
+		target *int
+		next   *int
+	}{
+		{&s.Catalog.Settings.SuggestLagMajor, policy.suggestLagMajor},
+		{&s.Catalog.Settings.SuggestLagMinor, policy.suggestLagMinor},
+		{&s.Catalog.Settings.SuggestLagPatch, policy.suggestLagPatch},
+	} {
+		if lag.next == nil || *lag.next == *lag.target {
+			continue
+		}
+		*lag.target = *lag.next
+		suggestChanged = true
 	}
 	if tokenProvided {
 		s.Catalog.Settings.GitHubToken = nextToken
 	}
-	s.Catalog.Settings.TagCatalog = catalog
+	s.Catalog.Settings.TagCatalog = policy.catalog
 	// Saving the catalog keeps the "a mod only carries catalog tags" invariant:
 	// tags nobody can select any more disappear in the same save.
-	prunedTags := s.pruneModTagsForCatalogLocked(catalog)
+	prunedTags := s.pruneModTagsForCatalogLocked(policy.catalog)
 	s.Catalog.DeliveryNodes = nodes
-	i18nEdited := i18nOverrides != nil && !i18nOverridesEqual(prev.I18nOverrides, *i18nOverrides)
-	if i18nOverrides != nil {
-		s.Catalog.Settings.I18nOverrides = *i18nOverrides
+	i18nEdited := policy.i18nOverrides != nil && !i18nOverridesEqual(prev.I18nOverrides, *policy.i18nOverrides)
+	if policy.i18nOverrides != nil {
+		s.Catalog.Settings.I18nOverrides = *policy.i18nOverrides
 	}
 	s.Catalog.Settings.Revision = newRev
-	s.Catalog.SettingsAudit = append(s.Catalog.SettingsAudit, SettingsAuditEvent{
+	auditEvent := SettingsAuditEvent{
 		ActorID:          actorID,
 		At:               time.Now().UTC(),
 		PreviousTemplate: prev.GitHubProxyTemplate,
-		NewTemplate:      tpl,
+		NewTemplate:      policy.tpl,
 		TokenChanged:     tokenProvided,
 		TagsChanged:      tagsChanged,
 		PrunedModTags:    len(prunedTags),
@@ -418,11 +502,21 @@ func (s *Store) applySettingsImportLocked(doc settingsTransferDocument, actorID,
 		MinClientVersionChanged:  minVersionChanged,
 		PreviousMinClientVersion: prev.MinClientVersion,
 		NewMinClientVersion:      s.Catalog.Settings.MinClientVersion,
-	})
+	}
+	if suggestChanged {
+		auditEvent.SuggestChanged = true
+		auditEvent.NewSuggestVersion = s.Catalog.Settings.SuggestClientVersion
+		auditEvent.NewSuggestLag = suggestLagLabel(
+			s.Catalog.Settings.SuggestLagMajor,
+			s.Catalog.Settings.SuggestLagMinor,
+			s.Catalog.Settings.SuggestLagPatch,
+		)
+	}
+	s.Catalog.SettingsAudit = append(s.Catalog.SettingsAudit, auditEvent)
 
 	// A new proxy or token invalidates any backoff learned under the old
 	// credentials: the quota bucket is no longer the one that was exhausted.
-	if tpl != prev.GitHubProxyTemplate || tokenProvided {
+	if policy.tpl != prev.GitHubProxyTemplate || tokenProvided {
 		s.gitHubBackoffUntil = time.Time{}
 		for i := range s.Catalog.Mods {
 			s.Catalog.Mods[i].GitHubBackoffUntil = nil

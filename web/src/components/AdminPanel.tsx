@@ -31,6 +31,58 @@ import { TagCatalogSettings } from './TagCatalogSettings';
 import { I18nSettings } from './I18nSettings';
 import { useI18n } from '../i18n';
 
+/** 服务端返回的三个阈值 → 输入框字符串；缺字段按 0 处理（可能是很老的响应）。 */
+function suggestLagFromSettings(settings: SiteSettings) {
+  return {
+    major: String(settings.suggest_lag_major ?? 0),
+    minor: String(settings.suggest_lag_minor ?? 0),
+    patch: String(settings.suggest_lag_patch ?? 0),
+  };
+}
+
+/** 输入框内容 → 提交值：非数字按 0，超出 0..999 夹到边界（服务端还会再校验一次）。 */
+function normalizeLagInput(value: string): number {
+  const parsed = Number.parseInt(value.trim(), 10);
+  if (!Number.isFinite(parsed)) return 0;
+  return Math.min(999, Math.max(0, parsed));
+}
+
+/** 只比较「提交后的值」，所以 `"1"` 与 `"01"` 不被视为改动。 */
+function lagInputsEqual(
+  a: { major: string; minor: string; patch: string },
+  b: { major: string; minor: string; patch: string }
+): boolean {
+  return (
+    normalizeLagInput(a.major) === normalizeLagInput(b.major) &&
+    normalizeLagInput(a.minor) === normalizeLagInput(b.minor) &&
+    normalizeLagInput(a.patch) === normalizeLagInput(b.patch)
+  );
+}
+
+/** 三个落后阈值共用的输入框：只有标签与 id 不同。 */
+const LagInput: React.FC<{ id: string; label: string; value: string; onChange: (value: string) => void }> = ({
+  id,
+  label,
+  value,
+  onChange,
+}) => (
+  <div className="space-y-1.5">
+    <label htmlFor={id} className="text-xs font-semibold text-neutral-800">
+      {label}
+    </label>
+    <input
+      id={id}
+      type="text"
+      inputMode="numeric"
+      autoComplete="off"
+      spellCheck={false}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      className="w-full rounded-lg border border-neutral-300 bg-neutral-50/40 px-3 py-2 text-xs text-neutral-900 focus:outline-hidden focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-500/15 font-mono transition-all"
+    />
+  </div>
+);
+
 export const AdminPanel: React.FC = () => {
   const { hasRole, showToast, reloadCatalog } = useApp();
   const { t } = useI18n();
@@ -88,6 +140,15 @@ export const AdminPanel: React.FC = () => {
   const [savingMinClientVersion, setSavingMinClientVersion] = useState(false);
   const [minClientVersionConflict, setMinClientVersionConflict] = useState(false);
 
+  // 建议更新：来源与强制更新同一份公开策略，但只提示不拦人。落后阈值用字符串存，
+  // 这样输入框可以被清空；保存时再归一化成 0..999 的数字。
+  const [suggestVersion, setSuggestVersion] = useState('');
+  const [savedSuggestVersion, setSavedSuggestVersion] = useState('');
+  const [suggestLag, setSuggestLag] = useState({ major: '0', minor: '0', patch: '0' });
+  const [savedSuggestLag, setSavedSuggestLag] = useState({ major: '0', minor: '0', patch: '0' });
+  const [savingSuggest, setSavingSuggest] = useState(false);
+  const [suggestConflict, setSuggestConflict] = useState(false);
+
   // Tag catalog: the authoritative list authors pick from. Editing it also prunes
   // tags that no longer exist from the mods that referenced them.
   const [tagCatalog, setTagCatalog] = useState<TagGroup[]>([]);
@@ -126,6 +187,12 @@ export const AdminPanel: React.FC = () => {
       setMinClientVersion(data.min_client_version || '');
       setSavedMinClientVersion(data.min_client_version || '');
       setMinClientVersionConflict(false);
+      setSuggestVersion(data.suggest_client_version || '');
+      setSavedSuggestVersion(data.suggest_client_version || '');
+      const lag = suggestLagFromSettings(data);
+      setSuggestLag(lag);
+      setSavedSuggestLag(lag);
+      setSuggestConflict(false);
       setTagCatalog(data.tag_catalog || []);
       setTagCatalogConflict(false);
       setRevision(data.revision || 0);
@@ -240,6 +307,12 @@ export const AdminPanel: React.FC = () => {
     setMinClientVersion(updated.min_client_version || '');
     setSavedMinClientVersion(updated.min_client_version || '');
     setMinClientVersionConflict(false);
+    setSuggestVersion(updated.suggest_client_version || '');
+    setSavedSuggestVersion(updated.suggest_client_version || '');
+    const lag = suggestLagFromSettings(updated);
+    setSuggestLag(lag);
+    setSavedSuggestLag(lag);
+    setSuggestConflict(false);
     setTagCatalog(updated.tag_catalog || []);
     setTagCatalogConflict(false);
     setRevision(updated.revision);
@@ -353,6 +426,57 @@ export const AdminPanel: React.FC = () => {
     }
   };
 
+  // 建议更新：一次提交四个字段（指定版本 + 三个落后阈值）。它不拦人，因此没有
+  // 「先试算影响面」那套；字段之间只有一条规则——填了指定版本，阈值就不参与判断。
+  const handleSaveSuggestPolicy = async (
+    versionToSave: string,
+    lagToSave: { major: string; minor: string; patch: string }
+  ) => {
+    if (savingSuggest) return;
+    setSavingSuggest(true);
+    setSuggestConflict(false);
+    try {
+      const session = await readSession(apiBase);
+      const updated = await updateSettings(
+        {
+          suggest_client_version: versionToSave.trim(),
+          suggest_lag_major: normalizeLagInput(lagToSave.major),
+          suggest_lag_minor: normalizeLagInput(lagToSave.minor),
+          suggest_lag_patch: normalizeLagInput(lagToSave.patch),
+        },
+        revision,
+        session.csrf_token,
+        apiBase
+      );
+      setSuggestVersion(updated.suggest_client_version || '');
+      setSavedSuggestVersion(updated.suggest_client_version || '');
+      const lag = suggestLagFromSettings(updated);
+      setSuggestLag(lag);
+      setSavedSuggestLag(lag);
+      setRevision(updated.revision);
+      const savedVersion = updated.suggest_client_version || '';
+      const lagOff = lagInputsEqual(lag, { major: '0', minor: '0', patch: '0' });
+      showToast(
+        'success',
+        savedVersion
+          ? t('admin.suggestSaved', { target: savedVersion })
+          : lagOff
+            ? t('admin.suggestCleared')
+            : t('admin.suggestLagSaved', { major: lag.major, minor: lag.minor, patch: lag.patch })
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'unknown_error';
+      if (msg.includes('conflict') || msg.includes('409')) {
+        setSuggestConflict(true);
+        showToast('error', t('admin.settingsConflict'));
+      } else {
+        showToast('error', t('admin.suggestSaveFailed', { error: msg }));
+      }
+    } finally {
+      setSavingSuggest(false);
+    }
+  };
+
   // Role Submit
   const submitRoles = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -395,6 +519,9 @@ export const AdminPanel: React.FC = () => {
   const isProxyDirty = proxyTemplate.trim() !== savedTemplate.trim();
   const isSyncMaxAgeDirty = syncMaxAge.trim() !== savedSyncMaxAge.trim();
   const isMinClientVersionDirty = minClientVersion.trim() !== savedMinClientVersion.trim();
+  const isSuggestDirty =
+    suggestVersion.trim() !== savedSuggestVersion.trim() || !lagInputsEqual(suggestLag, savedSuggestLag);
+  const savedSuggestLagOff = lagInputsEqual(savedSuggestLag, { major: '0', minor: '0', patch: '0' });
   // `__APP_VERSION__` 由构建注入；jsdom 测试里没有这个全局，退化成不带版本号的提示。
   const buildVersion = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '';
 
@@ -1101,6 +1228,160 @@ export const AdminPanel: React.FC = () => {
                   >
                     {savingMinClientVersion ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
                     {savingMinClientVersion ? t('admin.saving') : t('admin.minClientVersionSave')}
+                  </button>
+                </div>
+              )}
+            </section>
+
+            {/* Suggested Update Card */}
+            <section className="lg:col-span-2 bg-white border border-neutral-200/90 rounded-xl shadow-xs hover:shadow-sm transition-shadow p-6 flex flex-col justify-between space-y-6">
+              <div className="space-y-4">
+                <div className="flex items-start justify-between gap-3 border-b border-neutral-100 pb-4">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-100/80">
+                      <Sparkles className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h2 className="text-sm font-semibold text-neutral-900">{t('admin.suggestTitle')}</h2>
+                      <p className="text-xs text-neutral-500">{t('admin.suggestSubtitle')}</p>
+                    </div>
+                  </div>
+                  <span
+                    className={`shrink-0 text-[11px] font-medium px-2 py-0.5 rounded font-mono border ${
+                      savedSuggestVersion || !savedSuggestLagOff
+                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200/60'
+                        : 'bg-neutral-100 text-neutral-600 border-neutral-200/60'
+                    }`}
+                  >
+                    {savedSuggestVersion
+                      ? t('admin.suggestBadgeVersion', { version: savedSuggestVersion })
+                      : savedSuggestLagOff
+                        ? t('admin.suggestOff')
+                        : t('admin.suggestBadgeLag', {
+                            major: savedSuggestLag.major,
+                            minor: savedSuggestLag.minor,
+                            patch: savedSuggestLag.patch,
+                          })}
+                  </span>
+                </div>
+
+                <p className="text-xs text-neutral-600 leading-relaxed">{t('admin.suggestBody')}</p>
+
+                {loadSettingsError ? (
+                  <div className="p-3.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0 text-rose-600 mt-0.5" />
+                    <span>{t('admin.minClientVersionLoadFailed', { error: loadSettingsError })}</span>
+                  </div>
+                ) : loadingSettings ? (
+                  <div className="py-8 text-center text-xs text-neutral-400 flex flex-col items-center justify-center gap-2">
+                    <RefreshCw className="w-5 h-5 animate-spin text-neutral-400" />
+                    <span>{t('admin.loading')}</span>
+                  </div>
+                ) : (
+                  <div className="space-y-3 pt-1">
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <label htmlFor="suggest-version-input" className="text-xs font-semibold text-neutral-800">
+                          {t('admin.suggestVersionLabel')}
+                        </label>
+                        {isSuggestDirty && (
+                          <span className="text-[11px] font-medium text-amber-600 flex items-center gap-1">
+                            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                            {t('admin.unsavedChanges')}
+                          </span>
+                        )}
+                      </div>
+                      <input
+                        id="suggest-version-input"
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="off"
+                        spellCheck={false}
+                        value={suggestVersion}
+                        onChange={(event) => setSuggestVersion(event.target.value)}
+                        placeholder={t('admin.suggestVersionPlaceholder')}
+                        className="w-full rounded-lg border border-neutral-300 bg-neutral-50/40 px-3.5 py-2.5 text-xs text-neutral-900 focus:outline-hidden focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-500/15 font-mono transition-all"
+                      />
+                      <span className="block text-[11px] text-neutral-400 leading-normal">
+                        {t('admin.suggestVersionHint')}
+                      </span>
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-3">
+                      <LagInput
+                        id="suggest-lag-major"
+                        label={t('admin.suggestLagMajor')}
+                        value={suggestLag.major}
+                        onChange={(value) => setSuggestLag((prev) => ({ ...prev, major: value }))}
+                      />
+                      <LagInput
+                        id="suggest-lag-minor"
+                        label={t('admin.suggestLagMinor')}
+                        value={suggestLag.minor}
+                        onChange={(value) => setSuggestLag((prev) => ({ ...prev, minor: value }))}
+                      />
+                      <LagInput
+                        id="suggest-lag-patch"
+                        label={t('admin.suggestLagPatch')}
+                        value={suggestLag.patch}
+                        onChange={(value) => setSuggestLag((prev) => ({ ...prev, patch: value }))}
+                      />
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] text-neutral-400 leading-normal">{t('admin.suggestLagHint')}</span>
+                      <button
+                        type="button"
+                        onClick={() => setSuggestLag({ major: '1', minor: '1', patch: '10' })}
+                        className="px-2.5 py-1 rounded border border-neutral-200 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-50 text-[11px] font-medium transition-colors cursor-pointer active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                      >
+                        {t('admin.suggestDefaults')}
+                      </button>
+                    </div>
+
+                    {/* 两种口径不能同时生效，否则「到底按哪个判」没人说得清。 */}
+                    <div className="rounded-lg p-3 bg-sky-50/70 border border-sky-200/70 text-[11px] text-sky-900 flex items-start gap-2">
+                      <Info className="w-3.5 h-3.5 text-sky-600 shrink-0 mt-0.5" />
+                      <span className="leading-normal">{t('admin.suggestPriorityWarning')}</span>
+                    </div>
+
+                    {suggestConflict && (
+                      <div className="p-3.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                          <span>{t('admin.conflict')}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void loadSettings()}
+                          className="px-2.5 py-1 rounded bg-amber-200/80 hover:bg-amber-300 text-amber-900 font-medium shrink-0 ml-2 transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                        >
+                          {t('admin.takeLatest')}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {!loadingSettings && !loadSettingsError && (
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-neutral-100">
+                  <button
+                    type="button"
+                    onClick={() => void handleSaveSuggestPolicy('', { major: '0', minor: '0', patch: '0' })}
+                    disabled={savingSuggest || (savedSuggestVersion === '' && savedSuggestLagOff)}
+                    className="px-3 py-2 rounded-lg border border-neutral-200 text-neutral-600 hover:text-rose-700 hover:border-rose-200 hover:bg-rose-50/50 disabled:opacity-40 text-xs font-medium transition-colors cursor-pointer active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                  >
+                    {t('admin.suggestDisable')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleSaveSuggestPolicy(suggestVersion, suggestLag)}
+                    disabled={savingSuggest || !isSuggestDirty}
+                    className="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-40 text-white text-xs font-semibold transition-colors shadow-xs flex items-center gap-1.5 cursor-pointer active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                  >
+                    {savingSuggest ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                    {savingSuggest ? t('admin.saving') : t('admin.suggestSave')}
                   </button>
                 </div>
               )}

@@ -50,7 +50,9 @@
         // 导出模块：内联脚本与打包产物之间没有模块边界可用。
         var settle = null;
         var finished = false;
-        var state = { blocked: false, clientVersion: '', policy: null };
+        // `blocked` 决定主入口挂不挂载；`suggestion` 只是给 React 的建议更新依据，
+        // 拦人时它保持 null（既然都用不了了，就没必要再提示「建议更新」）。
+        var state = { blocked: false, clientVersion: '', policy: null, suggestion: null };
         window.__SUBMODHUB_BOOT__ = {
           ready: new Promise(function (resolve) { settle = resolve; }),
           state: state,
@@ -212,26 +214,82 @@
           document.body.appendChild(overlay);
         }
 
+        // 建议更新（不拦人）：判定和强制更新共用同一套版本比较，结果只写给主入口，
+        // 由 React 那边的自更新模块去展示——这张内联脚本不负责刷弹窗，因为建议更新
+        // 的前提就是界面还能正常跑。
+        function suggestionFor(policy, current) {
+          var client = parseVersion(current);
+          if (!client) return null;
+
+          // 指定版本优先：填了它就不再按落后量判断，避免两套标准互相打架。
+          var explicit = typeof policy.suggest_client_version === 'string'
+            ? policy.suggest_client_version.trim()
+            : '';
+          if (explicit) {
+            var order = compareVersions(current, explicit);
+            if (order === null || order >= 0) return null;
+            return {
+              rule: 'version',
+              target: explicit,
+              clientVersion: current,
+              serverVersion: policy.server_version || '',
+            };
+          }
+
+          var server = parseVersion(policy.server_version);
+          if (!server) return null;
+          function step(value) {
+            var number = Number(value);
+            return number > 0 ? Math.floor(number) : 0;
+          }
+          var steps = {
+            major: step(policy.suggest_lag_major),
+            minor: step(policy.suggest_lag_minor),
+            patch: step(policy.suggest_lag_patch),
+          };
+          // 任一维度的落后量达到阈值即建议；多个维度同时命中时按 大→小→补丁 报告，
+          // 因为那是用户最关心的一档。阈值为 0 表示该维度不参与判断。
+          var rule = null;
+          if (steps.major > 0 && server[0] - client[0] >= steps.major) {
+            rule = 'major';
+          } else if (steps.minor > 0 && server[1] - client[1] >= steps.minor) {
+            rule = 'minor';
+          } else if (steps.patch > 0 && server[2] - client[2] >= steps.patch) {
+            rule = 'patch';
+          }
+          if (!rule) return null;
+          return {
+            rule: 'lag',
+            dimension: rule,
+            target: policy.server_version,
+            clientVersion: current,
+            serverVersion: policy.server_version,
+          };
+        }
+
         function decide(policy) {
-          var required = policy && typeof policy.min_client_version === 'string'
+          if (!policy || typeof policy !== 'object') return finish(false);
+          var current = clientVersion();
+          state.clientVersion = current;
+
+          var required = typeof policy.min_client_version === 'string'
             ? policy.min_client_version.trim()
             : '';
           // 老服务端没有这个字段 / 管理员没填：都不构成约束。
-          if (!policy || policy.enforced === false || required === '') return finish(false);
-
-          var current = clientVersion();
-          var order = compareVersions(current, required);
-          if (order === null) {
-            if (window.console && console.warn) {
-              console.warn('[submodhub] 客户端版本无法比较，已跳过强制更新检查：' + (current || '(缺少 meta)'));
+          if (policy.enforced !== false && required !== '') {
+            var order = compareVersions(current, required);
+            if (order === null) {
+              if (window.console && console.warn) {
+                console.warn('[submodhub] 客户端版本无法比较，已跳过强制更新检查：' + (current || '(缺少 meta)'));
+              }
+            } else if (order < 0) {
+              render(policy, current);
+              return finish(true, policy);
             }
-            return finish(false);
           }
-          if (order >= 0) return finish(false);
 
-          state.clientVersion = current;
-          render(policy, current);
-          finish(true, policy);
+          state.suggestion = suggestionFor(policy, current);
+          finish(false, policy);
         }
 
         function check() {

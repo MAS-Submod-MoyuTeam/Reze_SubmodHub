@@ -8,6 +8,9 @@
  * 纯函数，便于在没有 Wails 原生层的情况下直接测。
  */
 
+import type { InstalledItem } from './types/client';
+import type { InspectedFile } from './installedFiles';
+
 export interface UpdateComparisonInput {
   installedVersionId?: string;
   installedVersion?: string;
@@ -68,6 +71,44 @@ export function resolveHasUpdate(input: UpdateComparisonInput): boolean {
   if (comparison !== null) return comparison < 0;
   // 两侧版本号都不可解析时，退到标识比较，且两侧标识都必须存在。
   return Boolean(installedId && latestId && installedId !== latestId);
+}
+
+/** 单个模组的完整性结论，与 `InstalledItem['integrity_status']` 同一套取值。 */
+export type IntegrityStatus = InstalledItem['integrity_status'];
+
+/**
+ * 一次校验之后，某个已安装模组自己该显示什么状态。
+ *
+ * 只回答「这一轮真的比对过什么」：账本里没有任何文件时没有可比对的对象，
+ * 保持未知而不是报「未被改动」；有账本文件时，任何一处哈希对不上就算「有外部改动」，
+ * 被上层覆盖的文件是分层结果，不是漂移。
+ *
+ * 只对已收纳项有意义——未收纳项没有安装账本，界面上也不显示完整性列。
+ */
+export function resolveItemIntegrity(files: InspectedFile[]): IntegrityStatus {
+  if (files.length === 0) return 'unknown';
+  return files.some((file) => file.status === 'modified') ? 'modified' : 'intact';
+}
+
+/**
+ * 把校验结论写回已安装列表。
+ *
+ * 没有结论的模组（账本读取失败、本轮被中断）保持原状，不能顺手改成「未被改动」——
+ * 那会把「没查」说成「查过且正常」。没有任何条目变化时返回原数组引用，
+ * 避免一次空写触发整棵列表重渲染。
+ */
+export function applyIntegrityResults(
+  items: InstalledItem[],
+  results: Map<string, IntegrityStatus>,
+): InstalledItem[] {
+  let changed = false;
+  const next = items.map((item) => {
+    const status = results.get(item.mod_id);
+    if (!status || status === item.integrity_status) return item;
+    changed = true;
+    return { ...item, integrity_status: status };
+  });
+  return changed ? next : items;
 }
 
 export interface IntegrityTotals {

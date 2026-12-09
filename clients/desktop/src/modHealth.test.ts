@@ -1,10 +1,44 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { compareVersions, resolveHasUpdate, summarizeIntegrity, type IntegrityTotals } from './modHealth';
+import {
+  applyIntegrityResults,
+  compareVersions,
+  resolveHasUpdate,
+  resolveItemIntegrity,
+  summarizeIntegrity,
+  type IntegrityStatus,
+  type IntegrityTotals,
+} from './modHealth';
+import type { InspectedFile } from './installedFiles';
+import type { InstalledItem } from './types/client';
 import { translate } from './/i18n/translate';
 
 const tZh = (key: string, vars?: Record<string, string | number>) => translate('zh', key, vars);
+
+/** 已安装（有账本）项的测试替身：只给完整性结论相关的字段，其余填中性值。 */
+function installedItem(modId: string, integrity: IntegrityStatus): InstalledItem {
+  return {
+    mod_id: modId,
+    title: modId,
+    summary: { zh: modId },
+    author_name: '',
+    category: 'submod',
+    installed_version: '1.0.0',
+    installed_version_id: 'ver_1',
+    latest_version: '1.0.0',
+    latest_version_id: 'ver_1',
+    has_update: false,
+    priority: 0,
+    is_managed: true,
+    managed_operation_id: 'op_1',
+    files_count: 1,
+    size_bytes: 1,
+    installed_at: '2026-01-01T00:00:00.000Z',
+    sha256: 'x',
+    integrity_status: integrity,
+  };
+}
 
 
 test('compareVersions compares numeric segments and pads missing ones', () => {
@@ -81,4 +115,36 @@ test('summarizeIntegrity refuses to claim an all-clear when nothing was checked'
   const unreadable = summarizeIntegrity(totals({ unreadableMods: ['A', 'B'] }), tZh);
   assert.equal(unreadable.tone, 'warn');
   assert.match(unreadable.text, /2 个模组的文件清单读不出来/);
+});
+
+test('resolveItemIntegrity turns one file comparison into the item status', () => {
+  const file = (status: InspectedFile['status']): InspectedFile => ({ path: 'a.txt', size_bytes: 1, sha256: 'x', status });
+
+  // 被上层覆盖的文件是分层结果，不影响「未被改动」的结论。
+  assert.equal(resolveItemIntegrity([file('intact'), file('overridden')]), 'intact');
+  assert.equal(resolveItemIntegrity([file('intact'), file('modified')]), 'modified');
+  // 账本里没有任何文件：没有可比对的对象，不能报「未被改动」。
+  assert.equal(resolveItemIntegrity([]), 'unknown');
+});
+
+test('applyIntegrityResults writes conclusions back only where a verdict exists', () => {
+  const before = [installedItem('a', 'unknown'), installedItem('b', 'unknown'), installedItem('c', 'unknown')];
+  const after = applyIntegrityResults(
+    before,
+    new Map<string, IntegrityStatus>([['a', 'intact'], ['b', 'modified']]),
+  );
+
+  assert.equal(after[0].integrity_status, 'intact');
+  assert.equal(after[1].integrity_status, 'modified');
+  // 没有结论的模组保持原状：没查过不能被写成查过。
+  assert.equal(after[2].integrity_status, 'unknown');
+  // 除完整性结论之外的字段原样保留。
+  assert.equal(after[0].title, 'a');
+});
+
+test('applyIntegrityResults keeps the array reference when nothing changed', () => {
+  const items = [installedItem('a', 'intact')];
+  assert.equal(applyIntegrityResults(items, new Map<string, IntegrityStatus>()), items);
+  // 结论和现状一致时不产生新数组，避免整棵列表无意义重渲染。
+  assert.equal(applyIntegrityResults(items, new Map<string, IntegrityStatus>([['a', 'intact']])), items);
 });

@@ -275,6 +275,11 @@ export interface InstalledItem {
   selected_candidate_registrations?: string[];
   warnings?: string[];
   incomplete?: boolean;
+  /**
+   * 这一个模组自己的完整性结论：
+   * - `intact` / `modified`：本轮真的按账本比对过；
+   * - `unknown`：还没校验，或者账本读不出来，没有结论。
+   */
   integrity_status: 'intact' | 'modified' | 'unknown';
   managed_operation_id?: string;
   sprite_set_ids?: string[];

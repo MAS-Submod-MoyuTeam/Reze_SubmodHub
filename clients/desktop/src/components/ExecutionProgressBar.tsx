@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { ExecutionSession } from '../types/client';
 import { useI18n } from '../i18n';
+import { ProgressStrip } from './ProgressStrip';
 
 interface ExecutionProgressBarProps {
   session: ExecutionSession;
@@ -121,18 +122,13 @@ export const ExecutionProgressBar: React.FC<ExecutionProgressBarProps> = ({
   const displayPercent = isSuccess ? 100 : showIndeterminate ? 25 : percent;
 
   return (
-    <div
-      role="status"
-      aria-label={t('progress.ariaLabel')}
-      className="shrink-0 border-b border-neutral-800 bg-neutral-900/95 px-4 py-2.5 text-xs text-neutral-200 backdrop-blur-xs"
-    >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-1.5">
-        <div className="flex items-center gap-2 min-w-0">
-          {renderIcon()}
-          <span className="font-semibold text-neutral-100 truncate">{actionTitle}</span>
-          <span className="text-neutral-400 text-[11px] truncate hidden md:inline">
-            — {stageDescription}
-          </span>
+    <ProgressStrip
+      ariaLabel={t('progress.ariaLabel')}
+      icon={renderIcon()}
+      title={actionTitle}
+      description={stageDescription}
+      badges={
+        <>
           {op.backup_id && (
             <span
               className="hidden lg:inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-neutral-800 border border-neutral-700/60 text-[10px] text-neutral-300 font-mono"
@@ -150,9 +146,10 @@ export const ExecutionProgressBar: React.FC<ExecutionProgressBarProps> = ({
               <span>{t('progress.commsErrorBadge', { state: isSuccess ? t('progress.committed') : t('progress.unknown') })}</span>
             </span>
           )}
-        </div>
-
-        <div className="flex items-center gap-3 shrink-0 text-[11px] self-end sm:self-auto font-mono">
+        </>
+      }
+      actions={
+        <>
           {op.progress.total_files > 0 ? (
             <span className="tabular-nums text-neutral-300">
               {t('progress.fileCounter', { percent, done: op.progress.processed_files, total: op.progress.total_files })}
@@ -197,31 +194,16 @@ export const ExecutionProgressBar: React.FC<ExecutionProgressBarProps> = ({
               <X className="w-3.5 h-3.5" />
             </button>
           )}
-        </div>
-      </div>
-
-      {/* Progress track */}
-      <div
-        className="h-1.5 overflow-hidden rounded bg-neutral-800"
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={displayPercent}
-      >
-        <div
-          className={`h-full ${barColor} transition-[width] duration-200 ${
-            showIndeterminate ? 'animate-pulse' : ''
-          }`}
-          style={{ width: `${displayPercent}%` }}
-        />
-      </div>
-
-      {/* Mobile / Narrow screen stage & current file hint */}
-      {op.progress.current_file && !isFinished && (
-        <div className="mt-1 text-[10px] text-neutral-400 truncate font-mono">
-          {t('progress.writing', { file: op.progress.current_file })}
-        </div>
-      )}
-    </div>
+        </>
+      }
+      percent={displayPercent}
+      barClass={barColor}
+      indeterminate={showIndeterminate}
+      footer={
+        op.progress.current_file && !isFinished
+          ? t('progress.writing', { file: op.progress.current_file })
+          : undefined
+      }
+    />
   );
 };

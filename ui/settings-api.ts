@@ -86,6 +86,19 @@ export interface SiteSettings {
    * 不再渲染界面——所以这里存的是「最低可用版本」，不是「最新版本」。
    */
   min_client_version: string;
+  /**
+   * 建议更新的「指定版本」下限；空字符串表示不按指定版本判断。
+   *
+   * 它不会阻止任何操作：命中时客户端只是把自更新窗口弹出来并加一条说明。
+   * 非空时落后阈值（`suggest_lag_*`）不参与判断。
+   */
+  suggest_client_version: string;
+  /** 落后服务端多少个「大版本」开始建议；0 表示该维度不判断。 */
+  suggest_lag_major: number;
+  /** 落后服务端多少个「小版本」开始建议；0 表示该维度不判断。 */
+  suggest_lag_minor: number;
+  /** 落后服务端多少个「补丁版本」开始建议；0 表示该维度不判断。 */
+  suggest_lag_patch: number;
   /** 实际生效的标签目录（未配置时为服务端默认值）。 */
   tag_catalog: TagGroup[];
   master_key_configured: boolean;
@@ -141,6 +154,12 @@ export interface SiteSettingsPatch {
   github_sync_max_age?: string;
   /** 客户端强制更新阈值；传空字符串关闭强制更新。 */
   min_client_version?: string;
+  /** 建议更新的指定版本；传空字符串表示不按指定版本判断。 */
+  suggest_client_version?: string;
+  /** 落后阈值（0 = 该维度不判断）；与 `suggest_client_version` 同时存在时后者优先。 */
+  suggest_lag_major?: number;
+  suggest_lag_minor?: number;
+  suggest_lag_patch?: number;
   /** 整份替换标签目录；至少一个主标签，名称全局唯一。 */
   tag_catalog?: TagGroup[];
 }
@@ -198,6 +217,12 @@ export interface SettingsTransferDocument {
     github_sync_max_age?: string;
     /** 客户端强制更新阈值；空串表示关闭。缺省表示「保持服务端现值」。 */
     min_client_version?: string;
+    /** 建议更新的指定版本；空串表示不按指定版本判断。 */
+    suggest_client_version?: string;
+    /** 建议更新的落后阈值；缺省表示保持服务端现值，0 表示该维度不判断。 */
+    suggest_lag_major?: number;
+    suggest_lag_minor?: number;
+    suggest_lag_patch?: number;
     tag_catalog?: TagGroup[];
     /** 仅导入时有效：非空表示替换令牌，`""` 表示清除。 */
     github_token?: string;

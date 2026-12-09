@@ -212,3 +212,137 @@ func TestMinClientVersionSurvivesExportImport(t *testing.T) {
 		t.Fatalf("explicit empty threshold did not disable the check: %+v", payload)
 	}
 }
+
+// readSuggestionPolicy mirrors the non-blocking half of the client contract.
+type suggestionPolicy struct {
+	SuggestClientVersion string `json:"suggest_client_version"`
+	SuggestLagMajor      int    `json:"suggest_lag_major"`
+	SuggestLagMinor      int    `json:"suggest_lag_minor"`
+	SuggestLagPatch      int    `json:"suggest_lag_patch"`
+}
+
+func readSuggestionPolicy(t *testing.T, h http.Handler) suggestionPolicy {
+	t.Helper()
+	w := transferCall(h, http.MethodGet, "/api/v1/client-policy", "", nil, "", "")
+	if w.Code != http.StatusOK {
+		t.Fatalf("client-policy = %d %s", w.Code, w.Body.String())
+	}
+	var payload suggestionPolicy
+	if err := json.Unmarshal(w.Body.Bytes(), &payload); err != nil {
+		t.Fatalf("decode client-policy: %v", err)
+	}
+	return payload
+}
+
+func TestSuggestionPolicyIsOffUntilDeclared(t *testing.T) {
+	_, _, _, h := transferFixture(t)
+
+	got := readSuggestionPolicy(t, h)
+	if got.SuggestClientVersion != "" || got.SuggestLagMajor != 0 || got.SuggestLagMinor != 0 || got.SuggestLagPatch != 0 {
+		t.Fatalf("a fresh deployment should suggest nothing, got %+v", got)
+	}
+}
+
+func TestSuggestionPolicyRoundTrip(t *testing.T) {
+	_, admin, csrf, h := transferFixture(t)
+
+	body := `{"suggest_lag_major":1,"suggest_lag_minor":1,"suggest_lag_patch":10,"revision":` +
+		fmt.Sprint(settingsRevision(t, h, admin)) + `}`
+	w := transferCall(h, http.MethodPatch, "/api/v1/admin/settings", body, admin, csrf, "")
+	if w.Code != http.StatusOK {
+		t.Fatalf("patch suggestion policy = %d %s", w.Code, w.Body.String())
+	}
+	got := readSuggestionPolicy(t, h)
+	if got.SuggestLagMajor != 1 || got.SuggestLagMinor != 1 || got.SuggestLagPatch != 10 {
+		t.Fatalf("lag rule did not reach the public policy: %+v", got)
+	}
+	// The lag rule never blocks: the forced-update threshold is still unset.
+	if payload, _ := readClientPolicy(t, h); payload.Enforced {
+		t.Fatalf("a lag rule must not enforce anything: %+v", payload)
+	}
+
+	// An explicit version is stored canonicalized and wins over the lag rule on
+	// the client; the server only has to report both faithfully.
+	w = transferCall(h, http.MethodPatch, "/api/v1/admin/settings",
+		`{"suggest_client_version":"v0.12","revision":`+fmt.Sprint(settingsRevision(t, h, admin))+`}`, admin, csrf, "")
+	if w.Code != http.StatusOK {
+		t.Fatalf("patch suggestion version = %d %s", w.Code, w.Body.String())
+	}
+	got = readSuggestionPolicy(t, h)
+	if got.SuggestClientVersion != "0.12.0" {
+		t.Fatalf("suggestion version = %q, want 0.12.0", got.SuggestClientVersion)
+	}
+	if got.SuggestLagMajor != 1 || got.SuggestLagPatch != 10 {
+		t.Fatalf("switching mode must not lose the stored lag numbers: %+v", got)
+	}
+}
+
+func TestSuggestionPolicyValidation(t *testing.T) {
+	s, admin, csrf, h := transferFixture(t)
+
+	rejected := []struct {
+		body string
+		code string
+	}{
+		{`{"suggest_lag_major":-1}`, "invalid_suggest_lag"},
+		{`{"suggest_lag_patch":1000}`, "invalid_suggest_lag"},
+		{`{"suggest_client_version":"1.2.x"}`, "invalid_suggest_client_version"},
+	}
+	for _, item := range rejected {
+		body := strings.TrimSuffix(item.body, "}") + `,"revision":` + fmt.Sprint(settingsRevision(t, h, admin)) + `}`
+		w := transferCall(h, http.MethodPatch, "/api/v1/admin/settings", body, admin, csrf, "")
+		if w.Code != http.StatusBadRequest {
+			t.Fatalf("%s = %d %s, want 400", item.body, w.Code, w.Body.String())
+		}
+		if !strings.Contains(w.Body.String(), item.code) {
+			t.Fatalf("%s: expected %s, got %s", item.body, item.code, w.Body.String())
+		}
+	}
+
+	s.mu.RLock()
+	settings := s.Catalog.Settings
+	s.mu.RUnlock()
+	if settings.SuggestClientVersion != "" || settings.SuggestLagMajor != 0 || settings.SuggestLagPatch != 0 {
+		t.Fatalf("a rejected suggestion policy reached the settings: %+v", settings)
+	}
+}
+
+func TestSuggestionPolicySurvivesExportImport(t *testing.T) {
+	_, admin, csrf, h := transferFixture(t)
+
+	w := transferCall(h, http.MethodPatch, "/api/v1/admin/settings",
+		`{"suggest_lag_major":2,"suggest_lag_minor":0,"suggest_lag_patch":7,"suggest_client_version":"0.11.0","revision":`+
+			fmt.Sprint(settingsRevision(t, h, admin))+`}`, admin, csrf, "")
+	if w.Code != http.StatusOK {
+		t.Fatalf("patch suggestion policy = %d %s", w.Code, w.Body.String())
+	}
+
+	doc, raw := exportTransferDocument(t, h, admin)
+	settings := doc.Settings
+	if settings.SuggestClientVersion == nil || *settings.SuggestClientVersion != "0.11.0" ||
+		settings.SuggestLagMajor == nil || *settings.SuggestLagMajor != 2 ||
+		settings.SuggestLagMinor == nil || *settings.SuggestLagMinor != 0 ||
+		settings.SuggestLagPatch == nil || *settings.SuggestLagPatch != 7 {
+		t.Fatalf("export lost part of the suggestion policy: %+v", settings)
+	}
+
+	// An older document has none of these fields: the deployed policy must survive.
+	var legacy map[string]any
+	if err := json.Unmarshal(raw, &legacy); err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{"suggest_client_version", "suggest_lag_major", "suggest_lag_minor", "suggest_lag_patch"} {
+		delete(legacy["settings"].(map[string]any), key)
+	}
+	body, err := json.Marshal(legacy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w = transferCall(h, http.MethodPost, "/api/v1/admin/settings/import", string(body), admin, csrf, "")
+	if w.Code != http.StatusOK {
+		t.Fatalf("legacy import = %d %s", w.Code, w.Body.String())
+	}
+	if got := readSuggestionPolicy(t, h); got.SuggestClientVersion != "0.11.0" || got.SuggestLagPatch != 7 {
+		t.Fatalf("legacy import changed the deployed suggestion policy: %+v", got)
+	}
+}

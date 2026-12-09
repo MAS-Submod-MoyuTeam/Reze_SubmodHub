@@ -2,8 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Events } from '@wailsio/runtime';
 import { mapPlanPreview } from './planPreview';
 import { loadInstalledFiles } from './installedFiles';
-import { resolveHasUpdate, summarizeIntegrity } from './modHealth';
-import type { IntegrityTotals } from './modHealth';
+import { applyIntegrityResults, resolveHasUpdate, resolveItemIntegrity, summarizeIntegrity } from './modHealth';
+import type { IntegrityStatus, IntegrityTotals } from './modHealth';
 import { PreviewRepair, fetchRegistrationMatches, openInSystemBrowser } from './wails';
 import { DEFAULT_MOD_PRIORITY, isAllowedNavTab } from './priorityLayers';
 import { TitleBar } from './components/TitleBar';
@@ -18,7 +18,13 @@ import { InstancesView } from './components/InstancesView';
 import { AdoptModal } from './components/AdoptModal';
 import { FileInspectModal } from './components/FileInspectModal';
 import { AppUpdateModal } from './components/AppUpdateModal';
+import {
+  isSuggestedUpdateDismissed,
+  readSuggestedUpdate,
+  rememberSuggestedUpdateDismissed,
+} from './suggestedUpdate';
 import { ExecutionProgressBar } from './components/ExecutionProgressBar';
+import { IntegrityVerifyProgressBar } from './components/IntegrityVerifyProgressBar';
 import { InstanceSwitchOverlay } from './components/InstanceSwitchOverlay';
 import { ExecutionCoordinator } from './executionCoordinator';
 import { describeLaunchFailure, hasInProgressTransaction, isTransactionInProgressError } from './launchGuard';
@@ -189,6 +195,9 @@ export default function App() {
 
   // App auto-update state
   const [isAppUpdateOpen, setIsAppUpdateOpen] = useState(false);
+  // 建议更新命中的目标版本：只用来「同一个目标别再自动弹第二次」。窗口本身保持
+  // 自更新的正常状态，不显示特殊标记——建议更新只决定要不要替用户打开它。
+  const [suggestedUpdateTarget, setSuggestedUpdateTarget] = useState<string | null>(null);
   const [appUpdateState, setAppUpdateState] = useState<AppUpdateState>({
     status: 'idle',
     current_version: __APP_VERSION__,
@@ -328,6 +337,15 @@ export default function App() {
     }
   };
 
+  /** 关闭自更新窗口：建议更新自动弹出的那次，记住目标版本，下次不再自动弹。 */
+  const handleCloseAppUpdate = () => {
+    setIsAppUpdateOpen(false);
+    if (suggestedUpdateTarget) {
+      rememberSuggestedUpdateDismissed(suggestedUpdateTarget);
+      setSuggestedUpdateTarget(null);
+    }
+  };
+
   // States & Scenario Simulation
   const isAndroidDevice = isAndroid();
   const [storageState, setStorageState] = useState<'granted' | 'denied' | 'unsupported' | 'error' | string>('pending');
@@ -398,6 +416,8 @@ export default function App() {
   const [catalogEverLoaded, setCatalogEverLoaded] = useState<boolean>(false);
   const catalogEverLoadedRef = useRef<boolean>(false);
   const [isVerifying, setIsVerifying] = useState<boolean>(false);
+  // 校验进度：逐模组取账本清单是前端循环，没有后端 session，只能自己计数喂顶部横条。
+  const [verifyProgress, setVerifyProgress] = useState<{ done: number; total: number; currentTitle: string } | null>(null);
   const [isDownloadingArchive, setIsDownloadingArchive] = useState(false);
   const [archiveProgress, setArchiveProgress] = useState<DownloadProgress | null>(null);
   const [transferTitle, setTransferTitle] = useState<string | null>(null);
@@ -781,17 +801,25 @@ export default function App() {
     }).then(async () => {
       if (appUpdateStartupRef.current) return;
       appUpdateStartupRef.current = true;
-      if (appUpdateRequestRef.current !== 0) return;
-      const request = appUpdateRequestRef.current;
-      try {
-        const state = await GetAppUpdateStatus();
-        if (request !== appUpdateRequestRef.current) return;
-        setAppUpdateState((prev) => ({ ...prev, error: undefined, ...state }));
-        // Preserve staged updates and all work already owned by the updater.
-        if (state.status === 'idle') await handleCheckAppUpdate();
-      } catch {
-        // Startup update discovery is optional; manual checks remain available.
+      if (appUpdateRequestRef.current === 0) {
+        const request = appUpdateRequestRef.current;
+        try {
+          const state = await GetAppUpdateStatus();
+          if (request === appUpdateRequestRef.current) {
+            setAppUpdateState((prev) => ({ ...prev, error: undefined, ...state }));
+            // Preserve staged updates and all work already owned by the updater.
+            if (state.status === 'idle') await handleCheckAppUpdate();
+          }
+        } catch {
+          // Startup update discovery is optional; manual checks remain available.
+        }
       }
+      // 建议更新：判定已经在启动守卫里做完（它读的就是 /api/v1/client-policy）。
+      // 命中时打开的就是普通自更新窗口；同一目标版本被关掉过就不再自动弹。
+      const suggestion = readSuggestedUpdate();
+      if (!suggestion || isSuggestedUpdateDismissed(suggestion.target)) return;
+      setSuggestedUpdateTarget(suggestion.target);
+      setIsAppUpdateOpen(true);
     }).catch((error) => showToast(t('app.startupInitFailed', { error: String(error) })));
   }, []);
 
@@ -1000,6 +1028,10 @@ export default function App() {
       unmanagedFiles: 0,
       unreadableMods: [],
     };
+    // 结论按 mod_id 收集，全部跑完再一次性写回列表。
+    // 校验不动磁盘，但列表里的「待验证」必须是这一轮真的比对出来的东西。
+    const results = new Map<string, IntegrityStatus>();
+    const total = installedMods.length;
     try {
       if (!activeInstallation.is_valid || !targetInstId || targetInstId === 'unverified') {
         showToast(t('app.verifyDirectoryFirst'), 'warn');
@@ -1013,7 +1045,11 @@ export default function App() {
       let scanOnce: ReturnType<typeof ScanLocalSubmods> | null = null;
       const scan = () => (scanOnce ??= ScanLocalSubmods());
 
+      let done = 0;
+      setVerifyProgress({ done, total, currentTitle: '' });
+
       for (const item of installedMods) {
+        setVerifyProgress({ done, total, currentTitle: item.title || item.mod_id });
         try {
           const files = await loadInstalledFiles(item, { list: ListInstalledModFiles, scan }, t);
           if (item.is_managed) {
@@ -1024,14 +1060,21 @@ export default function App() {
           } else {
             totals.unmanagedFiles += files.length;
           }
+          // 只有已收纳项有账本、界面上才有完整性列；未收纳项不写结论。
+          if (item.is_managed) results.set(item.mod_id, resolveItemIntegrity(files));
         } catch {
+          // 清单读不出来等于没查过：这个模组保持原状态，不能顺手记成「未改动」。
           totals.unreadableMods.push(item.title || item.mod_id);
         }
+        done += 1;
+        setVerifyProgress({ done, total, currentTitle: item.title || item.mod_id });
       }
       if (activeInstallationIdRef.current !== targetInstId) return;
+      setInstalledMods((previous) => applyIntegrityResults(previous, results));
       const summary = summarizeIntegrity(totals, t);
       showToast(summary.text, summary.tone);
     } finally {
+      setVerifyProgress(null);
       setIsVerifying(false);
     }
   };
@@ -1689,6 +1732,14 @@ export default function App() {
           />
         )}
 
+        {verifyProgress && (
+          <IntegrityVerifyProgressBar
+            done={verifyProgress.done}
+            total={verifyProgress.total}
+            currentTitle={verifyProgress.currentTitle}
+          />
+        )}
+
         {(isDownloadingArchive || installingModId !== null) && (
           <div role="status" aria-label={t('app.downloadProgress')} className="shrink-0 border-b border-neutral-800 bg-neutral-900 px-4 py-2 text-xs text-neutral-200">
             <div className="mb-1.5 flex items-center justify-between gap-3">
@@ -1964,7 +2015,7 @@ export default function App() {
         {/* 8. App Auto-Update Modal */}
         <AppUpdateModal
           isOpen={isAppUpdateOpen}
-          onClose={() => setIsAppUpdateOpen(false)}
+          onClose={handleCloseAppUpdate}
           updateState={appUpdateState}
           onCheckUpdate={handleCheckAppUpdate}
           onDownloadUpdate={handleDownloadAppUpdate}

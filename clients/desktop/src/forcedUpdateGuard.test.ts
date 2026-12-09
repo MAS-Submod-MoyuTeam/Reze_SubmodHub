@@ -25,6 +25,19 @@ interface Policy {
   min_client_version?: string;
   enforced?: boolean;
   release_url?: string;
+  suggest_client_version?: string;
+  suggest_lag_major?: number;
+  suggest_lag_minor?: number;
+  suggest_lag_patch?: number;
+}
+
+/** 守卫算出来的建议更新结论（供 React 侧读取）。 */
+interface Suggestion {
+  rule: 'version' | 'lag';
+  dimension?: 'major' | 'minor' | 'patch';
+  target: string;
+  clientVersion: string;
+  serverVersion: string;
 }
 
 interface BootOptions {
@@ -60,7 +73,9 @@ async function boot(options: BootOptions = {}) {
     navigator: Navigator;
     document: Document;
     location: Location;
-    __SUBMODHUB_BOOT__?: { ready: Promise<{ blocked: boolean; clientVersion: string; policy: Policy | null }> };
+    __SUBMODHUB_BOOT__?: {
+      ready: Promise<{ blocked: boolean; clientVersion: string; policy: Policy | null; suggestion: Suggestion | null }>;
+    };
   };
 
   Object.defineProperty(window.navigator, 'language', { value: options.language ?? 'en-US', configurable: true });
@@ -200,6 +215,140 @@ test('版本占位符没被构建替换时放行，并留下可排查的警告',
       result.warnings.some((line) => line.includes('强制更新')),
       `缺少可比较版本时应当警告，实际：${result.warnings.join(' | ')}`
     );
+  } finally {
+    result.close();
+  }
+});
+
+test('建议更新：落后 1 个小版本就建议，但不拦人', async () => {
+  const result = await boot({
+    clientVersion: '0.10.17',
+    policy: {
+      server_version: '0.11.0',
+      enforced: false,
+      min_client_version: '',
+      suggest_lag_major: 1,
+      suggest_lag_minor: 1,
+      suggest_lag_patch: 10,
+    },
+  });
+  try {
+    assert.equal(result.state.blocked, false, '建议更新绝不能拦人');
+    assert.equal(result.overlay, null);
+    assert.equal(result.state.suggestion?.rule, 'lag');
+    assert.equal(result.state.suggestion?.dimension, 'minor');
+    assert.equal(result.state.suggestion?.target, '0.11.0');
+    assert.equal(result.state.suggestion?.clientVersion, '0.10.17');
+    assert.equal(result.state.suggestion?.serverVersion, '0.11.0');
+  } finally {
+    result.close();
+  }
+});
+
+test('建议更新：补丁落后到阈值才建议', async () => {
+  const policy = {
+    server_version: '0.10.20',
+    min_client_version: '',
+    enforced: false,
+    suggest_lag_major: 1,
+    suggest_lag_minor: 1,
+    suggest_lag_patch: 10,
+  };
+  // 0.10.20 与 0.10.10 差 10 个补丁：正好到线。
+  const atLine = await boot({ clientVersion: '0.10.10', policy });
+  try {
+    assert.equal(atLine.state.suggestion?.dimension, 'patch');
+  } finally {
+    atLine.close();
+  }
+  // 差 9 个补丁：还不到线，不打扰。
+  const below = await boot({ clientVersion: '0.10.11', policy });
+  try {
+    assert.equal(below.state.blocked, false);
+    assert.equal(below.state.suggestion, null);
+  } finally {
+    below.close();
+  }
+});
+
+test('建议更新：指定版本优先，且满足后不再提示', async () => {
+  const policy = {
+    server_version: '0.10.20',
+    min_client_version: '',
+    enforced: false,
+    suggest_client_version: '0.11.0',
+    // 落后阈值也在配置里，但既然指定了版本就不再参与判断。
+    suggest_lag_major: 1,
+    suggest_lag_minor: 1,
+    suggest_lag_patch: 1,
+  };
+  const behind = await boot({ clientVersion: '0.10.17', policy });
+  try {
+    assert.equal(behind.state.suggestion?.rule, 'version');
+    assert.equal(behind.state.suggestion?.target, '0.11.0');
+  } finally {
+    behind.close();
+  }
+
+  const satisfied = await boot({ clientVersion: '0.11.0', policy });
+  try {
+    assert.equal(satisfied.state.suggestion, null);
+  } finally {
+    satisfied.close();
+  }
+});
+
+test('建议更新：指定版本高于客户端但落后阈值未触发时，不再退回落后规则', async () => {
+  // 指定版本已经满足（0.10.18 <= 客户端 0.10.19），而补丁只落后 1 个：不该因为
+  // 「落后阈值恰好也很小」反而提示。指定版本存在时它说了算。
+  const result = await boot({
+    clientVersion: '0.10.19',
+    policy: {
+      server_version: '0.10.20',
+      enforced: false,
+      min_client_version: '',
+      suggest_client_version: '0.10.18',
+      suggest_lag_major: 1,
+      suggest_lag_minor: 1,
+      suggest_lag_patch: 1,
+    },
+  });
+  try {
+    assert.equal(result.state.suggestion, null);
+  } finally {
+    result.close();
+  }
+});
+
+test('建议更新：被强制更新拦下时不再给建议', async () => {
+  const result = await boot({
+    clientVersion: '0.10.17',
+    policy: {
+      server_version: '0.10.20',
+      min_client_version: '0.11.0',
+      enforced: true,
+      release_url: 'https://example.test/dl',
+      suggest_lag_major: 1,
+      suggest_lag_minor: 1,
+      suggest_lag_patch: 1,
+    },
+  });
+  try {
+    assert.equal(result.state.blocked, true);
+    assert.equal(result.state.suggestion, null);
+  } finally {
+    result.close();
+  }
+});
+
+test('建议更新：阈值全为 0 等于关闭', async () => {
+  const result = await boot({
+    clientVersion: '0.1.0',
+    policy: { server_version: '0.10.20', enforced: false, min_client_version: '' },
+  });
+  try {
+    assert.equal(result.state.blocked, false);
+    assert.equal(result.state.suggestion, null);
   } finally {
     result.close();
   }

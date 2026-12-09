@@ -319,6 +319,19 @@ type SiteSettings struct {
 	// compares this value with its own build version at startup and shows a
 	// blocking window instead of a UI a newer API can no longer drive.
 	MinClientVersion string `json:"min_client_version,omitempty"`
+	// SuggestClientVersion is the explicit version a client should update to: a
+	// client below it is shown the normal self-update flow with a "suggested"
+	// banner. It never blocks anything — unlike MinClientVersion, the client is
+	// assumed to still work.
+	SuggestClientVersion string `json:"suggest_client_version,omitempty"`
+	// SuggestLag{Major,Minor,Patch} describe how far behind this server a client
+	// may fall before the same suggestion appears, counted in whole major /
+	// minor / patch steps against the running server version. A zero value
+	// disables that dimension, and all three zero means "no lag rule". They are
+	// only consulted when SuggestClientVersion is empty: an explicit floor wins.
+	SuggestLagMajor int `json:"suggest_lag_major,omitempty"`
+	SuggestLagMinor int `json:"suggest_lag_minor,omitempty"`
+	SuggestLagPatch int `json:"suggest_lag_patch,omitempty"`
 	// TagCatalog is the authoritative tag list: main tags with optional children.
 	// The field has no omitempty on purpose — nil means "not configured yet" and
 	// falls back to defaultTagCatalog, while an empty slice is a deliberate (and,
@@ -348,6 +361,12 @@ type SettingsAuditEvent struct {
 	MinClientVersionChanged  bool   `json:"min_client_version_changed,omitempty"`
 	PreviousMinClientVersion string `json:"previous_min_client_version,omitempty"`
 	NewMinClientVersion      string `json:"new_min_client_version,omitempty"`
+	// SuggestChanged records an edit to the non-blocking suggestion policy. The
+	// new values are kept as two short strings so the event stays readable: the
+	// lag triple is meaningless without all three numbers.
+	SuggestChanged    bool   `json:"suggest_changed,omitempty"`
+	NewSuggestVersion string `json:"new_suggest_version,omitempty"`
+	NewSuggestLag     string `json:"new_suggest_lag,omitempty"`
 	// I18nChanged records a UI-copy edit: how many dictionary keys the request
 	// touched and how many overrides remain afterwards.
 	I18nChanged    bool   `json:"i18n_changed,omitempty"`

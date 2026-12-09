@@ -67,12 +67,16 @@ func (s *Store) handleAdminSettings(w http.ResponseWriter, r *http.Request) {
 		// UTF-8, so the old 16 KiB limit left almost no headroom for the rest.
 		r.Body = http.MaxBytesReader(w, r.Body, 65536)
 		var payload struct {
-			GitHubProxyTemplate *string     `json:"github_proxy_template"`
-			GitHubToken         *string     `json:"github_token"`
-			GitHubSyncMaxAge    *string     `json:"github_sync_max_age"`
-			MinClientVersion    *string     `json:"min_client_version"`
-			TagCatalog          *[]TagGroup `json:"tag_catalog"`
-			Revision            *uint64     `json:"revision"`
+			GitHubProxyTemplate  *string     `json:"github_proxy_template"`
+			GitHubToken          *string     `json:"github_token"`
+			GitHubSyncMaxAge     *string     `json:"github_sync_max_age"`
+			MinClientVersion     *string     `json:"min_client_version"`
+			SuggestClientVersion *string     `json:"suggest_client_version"`
+			SuggestLagMajor      *int        `json:"suggest_lag_major"`
+			SuggestLagMinor      *int        `json:"suggest_lag_minor"`
+			SuggestLagPatch      *int        `json:"suggest_lag_patch"`
+			TagCatalog           *[]TagGroup `json:"tag_catalog"`
+			Revision             *uint64     `json:"revision"`
 		}
 		dec := json.NewDecoder(r.Body)
 		dec.DisallowUnknownFields()
@@ -80,8 +84,11 @@ func (s *Store) handleAdminSettings(w http.ResponseWriter, r *http.Request) {
 			writeError(w, 400, "validation_failed", "revision required")
 			return
 		}
-		if payload.GitHubProxyTemplate == nil && payload.GitHubToken == nil && payload.GitHubSyncMaxAge == nil && payload.MinClientVersion == nil && payload.TagCatalog == nil {
-			writeError(w, 400, "validation_failed", "at least one of github_proxy_template, github_token, github_sync_max_age, min_client_version or tag_catalog is required")
+		if payload.GitHubProxyTemplate == nil && payload.GitHubToken == nil && payload.GitHubSyncMaxAge == nil &&
+			payload.MinClientVersion == nil && payload.SuggestClientVersion == nil &&
+			payload.SuggestLagMajor == nil && payload.SuggestLagMinor == nil && payload.SuggestLagPatch == nil &&
+			payload.TagCatalog == nil {
+			writeError(w, 400, "validation_failed", "at least one settings field is required")
 			return
 		}
 
@@ -132,6 +139,34 @@ func (s *Store) handleAdminSettings(w http.ResponseWriter, r *http.Request) {
 			minClientVersion = &normalized
 		}
 
+		// The suggestion policy never blocks anyone, but a wrong number makes the
+		// client nag on every launch, so it is validated with the same care.
+		var suggestClientVersion *string
+		if payload.SuggestClientVersion != nil {
+			normalized, err := normalizeMinClientVersion(*payload.SuggestClientVersion)
+			if err != nil {
+				writeError(w, 400, "invalid_suggest_client_version", err.Error())
+				return
+			}
+			suggestClientVersion = &normalized
+		}
+		for _, lag := range []struct {
+			name  string
+			value *int
+		}{
+			{"suggest_lag_major", payload.SuggestLagMajor},
+			{"suggest_lag_minor", payload.SuggestLagMinor},
+			{"suggest_lag_patch", payload.SuggestLagPatch},
+		} {
+			if lag.value == nil {
+				continue
+			}
+			if *lag.value < 0 || *lag.value > maxSuggestLag {
+				writeError(w, 400, "invalid_suggest_lag", lag.name+" must be between 0 and 999")
+				return
+			}
+		}
+
 		// The catalog is validated before any state changes, so a bad edit never
 		// reaches the stored settings or the mods that reference them.
 		var tagCatalog []TagGroup
@@ -167,6 +202,33 @@ func (s *Store) handleAdminSettings(w http.ResponseWriter, r *http.Request) {
 		minVersionChanged := minClientVersion != nil && *minClientVersion != prev.MinClientVersion
 		if minClientVersion != nil {
 			s.Catalog.Settings.MinClientVersion = *minClientVersion
+		}
+		// Suggestion policy: an explicit floor wins over the lag triple, but both
+		// are stored as given so switching between the two modes never loses the
+		// numbers the admin already typed.
+		suggestChanged := false
+		if suggestClientVersion != nil && *suggestClientVersion != prev.SuggestClientVersion {
+			s.Catalog.Settings.SuggestClientVersion = *suggestClientVersion
+			suggestChanged = true
+		}
+		setSuggestLag := func(target *int, next *int) {
+			if next == nil || *next == *target {
+				return
+			}
+			*target = *next
+			suggestChanged = true
+		}
+		setSuggestLag(&s.Catalog.Settings.SuggestLagMajor, payload.SuggestLagMajor)
+		setSuggestLag(&s.Catalog.Settings.SuggestLagMinor, payload.SuggestLagMinor)
+		setSuggestLag(&s.Catalog.Settings.SuggestLagPatch, payload.SuggestLagPatch)
+		suggestVersionAudit, suggestLagAudit := "", ""
+		if suggestChanged {
+			suggestVersionAudit = s.Catalog.Settings.SuggestClientVersion
+			suggestLagAudit = suggestLagLabel(
+				s.Catalog.Settings.SuggestLagMajor,
+				s.Catalog.Settings.SuggestLagMinor,
+				s.Catalog.Settings.SuggestLagPatch,
+			)
 		}
 		if payload.GitHubSyncMaxAge != nil {
 			s.Catalog.Settings.GitHubSyncMaxAge = maxAge
@@ -217,6 +279,9 @@ func (s *Store) handleAdminSettings(w http.ResponseWriter, r *http.Request) {
 			MinClientVersionChanged:  minVersionChanged,
 			PreviousMinClientVersion: prev.MinClientVersion,
 			NewMinClientVersion:      s.Catalog.Settings.MinClientVersion,
+			SuggestChanged:           suggestChanged,
+			NewSuggestVersion:        suggestVersionAudit,
+			NewSuggestLag:            suggestLagAudit,
 		})
 
 		// A new proxy or token invalidates any backoff learned under the old
@@ -261,6 +326,10 @@ func (s *Store) siteSettingsLocked() siteSettingsResponse {
 		GitHubSyncMaxAge:       s.GitHubSyncMaxAge.String(),
 		GitHubSyncMaxAgeLocked: s.GitHubSyncMaxAgeOverride != nil,
 		MinClientVersion:       s.Catalog.Settings.MinClientVersion,
+		SuggestClientVersion:   s.Catalog.Settings.SuggestClientVersion,
+		SuggestLagMajor:        s.Catalog.Settings.SuggestLagMajor,
+		SuggestLagMinor:        s.Catalog.Settings.SuggestLagMinor,
+		SuggestLagPatch:        s.Catalog.Settings.SuggestLagPatch,
 		TagCatalog:             s.effectiveTagCatalogLocked(),
 		Revision:               s.Catalog.Settings.Revision,
 		MasterKeyConfigured:    s.DeliverySecrets != nil,
@@ -372,6 +441,17 @@ func resolveGitHubSyncMaxAge(stored string) time.Duration {
 	return parsed
 }
 
+// maxSuggestLag bounds how far behind a client may be counted in the suggestion
+// rule. A larger number is a typo: the site would never reach it before the
+// client fell below the forced-update threshold anyway.
+const maxSuggestLag = 999
+
+// suggestLagLabel renders the lag triple for the audit trail ("1/1/10"), where 0
+// means that dimension is off.
+func suggestLagLabel(major, minor, patch int) string {
+	return fmt.Sprintf("%d/%d/%d", major, minor, patch)
+}
+
 // normalizeMinClientVersion validates the forced-update threshold typed into
 // the settings page and stores it in canonical form.
 //
@@ -480,6 +560,16 @@ type siteSettingsResponse struct {
 	// is off. It is echoed even when empty so the settings page can render the
 	// current state instead of inferring it from an absent field.
 	MinClientVersion string `json:"min_client_version"`
+	// SuggestClientVersion is the explicit "suggest an update" floor. It is only
+	// consulted when non-empty; the lag triple below decides otherwise.
+	SuggestClientVersion string `json:"suggest_client_version"`
+	// SuggestLag{Major,Minor,Patch} are how far behind the running server version
+	// a client may fall before the same suggestion appears, in whole steps.
+	// Always present (0 = that dimension is off), so the page never has to treat
+	// an absent field as "0" or as "unknown".
+	SuggestLagMajor int `json:"suggest_lag_major"`
+	SuggestLagMinor int `json:"suggest_lag_minor"`
+	SuggestLagPatch int `json:"suggest_lag_patch"`
 	// TagCatalog is the effective catalog (defaults when nothing was saved yet).
 	TagCatalog          []TagGroup `json:"tag_catalog"`
 	MasterKeyConfigured bool       `json:"master_key_configured"`
