@@ -51,6 +51,10 @@ export const zhAuthor: Record<string, string> = {
   'tagCatalog.childAria': '为 {name} 添加子标签',
   'tagCatalog.childAdd': '添加',
   'tagCatalog.childCap': '子标签已达上限',
+  'tagCatalog.loginRequired': '登录后可见',
+  'tagCatalog.loginRequiredAria': '标签 {name}：登录后可见',
+  'tagCatalog.loginRequiredHint': '开启后：未登录访客看不到带此标签的模组；已登录用户默认不显示，需要在标签筛选里包含该标签；客户端完全看不到，只能通过分享链接打开。子标签自动继承这个设置。',
+  'tagCatalog.loginRequiredInherited': '子标签继承',
   'tagCatalog.footnote': '保存后，删掉的标签会从模组上一起移除。每个模组至少要留一个标签，请让作者重新选。',
   'tagCatalog.restore': '恢复',
   'tagCatalog.saving': '保存中…',
@@ -181,7 +185,6 @@ export const zhAuthor: Record<string, string> = {
   'login.password': '密码',
   'login.submitting': '正在登录…',
   'login.submit': '登录',
-  'login.roleNote': '换角色后界面会跟着变；能不能操作由服务器判断。',
 
   // ── 依赖名称选择 DependencyNamePicker ────────────────────────────
   'dependency.placeholder': '输入依赖名称或选择站内模组',

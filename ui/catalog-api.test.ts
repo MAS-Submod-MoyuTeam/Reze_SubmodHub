@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
-import { fetchDownloadDescriptor, fetchModVersion, fetchPublishedCatalog, fetchSpriteManifest, fetchSpriteSets, fetchVerifiedArchive, fetchVerifiedSpriteSelection } from './catalog-api';
+import { fetchDownloadDescriptor, fetchModVersion, fetchPublishedCatalog, fetchPublishedMod, fetchSpriteManifest, fetchSpriteSets, fetchVerifiedArchive, fetchVerifiedSpriteSelection } from './catalog-api';
 
 test('external archive requires declared origin and omits credentials', async () => {
  const bytes=new TextEncoder().encode('zip');const hash=createHash('sha256').update(bytes).digest('hex');
@@ -334,4 +334,35 @@ test('a rejected completion report never fails a verified download', async () =>
   };
   const archive = await fetchVerifiedArchive('v1', '/api/v1', fetcher as typeof fetch);
   assert.equal(archive.sha256, hash);
+});
+
+test('fetchPublishedMod loads one mod by id with its latest version', async () => {
+  const urls: string[] = [];
+  const fetcher = async (input: RequestInfo | URL) => {
+    const url = String(input);
+    urls.push(url);
+    if (url.endsWith('/mods/mod_hidden')) {
+      return Response.json({ id: 'mod_hidden', title: 'Hidden', tags: ['限制'], latest_version_id: 'v_hidden', summary: { zh: '说明' } });
+    }
+    if (url.endsWith('/mods/mod_hidden/versions/v_hidden')) {
+      return Response.json({ id: 'v_hidden', mod_id: 'mod_hidden', version: '1.0.0', state: 'published', size_bytes: 1, sha256: 'a'.repeat(64) });
+    }
+    return new Response(JSON.stringify({ code: 'not_found' }), { status: 404 });
+  };
+
+  const entry = await fetchPublishedMod('mod_hidden', 'https://api.example/api/v1', fetcher as typeof fetch);
+  assert.deepEqual(urls, [
+    'https://api.example/api/v1/mods/mod_hidden',
+    'https://api.example/api/v1/mods/mod_hidden/versions/v_hidden',
+  ]);
+  assert.equal(entry.mod.id, 'mod_hidden');
+  assert.deepEqual(entry.mod.summary, { zh: '说明' });
+  assert.equal(entry.version.id, 'v_hidden');
+
+  // 未列出的模组按 id 取不到时，错误码要原样抛给调用方（深链据此提示「已不在目录中」）。
+  await assert.rejects(fetchPublishedMod('mod_gone', '/api/v1', fetcher as typeof fetch), /not_found/);
+
+  // 服务端返回的 id 与请求不一致时不接受，避免把别的模组塞进详情。
+  const mismatched = async () => Response.json({ id: 'mod_other', latest_version_id: 'v' });
+  await assert.rejects(fetchPublishedMod('mod_hidden', '/api/v1', mismatched as typeof fetch), /invalid_mod_response/);
 });

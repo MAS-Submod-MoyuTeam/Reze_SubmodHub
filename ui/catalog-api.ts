@@ -206,6 +206,25 @@ export async function fetchPublishedCatalog(base = '/api/v1', fetcher: typeof fe
   }));
 }
 
+/**
+ * 按 id 读一个已发布模组及其最新版本。
+ *
+ * 目录里没有它时（「登录后可见」的模组对匿名读者不下发）只有分享链接与 Web 的
+ * 「在客户端中打开」会走到这里：服务端对详情保留 unlisted 语义，按 id 仍然可读。
+ * 服务端说找不到就抛它给的错误码，调用方据此区分「链接失效」与「网络失败」。
+ */
+export async function fetchPublishedMod(
+  modID: string,
+  base = '/api/v1',
+  fetcher: typeof fetch = fetch,
+): Promise<CatalogEntry> {
+  const root = base.replace(/\/$/, '');
+  const mod = await readJSON(await fetcher(`${root}/mods/${encodeURIComponent(modID)}`)) as CatalogMod;
+  if (!mod || mod.id !== modID || !mod.latest_version_id) throw new Error('invalid_mod_response');
+  const version = await fetchModVersion(modID, mod.latest_version_id, base, fetcher);
+  return { mod: normalizeCatalogMod(mod), version };
+}
+
 export async function fetchModVersion(
   modID: string,
   versionID: string,

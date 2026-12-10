@@ -25,6 +25,12 @@ export interface TagGroup {
   name: string;
   displayName?: LocalizedText;
   description?: LocalizedText;
+  /**
+   * 主标签的「登录后可见」。子标签没有自己的开关，一律继承主标签：
+   * 判断某个名称是否受限时用 `restrictedTagOwners`，不要只看这一层。
+   * 未登录读到的目录里根本不会有受限主标签，所以这里为真只出现在登录态。
+   */
+  loginRequired?: boolean;
   children?: TagChild[];
 }
 
@@ -79,19 +85,63 @@ function normalizeChildren(raw: unknown): TagChild[] | undefined {
   });
 }
 
-function normalizeGroups(raw: unknown): TagGroup[] {
+/**
+ * 把服务端下发的目录收敛成前端形状（camelCase）。
+ *
+ * 这是**唯一的读取归一化入口**：公开目录（`/tags`）与管理端设置（`/admin/settings`
+ * 的 `tag_catalog`）都是 snake_case，任何一处忘了归一化，`display_name` 或
+ * `login_required` 就会在回传时被静默丢掉——最坏情况是保存一次目录就把显示名清空。
+ */
+export function normalizeTagGroups(raw: unknown): TagGroup[] {
   if (!Array.isArray(raw)) throw new Error('invalid_tag_catalog_response');
   return raw.map((entry) => {
-    const group = entry as { name?: unknown; display_name?: unknown; description?: unknown; children?: unknown };
+    const group = entry as { name?: unknown; display_name?: unknown; description?: unknown; login_required?: unknown; children?: unknown };
     const normalized: TagGroup = { name: normalizeName(group?.name) };
     const displayName = normalizeText(group.display_name);
     if (displayName) normalized.displayName = displayName;
     const description = normalizeText(group?.description);
     if (description) normalized.description = description;
+    if (group?.login_required === true) normalized.loginRequired = true;
     const children = normalizeChildren(group?.children);
     if (children) normalized.children = children;
     return normalized;
   });
+}
+
+/** 目录条目的写入形状：服务端只认 snake_case，camelCase 会被当成未知字段拒绝。 */
+export interface TagChildWire {
+  name: string;
+  display_name?: LocalizedText;
+  description?: LocalizedText;
+}
+
+export interface TagGroupWire extends TagChildWire {
+  login_required?: boolean;
+  children?: TagChildWire[];
+}
+
+function toWireTag(tag: {
+  name: string;
+  displayName?: LocalizedText;
+  description?: LocalizedText;
+  loginRequired?: boolean;
+  children?: readonly TagChild[];
+}): TagGroupWire {
+  const wire: TagGroupWire = { name: tag.name };
+  if (tag.displayName) wire.display_name = { ...tag.displayName };
+  if (tag.description) wire.description = { ...tag.description };
+  if (tag.loginRequired === true) wire.login_required = true;
+  if (tag.children) wire.children = tag.children.map((entry) => toWireTag(entry));
+  return wire;
+}
+
+/**
+ * 回写目录时的序列化。camelCase 只活在前端：服务端用
+ * `DisallowUnknownFields` 解码，`loginRequired` 会让整个 PATCH 失败，
+ * 而错误信息只会说「revision required」，很难联想到这里。
+ */
+export function toTagGroupWire(groups: readonly TagGroup[]): TagGroupWire[] {
+  return groups.map((group) => toWireTag(group));
 }
 
 /**
@@ -105,7 +155,7 @@ export async function fetchTagCatalog(base = '/api/v1', fetcher: typeof fetch = 
     revision?: unknown;
   };
   const revision = typeof payload?.revision === 'number' ? payload.revision : 0;
-  return { groups: normalizeGroups(payload?.groups), revision };
+  return { groups: normalizeTagGroups(payload?.groups), revision };
 }
 
 /** 目录里的全部名称（主标签在前、子标签随后），用于判断某个名称是否还存在。 */
@@ -164,4 +214,25 @@ export function resolveTagName(name: string, displayNames: ReadonlyMap<string, L
 /** 子标签名称列表，扁平存储与校验用。 */
 export function tagChildNames(group: TagGroup): string[] {
   return (group.children ?? []).map((child) => child.name);
+}
+
+/**
+ * 受限标签名 → 它所属的主标签名（主标签映射到自己）。
+ *
+ * 「登录后可见」只配在主标签上，子标签自动继承。模组存的是扁平名称，所以
+ * 判断一个模组是否受限、以及用户是否已经显式放行，都要先回到主标签。
+ */
+export function restrictedTagOwners(groups: readonly TagGroup[]): Map<string, string> {
+  const owners = new Map<string, string>();
+  for (const group of groups) {
+    if (group.loginRequired !== true) continue;
+    owners.set(group.name, group.name);
+    for (const child of group.children ?? []) owners.set(child.name, group.name);
+  }
+  return owners;
+}
+
+/** 受限标签名集合（含子标签）；只关心「是否受限」时用它。 */
+export function restrictedTagNames(groups: readonly TagGroup[]): Set<string> {
+  return new Set(restrictedTagOwners(groups).keys());
 }

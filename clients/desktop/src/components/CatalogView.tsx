@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { ModSummary, InstalledItem, Installation } from '../types/client';
 import type { DownloadProgress } from '../../../../ui/catalog-api';
-import { fetchTagCatalog, type TagGroup } from '../../../../ui/tags-api';
+import { fetchTagCatalog, restrictedTagOwners, type TagGroup } from '../../../../ui/tags-api';
 import { darkSegmentClass } from './segmentStyles';
 import {
   EMPTY_TAG_FILTER,
@@ -19,6 +19,7 @@ import {
   buildTagFilterRows,
   describeTagFilter,
   matchesTagFilter,
+  passesLoginGate,
   toggleTagFilter,
   type TagFilterStates,
 } from '../../../../ui/tag-filter';
@@ -120,6 +121,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   }, []);
 
   const tagFilterRows = useMemo(() => buildTagFilterRows(tagGroups, allTags), [tagGroups, allTags]);
+  const restrictedOwners = useMemo(() => restrictedTagOwners(tagGroups), [tagGroups]);
   const activeTagCount = activeTagFilterCount(tagFilter);
 
   // Filtered mods
@@ -135,6 +137,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       }
       // 标签筛选：每个包含标签都要在，任一排除标签在就不显示。
       if (!matchesTagFilter(mod.tags, tagFilter)) {
+        return false;
+      }
+      // 「登录后可见」的模组对客户端本就不下发（客户端不带登录态，服务端按匿名
+      // 处理）；再挡一次是为了服务端策略万一放宽时，客户端也不会默认放出受限内容。
+      if (!passesLoginGate(mod.tags, tagFilter, restrictedOwners)) {
         return false;
       }
       // Search query
@@ -153,7 +160,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       // 界面上的开关一直是禁用的。这里不写任何猜测性判断，也不留永远不会执行的死分支。
       return true;
     });
-  }, [mods, selectedCategory, selectedPlatform, tagFilter, searchQuery]);
+  }, [mods, selectedCategory, selectedPlatform, tagFilter, searchQuery, restrictedOwners]);
 
   // 页数每次渲染都按命中总数收敛：切回更宽的筛选时，页数会被夹到结果能覆盖的上限，
   // 不会把用户从没滚动加载过的条目一次塞回首屏。

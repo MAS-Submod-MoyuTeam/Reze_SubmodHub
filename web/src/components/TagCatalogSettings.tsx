@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, ChevronDown, ChevronRight, ChevronUp, Languages, RefreshCw, Trash2, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, ChevronUp, Languages, Lock, RefreshCw, Trash2, X } from 'lucide-react';
 import { readSession } from '../../../ui/auth-api';
 import { updateSettings, type SiteSettings } from '../../../ui/settings-api';
 import { MAX_TAG_DESCRIPTION_LENGTH, type TagChild, type TagGroup } from '../../../ui/tags-api';
@@ -109,12 +109,16 @@ export function tagDisplayNamesIssue(text: LocalizedText | undefined): TagRuleIs
 }
 
 function cloneGroups(groups: TagGroup[]): TagGroup[] {
-  return groups.map((group) => ({
-    name: group.name,
-    displayName: group.displayName ? { ...group.displayName } : undefined,
-    description: group.description ? { ...group.description } : undefined,
-    children: group.children ? group.children.map((child) => ({ ...child })) : undefined,
-  }));
+  return groups.map((group) => {
+    // 只写有的字段：`loginRequired: undefined` 也会让 `'loginRequired' in group`
+    // 为真，保存载荷与差异比较都得靠「没有这个键」表示不受限。
+    const clone: TagGroup = { name: group.name };
+    if (group.displayName) clone.displayName = { ...group.displayName };
+    if (group.description) clone.description = { ...group.description };
+    if (group.loginRequired === true) clone.loginRequired = true;
+    if (group.children) clone.children = group.children.map((child) => ({ ...child }));
+    return clone;
+  });
 }
 
 function catalogNames(groups: TagGroup[]): Set<string> {
@@ -225,6 +229,19 @@ export function setChildDisplayName(groups: TagGroup[], parent: string, child: s
       }
       : group
   )));
+}
+
+/**
+ * 打开/关闭某个主标签的「登录后可见」。子标签没有自己的开关：一旦主标签受限，
+ * 它的全部子标签也随之受限（服务端与两端 UI 都按这个继承关系判断）。
+ */
+export function setMainLoginRequired(groups: TagGroup[], parent: string, value: boolean): TagGroup[] {
+  return cloneGroups(groups).map((group) => {
+    if (group.name !== parent) return group;
+    if (value) group.loginRequired = true;
+    else delete group.loginRequired;
+    return group;
+  });
 }
 
 /** 上移/下移主标签；越界时原样返回。 */
@@ -488,6 +505,30 @@ export const TagCatalogSettings: React.FC<Props> = ({ apiBase, groups, revision,
                     <span className="text-xs font-medium text-neutral-900">#{group.name}</span>
                     {children.length > 0 ? (
                       <span className="text-[10px] tabular-nums text-neutral-400">{children.length}</span>
+                    ) : null}
+                    {/*
+                      每个主标签一个「登录后可见」开关。子标签没有独立开关：
+                      打开后整组（含全部子标签）对未登录访客隐藏，已登录用户默认排除。
+                    */}
+                    <button
+                      type="button"
+                      aria-pressed={group.loginRequired === true}
+                      aria-label={t('tagCatalog.loginRequiredAria', { name: group.name })}
+                      title={t('tagCatalog.loginRequiredHint')}
+                      data-testid={`tag-login-required-${group.name}`}
+                      onClick={() => setDraft(setMainLoginRequired(draft, group.name, group.loginRequired !== true))}
+                      className={[
+                        'inline-flex items-center gap-0.5 rounded border px-1 py-0.5 text-[10px] transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600',
+                        group.loginRequired === true
+                          ? 'border-amber-300 bg-amber-50 text-amber-700'
+                          : 'border-neutral-200 text-neutral-500 hover:border-amber-300 hover:text-amber-700',
+                      ].join(' ')}
+                    >
+                      <Lock className="w-2.5 h-2.5" aria-hidden="true" />
+                      {t('tagCatalog.loginRequired')}
+                    </button>
+                    {group.loginRequired === true && children.length > 0 ? (
+                      <span className="text-[10px] text-amber-700">{t('tagCatalog.loginRequiredInherited')}</span>
                     ) : null}
                   </div>
                   {localizedFields(

@@ -29,7 +29,13 @@ type TagGroup struct {
 	Name        string        `json:"name"`
 	DisplayName LocalizedText `json:"display_name,omitempty"`
 	Description LocalizedText `json:"description,omitempty"`
-	Children    []TagChild    `json:"children,omitempty"`
+	// LoginRequired marks a whole group as "only visible after login". A mod
+	// carrying this tag (or any child of it) is left out of the anonymous
+	// catalog, and a logged-in reader's UI hides it until that tag is
+	// explicitly included. Children inherit the flag: TagChild has no field of
+	// its own, so a child can never disagree with its parent.
+	LoginRequired bool       `json:"login_required,omitempty"`
+	Children      []TagChild `json:"children,omitempty"`
 }
 
 // TagChild is a child tag. It is a full tag (name + localized display name and
@@ -128,9 +134,10 @@ func cloneTagCatalog(groups []TagGroup) []TagGroup {
 	out := make([]TagGroup, len(groups))
 	for i, group := range groups {
 		out[i] = TagGroup{
-			Name:        group.Name,
-			DisplayName: group.DisplayName.clone(),
-			Description: group.Description.clone(),
+			Name:          group.Name,
+			DisplayName:   group.DisplayName.clone(),
+			Description:   group.Description.clone(),
+			LoginRequired: group.LoginRequired,
 		}
 		if len(group.Children) > 0 {
 			children := make([]TagChild, len(group.Children))
@@ -282,7 +289,7 @@ func normalizeTagCatalog(input []TagGroup) ([]TagGroup, error) {
 		if len(group.Children) > maxTagChildren {
 			return nil, violation("invalid_tag_catalog", "主标签 %q 下的子标签最多 %d 个", name, maxTagChildren)
 		}
-		normalized := TagGroup{Name: name, DisplayName: displayName, Description: description}
+		normalized := TagGroup{Name: name, DisplayName: displayName, Description: description, LoginRequired: group.LoginRequired}
 		for _, raw := range group.Children {
 			child, err := normalizeTagName(raw.Name)
 			if err != nil {
@@ -321,6 +328,38 @@ func tagCatalogNames(catalog []TagGroup) map[string]bool {
 		}
 	}
 	return names
+}
+
+// tagCatalogRestrictedNames flattens the login-required groups into the set of
+// tag names an anonymous reader must not see. Children are in the set because
+// they inherit their parent's flag: a mod normally carries the parent too
+// (normalizeModTags adds it), but the rule must not depend on that.
+func tagCatalogRestrictedNames(catalog []TagGroup) map[string]bool {
+	restricted := make(map[string]bool, len(catalog))
+	for _, group := range catalog {
+		if !group.LoginRequired {
+			continue
+		}
+		restricted[group.Name] = true
+		for _, child := range group.Children {
+			restricted[child.Name] = true
+		}
+	}
+	return restricted
+}
+
+// modLoginRestricted reports whether any tag on the mod belongs to a
+// login-required group.
+func modLoginRestricted(mod Mod, restricted map[string]bool) bool {
+	if len(restricted) == 0 {
+		return false
+	}
+	for _, tag := range mod.Tags {
+		if restricted[tag] {
+			return true
+		}
+	}
+	return false
 }
 
 // pruneModTagsForCatalogLocked removes every tag the given catalog no longer
@@ -375,7 +414,7 @@ func tagCatalogEqual(a, b []TagGroup) bool {
 	for i := range a {
 		// Descriptions and display names are part of the catalog: editing one
 		// changes what every chooser reads, so it has to count as a change.
-		if a[i].Name != b[i].Name || !localizedEqual(a[i].DisplayName, b[i].DisplayName) || !localizedEqual(a[i].Description, b[i].Description) {
+		if a[i].Name != b[i].Name || a[i].LoginRequired != b[i].LoginRequired || !localizedEqual(a[i].DisplayName, b[i].DisplayName) || !localizedEqual(a[i].Description, b[i].Description) {
 			return false
 		}
 		if len(a[i].Children) != len(b[i].Children) {
@@ -390,9 +429,14 @@ func tagCatalogEqual(a, b []TagGroup) bool {
 	return true
 }
 
-// publicTagCatalog exposes the catalog to anonymous clients so the author picker
-// and the catalog filters share one source of truth. Revision lets a client
-// notice that the admin changed the catalog.
+// publicTagCatalog exposes the catalog to readers so the author picker and the
+// catalog filters share one source of truth. Revision lets a client notice that
+// the admin changed the catalog.
+//
+// The catalog has two viewers: an anonymous reader never learns that a
+// login-required tag exists (the desktop / Android client reads this endpoint
+// without a session, so the tag is simply absent there), while a logged-in
+// reader gets the tag back with `login_required` and defaults it to excluded.
 //
 // The localized objects are always sent whole: the client owns the language
 // choice and may render two languages side by side. ?lang= (or Accept-Language)
@@ -403,6 +447,9 @@ func (s *Store) publicTagCatalog(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 405, "method_not_allowed", "method not allowed")
 		return
 	}
+	// The session lookup happens before the read lock: readSession takes it too,
+	// and nesting read locks in front of a waiting writer can deadlock.
+	_, loggedIn := s.readSession(r)
 	s.mu.RLock()
 	groups := s.effectiveTagCatalogLocked()
 	revision := s.Catalog.Settings.Revision
@@ -411,7 +458,7 @@ func (s *Store) publicTagCatalog(w http.ResponseWriter, r *http.Request) {
 	// author picker and the catalog filters on a retired tag list.
 	w.Header().Set("Cache-Control", "no-store")
 	lang := resolveLanguage(r)
-	writeJSON(w, 200, map[string]any{"groups": publicTagGroups(groups, lang), "revision": revision, "lang": lang})
+	writeJSON(w, 200, map[string]any{"groups": publicTagGroups(groups, lang, loggedIn), "revision": revision, "lang": lang})
 }
 
 // publicTagWire is one catalog entry as a client reads it: the full localized
@@ -420,6 +467,7 @@ type publicTagWire struct {
 	Name            string               `json:"name"`
 	DisplayName     LocalizedText        `json:"display_name,omitempty"`
 	Description     LocalizedText        `json:"description,omitempty"`
+	LoginRequired   bool                 `json:"login_required,omitempty"`
 	Label           string               `json:"label"`
 	DescriptionText string               `json:"description_text,omitempty"`
 	Children        []publicChildTagWire `json:"children,omitempty"`
@@ -451,13 +499,20 @@ func tagLabel(name string, display LocalizedText, lang string) string {
 	return name
 }
 
-func publicTagGroups(groups []TagGroup, lang string) []publicTagWire {
-	out := make([]publicTagWire, len(groups))
-	for i, group := range groups {
+// publicTagGroups renders the catalog for one viewer. `includeRestricted`
+// false drops login-required groups entirely: leaving them in with a flag would
+// still tell an anonymous reader that a hidden category exists.
+func publicTagGroups(groups []TagGroup, lang string, includeRestricted bool) []publicTagWire {
+	out := make([]publicTagWire, 0, len(groups))
+	for _, group := range groups {
+		if group.LoginRequired && !includeRestricted {
+			continue
+		}
 		wire := publicTagWire{
 			Name:            group.Name,
 			DisplayName:     group.DisplayName,
 			Description:     group.Description,
+			LoginRequired:   group.LoginRequired,
 			Label:           tagLabel(group.Name, group.DisplayName, lang),
 			DescriptionText: group.Description.For(lang),
 		}
@@ -470,7 +525,7 @@ func publicTagGroups(groups []TagGroup, lang string) []publicTagWire {
 				DescriptionText: child.Description.For(lang),
 			})
 		}
-		out[i] = wire
+		out = append(out, wire)
 	}
 	return out
 }

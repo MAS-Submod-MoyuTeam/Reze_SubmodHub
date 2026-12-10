@@ -320,20 +320,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialSession?:
     try {
       const session = await loginFlarumRequest(username, password, base);
       applySession(session);
+      // 「登录后可见」的标签与模组只对登录者下发：登录后必须重拉目录，
+      // 否则用户会停在登录前那份匿名目录上，直到手动刷新才看得到。
+      await reloadCatalog();
       showToast('success', t('toast.loginOk'));
       return true;
     } catch (error) {
       showToast('error', t('toast.loginFailed', { error: error instanceof Error ? error.message : 'unknown_error' }));
       return false;
     }
-  }, [applySession, showToast]);
+  }, [applySession, reloadCatalog, showToast]);
 
   const logout = useCallback(() => {
     const base = apiBase();
     logoutRequest(csrfToken, base)
-      .then(() => { applySession({ user: null, roles: [], csrf_token: '' }); showToast('info', t('toast.logoutOk')); })
+      .then(() => {
+        applySession({ user: null, roles: [], csrf_token: '' });
+        // 退出后重新拉一次：受限模组与标签必须立刻从目录里消失，不能等刷新。
+        void reloadCatalog();
+        showToast('info', t('toast.logoutOk'));
+      })
       .catch((error) => showToast('error', t('toast.logoutFailed', { error: error instanceof Error ? error.message : 'unknown_error' })));
-  }, [applySession, csrfToken, showToast]);
+  }, [applySession, csrfToken, reloadCatalog, showToast]);
 
   const getModWithVersions = useCallback(
     (modId: string) => {

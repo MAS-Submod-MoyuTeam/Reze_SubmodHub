@@ -84,9 +84,9 @@
 
 | 方法与路径 | 权限 | 请求/结果 |
 | --- | --- | --- |
-| `GET /mods` | 公开 | `q,category,platform,tag,cursor,limit`；分页 `ModSummary` |
-| `GET /tags` | 公开 | `{groups:[{name,description,children:[{name,description}]}],revision}`；站点标签目录（读取失败时前端回退到模组聚合），不缓存 |
-| `GET /mods/{mod_id}` | 公开 | `ModDetail`，含已发布版本摘要 |
+| `GET /mods` | 公开 | `q,category,platform,tag,cursor,limit`；分页 `ModSummary`。匿名请求不返回带「登录后可见」标签的模组；登录后返回，由前端默认排除 |
+| `GET /tags` | 公开 | `{groups:[{name,description,login_required,children:[{name,description}]}],revision}`；站点标签目录（读取失败时前端回退到模组聚合），不缓存。匿名请求里整组受限标签不出现 |
+| `GET /mods/{mod_id}` | 公开 | `ModDetail`，含已发布版本摘要；按 id 可读（unlisted），不受标签可见性影响 |
 | `GET /mods/{mod_id}/versions/{version_id}` | 公开 | `ModVersion` 与扫描摘要 |
 | `GET /versions/{version_id}/download` | 公开 | `{url,expires_at,sha256,size_bytes,delivery_type,node_id,allowed_download_origins,completion_token,fallback_reason?}`；普通包可为外部HTTPS直链，精灵包本地；不缓存描述 |
 | `POST /versions/{version_id}/download-complete` | 持一次尝试token | `{completion_token,sha256,size_bytes}`；一小时内当前进程幂等接受客户端完成报告，指标每15秒批量保存；重启使旧token失效；版本报告去重满时429，仅影响报告；直链交付（描述 `delivery_type` 非 `builtin`）的完成回执计入展示用的 `downloads_count`，内置交付的回执只计客户端报告、不重复计下载；不能冒充独立交付审计 |
@@ -382,6 +382,7 @@ journal 事务阶段为 `planned -> prepared -> applying -> committing -> commit
 - 组合：多个包含标签是 **AND**（必须同时带齐每一个）；任一排除标签命中就不显示。因此多选只会收窄结果。
 - 空结果：标签筛选生效且无命中时，空状态必须说明是哪些标签（`包含 #A #B · 排除 #C`），并给出只清标签的入口，不得只留一个连搜索/分类/平台一起清掉的按钮。
 - 目录来源：抽屉顺序与主/子层级取自 `GET /tags`；目录读取失败时退回按已发布模组聚合出的标签，并在抽屉里如实说明，不因此让筛选不可用。目录里已删除但存量模组仍在用的标签追加在目录之后，用虚线边框标出，仍可选。
+- 登录后可见：受限标签在抽屉里带锁标记（`data-tag-login-required="true"`），未选时不显示对应模组；切成「包含」才出现，清空筛选回到隐藏。可访问名在标签名/状态/描述之后再念一句「默认不显示」。
 
 ### 标签目录（公开 + 作者端）
 标签只能从站点目录里多选，作者不能创建新标签，且**每个模组至少一个标签**。
@@ -397,6 +398,17 @@ journal 事务阶段为 `planned -> prepared -> applying -> committing -> commit
 - 错误码：`400 tags_required`（一个都没选）、`400 invalid_tags`（目录外名称）、`400 too_many_tags`（超过 8 个）、`400 invalid_tag_catalog`（管理员目录不合法）。
 - 管理员删掉某个标签并保存目录时，服务端在同一事务里把该标签从模组上移除（审计事件带 `tags_changed` 与 `pruned_mod_tags`）。因此存量模组可能暂时没有标签，作者/管理员下次保存该模组时必须补选。
 
+### 登录后可见标签
+
+主标签可以带 `login_required: true`；子标签没有自己的开关，**自动继承**主标签的设置。设置入口在「系统设置 → 标签目录」每个主标签行上的开关，打开后该行标注「子标签继承」。
+
+- 带受限标签（主标签或其任一子标签）的模组，也就是「登录后可见模组」。判据是模组的 `tags` 与 `{受限主标签及其全部子标签}` 有交集。
+- 未登录：`GET /tags` 里整组受限标签**不出现**（不是带标记下发），`GET /mods` 不返回受限模组。客户端不带登录态，因此目录与标签抽屉里完全看不到它们。
+- 已登录：`GET /tags` 正常返回并带 `login_required: true`，`GET /mods` 也返回受限模组，由前端**默认排除**：筛选状态里没有该标签时一概不显示，用户把该标签（或其主标签）切成「包含」才出现。清空筛选回到默认，重新隐藏。
+- Web 目录在默认排除生效时**不显示任何提示、计数或入口**：受限内容就是默认不出现，页面不引导用户去标签筛选里把它翻出来；抽屉里受限标签带锁标记，可访问名一并念出这条规则。
+- 详情保留 unlisted 语义：`GET /mods/{id}`、`/versions`、`/images` 按 id 仍可读，不因标签可见性返回 404。这是 Web「在客户端中打开」与分享链接唯一的入口：客户端目录里没有该模组时按 id 拉一次详情并直接打开，**不写回目录**（写回等于把它重新公开进列表与搜索）。
+- 设置文档里没有这个字段就是不受限，无需迁移脚本；`login_required` 只影响目录与列表的可见性，不影响下载、安装与审核链路。
+
 ### 管理端 GitHub API 令牌
 `GET /api/v1/admin/settings` 返回 `github_proxy_template`、`github_token_configured`、`github_token_encrypted`、`github_token_hint`（末四位）、`github_sync_max_age`（当前生效的检查更新窗口）、`min_client_version`（客户端强制更新阈值，空串表示关闭）、`suggest_client_version` / `suggest_lag_major` / `suggest_lag_minor` / `suggest_lag_patch`（建议更新口径，见 `GET /client-policy`）、`tag_catalog`（当前生效的标签目录）、`master_key_configured`、`revision`，**永不回显令牌本身**。`PATCH` 可带 `github_sync_max_age`（Go duration；空串恢复默认 60 分钟，`0` 关闭自动刷新）。
 
@@ -406,7 +418,9 @@ journal 事务阶段为 `planned -> prepared -> applying -> committing -> commit
 - `rate_limit`：GitHub 在最近一次响应里回报的官方配额（`limit`、`used`、可选 `reset_at`、`observed_at`）。它包含其他共用同一把令牌的服务，但只在回源之后才更新；代理摘掉 `X-Ratelimit-*` 响应头、或令牌刚换上还没发过请求时，该字段缺失，此时前端应显示「等待下一次回源」而不是 0。
 
 `PATCH /api/v1/admin/settings` 接受 `{ github_proxy_template?, github_token?, github_sync_max_age?, min_client_version?, suggest_client_version?, suggest_lag_major?, suggest_lag_minor?, suggest_lag_patch?, tag_catalog?, revision }`：
-- `tag_catalog` 整份替换标签目录，格式同 `GET /api/v1/tags` 的 `groups`（子标签是 `{name,description}` 对象，不是裸字符串）；服务端 trim、去重并按规则校验（空目录、超长、跨层级重名、`,#`、控制字符、描述超长均返回 400 `invalid_tag_catalog`），保存后同步清理模组上已不存在的标签。只改描述也算一次目录变更（审计 `tags_changed`）。
+- `tag_catalog` 整份替换标签目录，格式同 `GET /api/v1/tags` 的 `groups`（子标签是 `{name,description}` 对象，不是裸字符串；主标签可带 `login_required: true`，子标签不带这个字段）；服务端 trim、去重并按规则校验（空目录、超长、跨层级重名、`,#`、控制字符、描述超长均返回 400 `invalid_tag_catalog`），保存后同步清理模组上已不存在的标签。只改描述或只改 `login_required` 也算一次目录变更（审计 `tags_changed`）。
+
+- 标签目录在管理设置里**上下行都是 snake_case**（`login_required`、`display_name`），与管理页使用的 camelCase 只在前端转换，唯一入口是 `ui/tags-api.ts` 的 `normalizeTagGroups` / `toTagGroupWire`（`ui/settings-api.ts` 在读写两侧调用）。把 camelCase 回传给服务端会被 `DisallowUnknownFields` 整份拒绝，错误码是 `400 invalid_settings_payload`；真正的缺 `revision` 仍然报 `400 validation_failed: revision required`。
 - `github_sync_max_age` 为 Go duration；空串恢复默认 60 分钟，`0` 关闭自动刷新。
 - `min_client_version` 为客户端强制更新阈值：允许 `x.y` / `x.y.z`（可带前导 `v`），服务端一律规范化成三段数字后存储，格式不合法返回 400 `invalid_min_client_version`；空串关闭强制更新。写错成高于已发布版本的值会让所有旧客户端被挡下且无法自行解除，管理页必须给出这条警告。
 - `suggest_client_version` 与 `suggest_lag_*` 为建议更新口径（只提示、不拦人）：版本字段用同一套规范化，非法返回 400 `invalid_suggest_client_version`；三个阈值各接受 `0..999`，越界返回 400 `invalid_suggest_lag`。`0` 表示该维度不判断，三个都为 0 且版本为空即「关闭」。指定版本非空时，客户端只按它判断。

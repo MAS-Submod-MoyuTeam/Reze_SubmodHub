@@ -80,7 +80,15 @@ func (s *Store) handleAdminSettings(w http.ResponseWriter, r *http.Request) {
 		}
 		dec := json.NewDecoder(r.Body)
 		dec.DisallowUnknownFields()
-		if err := dec.Decode(&payload); err != nil || payload.Revision == nil {
+		if err := dec.Decode(&payload); err != nil {
+			// A decode failure is not a missing revision. Reporting both as
+			// "revision required" sent us hunting for a vanished field when the
+			// real cause was a camelCase payload (`loginRequired`) rejected by
+			// DisallowUnknownFields.
+			writeError(w, 400, "invalid_settings_payload", "invalid settings payload: "+err.Error())
+			return
+		}
+		if payload.Revision == nil {
 			writeError(w, 400, "validation_failed", "revision required")
 			return
 		}

@@ -5,8 +5,8 @@ import { ModSummary, Platform } from '../types/submodhub';
 import { DeprecationNotice } from './DeprecationNotice';
 import { formatVersionLabel } from './versionHistory';
 import { useLoadMoreOnScroll } from './useLoadMoreOnScroll';
-import { fetchTagCatalog, tagDisplayNames, resolveTagName, type TagGroup } from '../../../ui/tags-api';
-import { activeTagFilterCount, buildTagFilterRows, describeTagFilterLocalized, matchesTagFilter } from '../../../ui/tag-filter';
+import { fetchTagCatalog, restrictedTagOwners, tagDisplayNames, resolveTagName, type TagGroup } from '../../../ui/tags-api';
+import { activeTagFilterCount, buildTagFilterRows, describeTagFilterLocalized, matchesTagFilter, passesLoginGate } from '../../../ui/tag-filter';
 import { TagFilterDrawer } from './TagFilterDrawer';
 import { CatalogFloatingControls } from './CatalogFloatingControls';
 import { CATALOG_PLATFORM_FILTERS } from './catalogPlatforms';
@@ -66,6 +66,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     catalogRefreshing,
     catalogError,
     reloadCatalog,
+    currentUser,
   } = useApp();
 
   const { t, lang, resolve } = useI18n();
@@ -90,6 +91,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
 
   // 标签目录是抽屉的第一来源：顺序与主/子层级都由管理员维护。
   // 读取失败时回退到上面的聚合结果，筛选功能不因此不可用。
+  //
+  // 登录态是这份目录的输入之一：「登录后可见」的标签只在登录后下发，所以登录/退出
+  // 都要重读一次，否则抽屉会一直停在上一份身份对应的目录上。
   const [tagGroups, setTagGroups] = useState<TagGroup[]>([]);
   const [tagCatalogLoading, setTagCatalogLoading] = useState(true);
   const [tagCatalogError, setTagCatalogError] = useState<string | null>(null);
@@ -113,14 +117,17 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [currentUser?.id]);
   const tagFilterRows = useMemo(() => buildTagFilterRows(tagGroups, allTags), [tagGroups, allTags]);
   // 标签名、标签描述与模组正文都是多语言对象：渲染前统一走 resolve / 显示名表。
   const tagNames = useMemo(() => tagDisplayNames(tagGroups), [tagGroups]);
   const activeTagCount = activeTagFilterCount(tagFilter);
 
   // Filtered mods
-  const filteredMods = useMemo(() => {
+  // 「登录后可见」是最后一道闸门：普通筛选先收窄，再决定哪些模组要等用户
+  // 显式包含受限标签才出现。分成两步是为了空状态能说清「有 N 个被默认排除」，
+  // 而不是把它们混进「未找到」里。
+  const baseMods = useMemo(() => {
     return publishedMods.filter((mod) => {
       // Search query
       if (searchQuery.trim()) {
@@ -150,6 +157,12 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       return true;
     });
   }, [publishedMods, searchQuery, categoryFilter, platformFilter, tagFilter]);
+
+  const restrictedOwners = useMemo(() => restrictedTagOwners(tagGroups), [tagGroups]);
+  const filteredMods = useMemo(
+    () => baseMods.filter((mod) => passesLoginGate(mod.tags, tagFilter, restrictedOwners)),
+    [baseMods, tagFilter, restrictedOwners],
+  );
 
   // Cursor pagination simulation
   const paginatedMods = useMemo(() => {
@@ -323,6 +336,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               同一份结果在同一时刻只能呈现一种「没有」：失败条在场时不渲染
               「未找到匹配的模组」，否则同一屏同时说着「读不到目录」和「筛不到」，
               而后者是拿上一次的残留数据算出来的，在这个上下文中不成立。 */}
+          {/* 「登录后可见」的模组被默认排除，这里刻意不给任何提示：受限内容就是
+              默认不出现，不引导用户去标签筛选里把它翻出来。 */}
           {catalogError ? (
             <div className="bg-white border border-amber-200 rounded-lg p-6 text-center space-y-3">
               <AlertCircle className="w-8 h-8 text-amber-500 mx-auto" />

@@ -1,4 +1,4 @@
-import type { TagGroup } from './tags-api.js';
+import { normalizeTagGroups, toTagGroupWire, type TagGroup } from './tags-api.js';
 
 export type DownloadNodeType = 'github_relay' | 'cloudreve';
 export interface DownloadNodeInput {
@@ -134,6 +134,20 @@ async function handleResponse<T>(res: Response): Promise<T> {
   return data as T;
 }
 
+/**
+ * 管理设置里的 `tag_catalog` 与公开目录共用同一份 wire 形状（snake_case）。
+ *
+ * 不归一化就用：管理页编辑的 `display_name` / `login_required` 会读成 undefined，
+ * 保存时又按 camelCase 回传，被服务端的 `DisallowUnknownFields` 整份拒绝——错误
+ * 却只报成 `revision required`。读写两侧都走 `ui/tags-api.ts` 的同一份映射。
+ */
+function normalizeSiteSettings(data: SiteSettings): SiteSettings {
+  return {
+    ...data,
+    tag_catalog: Array.isArray(data?.tag_catalog) ? normalizeTagGroups(data.tag_catalog) : [],
+  };
+}
+
 export async function fetchSettings(
   base = '/api/v1',
   fetcher: typeof fetch = fetch
@@ -143,7 +157,7 @@ export async function fetchSettings(
     method: 'GET',
     headers: { Accept: 'application/json' },
   });
-  return handleResponse<SiteSettings>(res);
+  return normalizeSiteSettings(await handleResponse<SiteSettings>(res));
 }
 
 /** PATCH 载荷：省略的字段保持原值，`github_token: ""` 表示清除令牌。 */
@@ -172,15 +186,19 @@ export async function updateSettings(
   fetcher: typeof fetch = fetch
 ): Promise<SiteSettings> {
   const url = `${base.replace(/\/$/, '')}/admin/settings`;
+  // 目录必须按 wire 形状回写：前端用 camelCase（`loginRequired`）表达，服务端
+  // `DisallowUnknownFields` 只认 `login_required`。
+  const body: Record<string, unknown> = { ...patch, revision };
+  if (patch.tag_catalog) body.tag_catalog = toTagGroupWire(patch.tag_catalog);
   const res = await fetcher(url, {
     method: 'PATCH',
     headers: {
       'Content-Type': 'application/json',
       'X-CSRF-Token': csrfToken,
     },
-    body: JSON.stringify({ ...patch, revision }),
+    body: JSON.stringify(body),
   });
-  return handleResponse<SiteSettings>(res);
+  return normalizeSiteSettings(await handleResponse<SiteSettings>(res));
 }
 
 /** 导出文档的格式标识与版本；不匹配的文档服务端会直接拒绝。 */
@@ -275,7 +293,7 @@ export async function importSettings(
     },
     body: JSON.stringify(document),
   });
-  return handleResponse<SiteSettings>(res);
+  return normalizeSiteSettings(await handleResponse<SiteSettings>(res));
 }
 
 export async function testGitHubProxy(

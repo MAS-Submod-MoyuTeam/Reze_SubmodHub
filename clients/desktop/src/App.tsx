@@ -44,6 +44,7 @@ import {
   type InstanceSyncReason,
 } from './storagePermissionSync';
 import { fetchPublishedCatalog, fetchVerifiedArchive, type DownloadProgress } from '../../../ui/catalog-api';
+import { fetchLinkedMod, toModSummary } from './catalogMod';
 import { AddMASInstance, StageArchive, GetStageProgress, CancelStage, ReleaseArchive, PreviewArchive, PreviewAdopt, PreviewUninstall, ExecutePlan, BrowseMASDirectory, ListMASInstances, ListInstalledArchives, ListInstalledModFiles, RemoveMASInstance, LaunchMASInstance, ScanLocalSubmods, ScanInstalledSpritepacks, CreateSpriteGift, DeleteSpritepack, SelectMASInstance, SetMASRoot, ListOperations, GetOperation, RollbackOperation, normalizeSpriteSetIDs, LocalSubmod, MASInstancesState, Spritepack, InstalledArchive, GetAndroidStorageAccess, RequestAndroidStorageAccess, ConfirmAppUpdateStartup, CheckForAppUpdate, DownloadAppUpdate, CancelAppUpdate, GetAppUpdateStatus, InstallAppUpdate, OpenAppUpdateSettings, isAndroid, isBrowserMode, TakePendingModLink, ClipboardModLink, DeepLinkEventName, AppForegroundEventName, TakeNativeDeepLinkURL } from './wails';
 import { createInstalledLoadCoordinator, LoadingStatus } from './installedLoading';
 import { getPlanActionText, resolveModInstallationId, describeExecutionError } from './planExecution';
@@ -62,6 +63,15 @@ import {
 import { AnimatePresence, m } from './components/Motion';
 import { useI18n } from './i18n';
 import { toastVariants } from '../../../ui/motion-presets';
+
+/**
+ * 客户端读服务端的 API 根。`import.meta.env` 在 Node 测试里不存在，
+ * 读法必须能容忍它缺席（与 ModDetailModal / CatalogView 一致）。
+ */
+function apiRoot(): string {
+  return `${((((import.meta as any).env?.VITE_API_BASE_URL as string | undefined) || '').replace(/\/$/, ''))}/api/v1`;
+}
+
 const UNVERIFIED_INSTALLATION: Installation = {
   id: 'unverified',
   label: '',
@@ -459,15 +469,7 @@ export default function App() {
     try {
       const base = `${(import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')}/api/v1`;
       const entries = await fetchPublishedCatalog(base);
-      const mapped: ModSummary[] = entries.map(({ mod, version }) => ({
-        id: mod.id, title: mod.title, summary: mod.summary || {}, description: (mod.description && Object.keys(mod.description).length > 0 ? mod.description : mod.summary) || {},
-        author: mod.author || { id: '', display_name: t('app.unknownAuthor') },
-        category: mod.category || 'submod', tags: mod.tags || [],
-        supported_platforms: mod.supported_platforms || [], mas_version_range: mod.mas_version_range || '',
-        latest_version_id: version.id,
-        latest_version: version.version, size_bytes: version.size_bytes, sha256: version.sha256,
-        updated_at: '', downloads_count: mod.downloads_count || 0,
-      }));
+      const mapped: ModSummary[] = entries.map((entry) => toModSummary(entry, t('app.unknownAuthor')));
       catalogModsRef.current = mapped;
       setCatalogMods(mapped);
       catalogEverLoadedRef.current = true;
@@ -857,7 +859,13 @@ export default function App() {
   // 不该每跑一次就再弹一条同样的提示。
   const deepLinkNoticeRef = useRef<string | null>(null);
 
-  /** 深链落地：目录里有就打开详情，没有就说清楚，绝不假装打开。 */
+  /**
+   * 深链落地：目录里有就打开详情；目录里没有时按 id 再问一次服务端。
+   *
+   * 「登录后可见」的模组对匿名客户端不进目录——它能被看到的唯一方式是这条链接
+   * 本身（Web 的「在客户端中打开」或复制分享链接）。所以「不在目录里」不再等于
+   * 「已下架」：详情接口保留 unlisted 语义，按 id 仍然可读，取不到才算失效。
+   */
   const applyDeepLinkModID = useCallback((modID: string) => {
     const resolution = resolveDeepLinkMod(modID, catalogModsRef.current, {
       catalogLoaded: catalogEverLoadedRef.current,
@@ -870,7 +878,14 @@ export default function App() {
     }
     if (resolution.kind === 'missing') {
       deepLinkNoticeRef.current = null;
-      showToast(t('app.deepLinkModGone', { id: modID }), 'warn');
+      void fetchLinkedMod(modID, apiRoot(), t('app.unknownAuthor')).then((mod) => {
+        if (mod) {
+          setActiveTab('catalog');
+          setSelectedModDetail(mod);
+          return;
+        }
+        showToast(t('app.deepLinkModGone', { id: modID }), 'warn');
+      });
       return;
     }
     // 目录还没到：记住它，等目录到手再落地（冷启动时深链先到是常态）。

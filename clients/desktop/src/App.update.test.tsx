@@ -31,7 +31,7 @@ const bundle = await build({
     builder.onResolve({ filter: /catalog-api$/ }, () => ({ path: 'catalog', namespace: 'fixture' }));
     builder.onLoad({ filter: /.*/, namespace: 'fixture' }, (args) => ({ contents: args.path === 'native'
       ? nativeNames.map((name) => `export const ${name} = (...args) => globalThis.__updateTest.native('${name}', ...args);`).join('\n')
-      : 'export const fetchPublishedCatalog = async () => []; export const fetchVerifiedArchive = async () => null;' }));
+      : 'export const fetchPublishedCatalog = async () => []; export const fetchVerifiedArchive = async () => null; export const fetchPublishedMod = async () => { throw new Error("not_found"); };' }));
     builder.onLoad({ filter: /.*/, namespace: 'views' }, (args) => {
       const name = args.path.split('/').at(-1)!;
       return { contents: `export const ${name} = (props) => { globalThis.__updateTest.views['${name}'] = props; return null; };` };

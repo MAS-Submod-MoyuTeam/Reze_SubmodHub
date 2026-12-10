@@ -13,6 +13,7 @@ import {
   removeMainTag,
   setChildDescription,
   setMainDescription,
+  setMainLoginRequired,
   tagCatalogDirty,
   TagRuleIssue,
   tagIssueText,
@@ -152,4 +153,38 @@ test('子标签折叠状态独立于保存内容', () => {
   );
   assert.equal(html.includes('name="expanded"'), false, '折叠状态不能混进表单字段');
   assert.match(html, /aria-expanded="false"/, '有子标签的主标签默认收起');
+});
+
+test('「登录后可见」开关只挂在主标签上，克隆与移动都不会丢', () => {
+  const on = setMainLoginRequired(groups, '工具', true);
+  assert.equal(on[0].loginRequired, true);
+  assert.equal(on[1].loginRequired, undefined);
+  assert.equal(groups[0].loginRequired, undefined, '原数组不被就地修改');
+
+  // 关掉时不留下 false：目录里没有这个字段就是「不受限」。
+  const off = setMainLoginRequired(on, '工具', false);
+  assert.equal('loginRequired' in off[0], false);
+
+  // 保存、恢复、上移下移都会走 cloneGroups；一旦丢掉这个字段，开关就静默失效。
+  const moved = moveMainTag(on, 1, -1);
+  assert.equal(moved[0].name, '音乐');
+  assert.equal(moved[1].loginRequired, true);
+});
+
+test('设置卡片渲染登录开关，并说明子标签会继承', () => {
+  const html = renderToStaticMarkup(
+    <TagCatalogSettings
+      apiBase="/api/v1"
+      groups={[{ name: '工具', loginRequired: true, children: [{ name: '绘图' }] }, { name: '音乐' }]}
+      revision={1}
+      onSaved={() => {}}
+      onConflict={() => {}}
+      onToast={() => {}}
+    />,
+  );
+  assert.match(html, /aria-pressed="true" aria-label="标签 工具：登录后可见"/);
+  assert.match(html, /aria-pressed="false" aria-label="标签 音乐：登录后可见"/);
+  assert.match(html, /子标签继承/, '受限主标签要说清子标签跟着受限');
+  // 不受限的主标签不出现「子标签继承」，免得看起来像在提示什么。
+  assert.equal((html.match(/子标签继承/g) ?? []).length, 1);
 });

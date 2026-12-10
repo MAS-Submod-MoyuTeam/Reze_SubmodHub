@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, m } from './Motion';
 import { drawerVariants, overlayVariants } from '../../../ui/motion-presets';
-import { Check, ChevronDown, ChevronRight, Minus, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Lock, Minus, X } from 'lucide-react';
 import {
   activeTagFilterCount,
   describeTagFilterLocalized,
@@ -95,15 +95,19 @@ export const TagFilterDrawer: React.FC<Props> = ({
         : stateText
           ? t('tagFilter.ariaLabelState', { name: label, state: stateText })
           : label;
+    // 「登录后可见」的标签默认不显示：把这条规则也读出来，读屏用户与只用键盘
+    // 的用户都不该只看到「未选」却不知道这一类模组本来就被藏着。
+    const fullAriaLabel = entry.loginRequired ? `${ariaLabel} · ${t('tagFilter.loginRequiredHint')}` : ariaLabel;
     return (
       <button
         key={entry.name}
         type="button"
         data-tag={entry.name}
         data-tag-state={state ?? 'off'}
-        aria-label={ariaLabel}
+        data-tag-login-required={entry.loginRequired ? 'true' : undefined}
+        aria-label={fullAriaLabel}
         aria-pressed={state !== undefined}
-        title={stale ? t('tagFilter.staleHint') : ariaLabel}
+        title={stale ? t('tagFilter.staleHint') : fullAriaLabel}
         onClick={() => onToggle(entry.name)}
         className={[
           'w-full text-left rounded border px-2 py-1 max-sm:min-h-9 transition-colors cursor-pointer',
@@ -125,6 +129,16 @@ export const TagFilterDrawer: React.FC<Props> = ({
             <Minus className="w-3 h-3 shrink-0" aria-hidden="true" />
           ) : null}
           <span className="truncate">{t('tagFilter.label', { name: label })}</span>
+          {entry.loginRequired ? (
+            <span
+              className={`shrink-0 inline-flex items-center gap-0.5 rounded px-1 text-[9px] ${
+                state === 'include' ? 'bg-emerald-800 text-emerald-50' : 'bg-amber-100 text-amber-700'
+              }`}
+            >
+              <Lock className="w-2.5 h-2.5" aria-hidden="true" />
+              {t('tagFilter.loginRequiredBadge')}
+            </span>
+          ) : null}
         </span>
         {description ? (
           <span

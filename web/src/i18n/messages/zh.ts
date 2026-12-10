@@ -147,6 +147,8 @@ export const zh: Record<string, string> = {
   'tagFilter.loading': '正在读取标签目录…',
   'tagFilter.empty': '目录里还没有可用标签。',
   'tagFilter.staleHint': '这个标签已从标签目录删掉，仍可用来筛选已有的模组',
+  'tagFilter.loginRequiredBadge': '登录可见',
+  'tagFilter.loginRequiredHint': '此标签「登录后可见」：默认不显示，切换为包含后才会出现',
   'tagFilter.clearAll': '清除全部',
   'tagFilter.noneActive': '没有选标签',
   'tagFilter.activeCount': '已选 {count} 个标签',

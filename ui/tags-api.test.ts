@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
   fetchTagCatalog,
   resolveTagName,
+  restrictedTagNames,
+  restrictedTagOwners,
   tagCatalogNames,
   tagChildNames,
   tagDescriptions,
@@ -136,4 +138,25 @@ test('name and description helpers flatten both levels and key on the storage na
   assert.deepEqual(descriptions.get('绘图'), { zh: '生成图片' });
   // 没有描述的名称不占位，调用方据此决定是否渲染第二行。
   assert.equal(descriptions.has('脚本'), false);
+});
+
+test('a login-required group is parsed and its children inherit the restriction', async () => {
+  const fetcher: typeof fetch = async () => Response.json({
+    groups: [
+      { name: '工具' },
+      { name: '限制', login_required: true, children: [{ name: '限制子项' }, { name: '另一子项', login_required: false }] },
+    ],
+    revision: 2,
+  });
+
+  const catalog = await fetchTagCatalog('/api/v1', fetcher);
+  assert.equal(catalog.groups[1].loginRequired, true);
+  // 未设置该字段的标签不带标记，UI 据此判断要不要加锁图标。
+  assert.equal(catalog.groups[0].loginRequired, undefined);
+  // 子标签没有自己的开关：即使服务端发了 false，也按继承结果算。
+  assert.equal(catalog.groups[1].children?.[1].loginRequired, undefined);
+
+  assert.deepEqual([...restrictedTagOwners(catalog.groups)], [['限制', '限制'], ['限制子项', '限制'], ['另一子项', '限制']]);
+  assert.deepEqual([...restrictedTagNames(catalog.groups)].sort(), ['限制', '限制子项', '另一子项'].sort());
+  assert.equal(restrictedTagOwners([{ name: '工具' }]).size, 0);
 });

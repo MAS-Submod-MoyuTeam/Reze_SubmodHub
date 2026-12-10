@@ -149,6 +149,8 @@ export const en: Record<string, string> = {
   'tagFilter.loading': 'Loading the tag catalog…',
   'tagFilter.empty': 'No tags available in the catalog yet.',
   'tagFilter.staleHint': 'This tag was removed from the catalog; it still filters existing mods',
+  'tagFilter.loginRequiredBadge': 'login only',
+  'tagFilter.loginRequiredHint': 'This tag is login-only: hidden by default, shown once you include it',
   'tagFilter.clearAll': 'Clear all',
   'tagFilter.noneActive': 'No tags selected',
   'tagFilter.activeCount': '{count} tags selected',

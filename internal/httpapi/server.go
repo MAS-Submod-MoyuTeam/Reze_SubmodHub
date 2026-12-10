@@ -1670,8 +1670,18 @@ func (s *Store) listMods(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 405, "method_not_allowed", "method is not supported")
 		return
 	}
+	// The session lookup happens before the read lock (readSession takes it too);
+	// it decides whether login-required tags keep their mods out of this
+	// response. Anonymous readers — the desktop and Android clients have no
+	// session — never receive them, while a logged-in reader does: the web UI
+	// defaults those tags to "excluded" and can switch without a refetch.
+	_, loggedIn := s.readSession(r)
 	s.mu.RLock()
 	defer s.mu.RUnlock()
+	restricted := map[string]bool(nil)
+	if !loggedIn {
+		restricted = tagCatalogRestrictedNames(s.effectiveTagCatalogLocked())
+	}
 	query := r.URL.Query()
 	limit := 20
 	if raw := query.Get("limit"); raw != "" {
@@ -1703,6 +1713,12 @@ func (s *Store) listMods(w http.ResponseWriter, r *http.Request) {
 	items := make([]Mod, 0, len(s.Catalog.Mods))
 	for _, m := range s.Catalog.Mods {
 		if m.Unpublished {
+			continue
+		}
+		// A login-required tag hides the whole mod from anonymous readers rather
+		// than just the tag: the tag would otherwise be implied by the mod's
+		// presence. Detail by id stays reachable — that is the shared-link path.
+		if modLoginRestricted(m, restricted) {
 			continue
 		}
 		latest, ok := s.Catalog.Versions[m.LatestVersionID]

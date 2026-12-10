@@ -81,6 +81,29 @@ export function matchesTagFilter(tags: readonly string[], states: TagFilterState
 }
 
 /**
+ * 「登录后可见」闸门。
+ *
+ * 带受限标签的模组默认不显示（未登录时服务端根本不会下发它们）；只有用户把
+ * 该标签——或它的主标签——显式切换成「包含」时才放行。这样「默认排除」不是一层
+ * 额外的隐藏状态，而是三态筛选里一个自然的未选态：清空筛选就回到默认。
+ */
+export function passesLoginGate(
+  tags: readonly string[],
+  states: TagFilterStates,
+  owners: ReadonlyMap<string, string> | undefined,
+): boolean {
+  if (!owners || owners.size === 0) return true;
+  let restrictedHit = false;
+  for (const name of tags) {
+    const owner = owners.get(name);
+    if (!owner) continue;
+    restrictedHit = true;
+    if (states[name] === 'include' || states[owner] === 'include') return true;
+  }
+  return !restrictedHit;
+}
+
+/**
  * 筛选说明：`包含 #A #B · 排除 #C`。
  * 有筛选时各端用它做可访问名与错误空状态的说明；没有筛选时返回空串。
  *
@@ -111,6 +134,8 @@ export interface TagFilterEntry {
   displayName?: LocalizedText;
   /** 管理员写的描述（多语言）；没有就是空值，调用方不该渲染空行。 */
   description?: LocalizedText;
+  /** 该标签是「登录后可见」：主标签直接来自目录，子标签继承主标签。 */
+  loginRequired?: boolean;
 }
 
 export interface TagFilterRow {
@@ -126,15 +151,21 @@ export function buildTagFilterRows(
   groups: readonly TagGroup[],
   usedTags: readonly string[],
 ): TagFilterRow[] {
-  const rows: TagFilterRow[] = groups.map((group) => ({
-    main: { name: group.name, displayName: group.displayName, description: group.description },
-    children: (group.children ?? []).map((child) => ({
-      name: child.name,
-      displayName: child.displayName,
-      description: child.description,
-    })),
-    stale: false,
-  }));
+  const rows: TagFilterRow[] = groups.map((group) => {
+    // 子标签自动继承主标签的「登录后可见」；未受限时不写这个字段，
+    // 免得每个目录条目都多一个值为 undefined 的键。
+    const loginRequired = group.loginRequired === true ? { loginRequired: true } : {};
+    return {
+      main: { name: group.name, displayName: group.displayName, description: group.description, ...loginRequired },
+      children: (group.children ?? []).map((child) => ({
+        name: child.name,
+        displayName: child.displayName,
+        description: child.description,
+        ...loginRequired,
+      })),
+      stale: false,
+    };
+  });
   const known = new Set<string>();
   for (const group of groups) {
     known.add(group.name);

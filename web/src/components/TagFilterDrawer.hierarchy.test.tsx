@@ -25,7 +25,7 @@ const rows: TagFilterRow[] = [
   { main: { name: '遗留标签', description: { zh: '' } }, children: [], stale: true },
 ];
 
-async function mountDrawer(options: { states?: TagFilterStates } = {}) {
+async function mountDrawer(options: { states?: TagFilterStates; rows?: TagFilterRow[] } = {}) {
   const dom = new JSDOM('<div id="root"></div>', { url: 'http://localhost/' });
   const original = { window: globalThis.window, document: globalThis.document };
   Object.assign(globalThis, { window: dom.window, document: dom.window.document, IS_REACT_ACT_ENVIRONMENT: true });
@@ -39,7 +39,7 @@ async function mountDrawer(options: { states?: TagFilterStates } = {}) {
         <TagFilterDrawer
           open
           onClose={() => {}}
-          rows={rows}
+          rows={options.rows ?? rows}
           states={states}
           onToggle={(name) => {
             toggles.push(name);
@@ -166,6 +166,27 @@ test('目录外的历史标签用虚线标出，且没有折叠按钮', async ()
     assert.match(stale.className, /border-dashed/);
     assert.equal(view.toggle('遗留标签'), null);
     assert.match(stale.getAttribute('title') || '', /已从标签目录删掉/);
+  } finally {
+    await view.close();
+  }
+});
+
+test('「登录后可见」的标签带锁标记，可访问名说明默认不显示', async () => {
+  const view = await mountDrawer({
+    rows: [
+      { main: { name: '限制', loginRequired: true }, children: [{ name: '限制子项', loginRequired: true }], stale: false },
+      { main: { name: '工具' }, children: [], stale: false },
+    ],
+  });
+  try {
+    const restricted = view.tag('限制')!;
+    assert.match(restricted.textContent || '', /登录可见/);
+    assert.equal(restricted.getAttribute('data-tag-login-required'), 'true');
+    assert.match(restricted.getAttribute('aria-label') || '', /登录后可见/);
+    assert.match(restricted.getAttribute('title') || '', /默认不显示/);
+    // 普通标签不带这个标记，读屏也不会多念一句。
+    assert.equal(view.tag('工具')!.getAttribute('data-tag-login-required'), null);
+    assert.doesNotMatch(view.tag('工具')!.getAttribute('aria-label') || '', /登录后可见/);
   } finally {
     await view.close();
   }

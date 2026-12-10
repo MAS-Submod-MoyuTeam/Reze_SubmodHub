@@ -50,6 +50,10 @@ export const enAuthor: Record<string, string> = {
   'tagCatalog.childAria': 'Add a child tag to {name}',
   'tagCatalog.childAdd': 'Add',
   'tagCatalog.childCap': 'Child tag limit reached',
+  'tagCatalog.loginRequired': 'Login only',
+  'tagCatalog.loginRequiredAria': 'Tag {name} is visible after login only',
+  'tagCatalog.loginRequiredHint': 'When on: visitors who are not logged in cannot see mods carrying this tag; logged-in users only see them after including the tag in the filter; the client never lists them and opens them only from a shared link. Child tags inherit this setting.',
+  'tagCatalog.loginRequiredInherited': 'children inherit',
   'tagCatalog.footnote': 'After saving, removed tags disappear from mods too. Every mod needs at least one tag, so ask the author to pick again.',
   'tagCatalog.restore': 'Revert',
   'tagCatalog.saving': 'Saving…',
@@ -178,7 +182,6 @@ export const enAuthor: Record<string, string> = {
   'login.password': 'Password',
   'login.submitting': 'Signing in…',
   'login.submit': 'Sign in',
-  'login.roleNote': 'The interface follows your role; the server decides what you may do.',
 
   // ── Dependency name picker ────────────────────────────────────────
   'dependency.placeholder': 'Dependency name, or pick a mod on this site',

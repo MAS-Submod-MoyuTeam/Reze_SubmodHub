@@ -13,10 +13,12 @@ import {
   isTagRowExpanded,
   matchesTagFilter,
   nextTagFilterState,
+  passesLoginGate,
   rowActiveCount,
   toggleTagFilter,
   toggleTagRowExpanded,
 } from './tag-filter.js';
+import { restrictedTagOwners } from './tags-api.js';
 
 // 断言直接构造翻译结果：ui 是纯模块，不 import 任何一端的字典，
 // 所以这里给一份最小实现，只认识筛选摘要用到的两个键。
@@ -168,4 +170,32 @@ test('a collapsed group still reports how many of its tags are filtering', () =>
   assert.equal(rowActiveCount(rows[0], {}), 0);
   assert.equal(rowActiveCount(rows[0], { 绘图: 'include' }), 1);
   assert.equal(rowActiveCount(rows[0], { 工具: 'include', 绘图: 'exclude' }), 2);
+});
+
+test('login-required rows carry the inherited restriction to their children', () => {
+  const rows = buildTagFilterRows(
+    [{ name: '工具' }, { name: '限制', loginRequired: true, children: [{ name: '限制子项' }] }],
+    [],
+  );
+  assert.equal(rows[0].main.loginRequired, undefined);
+  assert.equal(rows[1].main.loginRequired, true);
+  // 子标签自动继承主标签：抽屉只读这一个字段，不再单独查父级。
+  assert.equal(rows[1].children[0].loginRequired, true);
+});
+
+test('login-required mods stay hidden until their tag is explicitly included', () => {
+  const owners = restrictedTagOwners([
+    { name: '工具' },
+    { name: '限制', loginRequired: true, children: [{ name: '限制子项' }] },
+  ]);
+  assert.equal(passesLoginGate(['工具'], {}, owners), true, '普通模组不受影响');
+  assert.equal(passesLoginGate(['限制', '限制子项'], {}, owners), false, '默认排除');
+  assert.equal(passesLoginGate(['限制', '限制子项'], { 限制: 'exclude' }, owners), false);
+  assert.equal(passesLoginGate(['限制', '限制子项'], { 限制: 'include' }, owners), true);
+  // 只带子标签的模组跟着主标签的「包含」一起放行。
+  assert.equal(passesLoginGate(['限制子项'], { 限制: 'include' }, owners), true);
+  assert.equal(passesLoginGate(['限制子项'], { 限制子项: 'include' }, owners), true);
+  // 目录里没有受限标签时闸门是空的。
+  assert.equal(passesLoginGate(['工具'], {}, restrictedTagOwners([{ name: '工具' }])), true);
+  assert.equal(passesLoginGate(['工具'], {}, undefined), true);
 });

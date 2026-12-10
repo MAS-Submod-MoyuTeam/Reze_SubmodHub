@@ -2,6 +2,7 @@ import { fetchDownloadNodes, saveDownloadNode, deleteDownloadNode, testDownloadN
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { exportSettings, fetchSettings, importSettings, updateSettings, testGitHubProxy, type SiteSettings, type ProxyTestResponse } from './settings-api.js';
+import type { TagGroup } from './tags-api.js';
 
 test('download node writes use explicit fields and keep blank secret semantics', async () => {
  const calls: Array<{url: string; init?: RequestInit}> = [];
@@ -23,14 +24,19 @@ test('normalizes blank lines in storage origins only when saving', async()=>{
 });
 
 test('fetchSettings returns settings from endpoint', async () => {
-  const mockResponse: SiteSettings = {
+  // 服务端下发的是 wire 形状（snake_case）：设置页必须拿到 camelCase 才能编辑，
+  // 否则 display_name / login_required 会被读成 undefined，保存一次就丢。
+  const mockResponse = {
     github_proxy_template: 'https://proxy.example/{url}',
     github_token_configured: true,
     github_token_encrypted: true,
     github_token_hint: '1234',
     github_sync_max_age: '1h0m0s',
     github_sync_max_age_locked: false,
-    tag_catalog: [{ name: '工具', children: ['绘图'] }],
+    tag_catalog: [
+      { name: '工具', display_name: { en: 'Tools' }, children: [{ name: '绘图', display_name: { en: 'Drawing' } }] },
+      { name: '限制', login_required: true },
+    ],
     master_key_configured: true,
     revision: 2,
   };
@@ -45,7 +51,12 @@ test('fetchSettings returns settings from endpoint', async () => {
   };
 
   const res = await fetchSettings('http://127.0.0.1:8080/api/v1', customFetch);
-  assert.deepEqual(res, mockResponse);
+  assert.deepEqual(res.tag_catalog, [
+    { name: '工具', displayName: { en: 'Tools' }, children: [{ name: '绘图', displayName: { en: 'Drawing' } }] },
+    { name: '限制', loginRequired: true },
+  ]);
+  assert.equal(res.revision, 2);
+  assert.equal(res.github_token_hint, '1234');
 });
 
 test('fetchSettings throws on forbidden / unauthorized', async () => {
@@ -170,17 +181,29 @@ test('testGitHubProxy sends POST and returns test results', async () => {
   });
 });
 
-test('updateSettings sends the whole tag catalog with its hierarchy', async () => {
+test('updateSettings writes the whole tag catalog in the wire shape', async () => {
   let captured: string | undefined;
   const customFetch: typeof fetch = async (_input, init) => {
     captured = String(init?.body);
-    return Response.json({ tag_catalog: [{ name: '工具', children: ['绘图'] }], revision: 4 });
+    return Response.json({ tag_catalog: [], revision: 4 });
   };
 
-  const groups = [{ name: '工具', children: ['绘图'] }, { name: '音乐' }];
-  await updateSettings({ tag_catalog: groups }, 3, 'csrf', '/api/v1', customFetch);
+  // camelCase 只活在前端：服务端 DisallowUnknownFields 会把 loginRequired 当成
+  // 未知字段，整个 PATCH 直接失败（错误只报 revision required）。
+  const groups: TagGroup[] = [
+    { name: '工具', displayName: { en: 'Tools' }, children: [{ name: '绘图' }] },
+    { name: '限制', loginRequired: true, children: [{ name: '限制子项' }] },
+  ];
+  const res = await updateSettings({ tag_catalog: groups }, 3, 'csrf', '/api/v1', customFetch);
 
-  assert.deepEqual(JSON.parse(captured || '{}'), { tag_catalog: groups, revision: 3 });
+  assert.deepEqual(JSON.parse(captured || '{}'), {
+    tag_catalog: [
+      { name: '工具', display_name: { en: 'Tools' }, children: [{ name: '绘图' }] },
+      { name: '限制', login_required: true, children: [{ name: '限制子项' }] },
+    ],
+    revision: 3,
+  });
+  assert.deepEqual(res.tag_catalog, []);
 });
 test('exportSettings returns the bytes and the filename the server chose', async () => {
   const body = JSON.stringify({ format: 'submodhub-settings', version: 1, settings: { tag_catalog: [] } });
