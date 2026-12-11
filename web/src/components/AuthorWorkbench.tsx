@@ -634,9 +634,9 @@ export const AuthorWorkbench: React.FC = () => {
   if (!isAuthor) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-16 text-center space-y-4">
-        <AlertCircle className="w-10 h-10 text-neutral-400 mx-auto" />
-        <h2 className="text-base font-bold text-neutral-800">{t('author.notAuthorizedTitle')}</h2>
-        <p className="text-xs text-neutral-500 max-w-md mx-auto">
+        <AlertCircle className="w-10 h-10 text-neutral-500 mx-auto" />
+        <h2 className="text-base font-bold text-neutral-100">{t('author.notAuthorizedTitle')}</h2>
+        <p className="text-xs text-neutral-400 max-w-md mx-auto">
           {t('author.notAuthorizedBody')}
         </p>
       </div>
@@ -662,35 +662,35 @@ export const AuthorWorkbench: React.FC = () => {
         }}
         />
       {/* Top Banner & Stats */}
-      <div className="bg-white border border-neutral-200 rounded-lg p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-neutral-900 border border-neutral-800 rounded-lg p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs text-neutral-500">
-            <span className="font-semibold text-neutral-900">{currentUser?.display_name}</span>
+          <div className="flex items-center gap-2 text-xs text-neutral-400">
+            <span className="font-semibold text-neutral-100">{currentUser?.display_name}</span>
             <span>·</span>
             <span>{t('author.heroBadge')}</span>
           </div>
-          <h1 className="text-lg font-bold text-neutral-900 tracking-tight mt-0.5">
+          <h1 className="text-lg font-bold text-neutral-100 tracking-tight mt-0.5">
             {t('author.heroTitle')}
           </h1>
-          <p className="text-xs text-neutral-500 mt-1">
+          <p className="text-xs text-neutral-400 mt-1">
             {t('author.heroBody')}
           </p>
         </div>
 
         {/* View Switcher & Actions */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center bg-neutral-100 p-0.5 rounded text-xs font-medium mr-2">
+          <div className="flex items-center bg-neutral-800 p-0.5 rounded text-xs font-medium mr-2">
             <button
               onClick={() => setWorkbenchView('mods')}
               aria-pressed={workbenchView === 'mods'}
-              className={`${tabSegmentClass(workbenchView === 'mods')} active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600`}
+              className={`${tabSegmentClass(workbenchView === 'mods')} active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400`}
             >
               {t('author.viewMods')}
             </button>
             <button
               onClick={() => setWorkbenchView('submissions')}
               aria-pressed={workbenchView === 'submissions'}
-              className={`${tabSegmentClass(workbenchView === 'submissions')} active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600`}
+              className={`${tabSegmentClass(workbenchView === 'submissions')} active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400`}
             >
               {historyRequest.data ? t('author.viewHistoryWithTotal', { total: historyRequest.data.total }) : t('author.viewHistory')}
             </button>
@@ -698,7 +698,7 @@ export const AuthorWorkbench: React.FC = () => {
 
                   <button
                     onClick={openNewModEditor}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-800 rounded transition-colors shadow-xs active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-500 rounded transition-colors shadow-xs active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
           >
             <Plus className="w-3.5 h-3.5" />
             {t('author.viewNewDraft')}
@@ -708,24 +708,24 @@ export const AuthorWorkbench: React.FC = () => {
 
       {workbenchView === 'submissions' ? (
         /* Submissions & Revision History View */
-        <div className="bg-white border border-neutral-200 rounded-lg p-6 space-y-4">
-          <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
+        <div className="bg-neutral-900 border border-neutral-800 rounded-lg p-6 space-y-4">
+          <div className="flex items-center justify-between border-b border-neutral-800 pb-3">
             <div>
-              <h2 className="text-sm font-bold text-neutral-900">{t('author.historyTitle')}</h2>
-              <p className="text-xs text-neutral-500">{t('author.historySubtitle')}</p>
+              <h2 className="text-sm font-bold text-neutral-100">{t('author.historyTitle')}</h2>
+              <p className="text-xs text-neutral-400">{t('author.historySubtitle')}</p>
             </div>
-            <span className="text-xs font-mono text-neutral-400">
+            <span className="text-xs font-mono text-neutral-500">
               {t('author.historyCount', { total: historyRequest.data?.total ?? '…' })}
             </span>
           </div>
 
-          <div className="flex flex-wrap gap-1 text-xs">{[{id:'all',label:t('author.filterAll')},{id:'ready_for_review',label:t('author.filterPending')},{id:'published',label:t('author.filterPublished')},{id:'rejected',label:t('author.filterRejected')}].map((filter) => <button key={filter.id} onClick={() => workspace.changeHistoryState(filter.id)} className={`min-h-8 rounded px-3 transition-colors ${workspace.historyState === filter.id ? 'bg-neutral-900 text-white' : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'} active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600`}>{filter.label}</button>)}</div>
-          {historyRequest.loading && <p role="status" className="py-8 text-center text-xs text-neutral-500">{t('author.historyLoading')}</p>}
-          {historyRequest.error && <p role="alert" className="text-xs text-rose-700">{t('author.historyLoadFailed', { error: historyRequest.error })} <button onClick={historyRequest.reload} className="underline">{t('common.retry')}</button></p>}
+          <div className="flex flex-wrap gap-1 text-xs">{[{id:'all',label:t('author.filterAll')},{id:'ready_for_review',label:t('author.filterPending')},{id:'published',label:t('author.filterPublished')},{id:'rejected',label:t('author.filterRejected')}].map((filter) => <button key={filter.id} onClick={() => workspace.changeHistoryState(filter.id)} className={`min-h-8 rounded px-3 transition-colors ${workspace.historyState === filter.id ? 'bg-neutral-800 text-white' : 'bg-neutral-800 text-neutral-300 hover:bg-neutral-700'} active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400`}>{filter.label}</button>)}</div>
+          {historyRequest.loading && <p role="status" className="py-8 text-center text-xs text-neutral-400">{t('author.historyLoading')}</p>}
+          {historyRequest.error && <p role="alert" className="text-xs text-rose-400">{t('author.historyLoadFailed', { error: historyRequest.error })} <button onClick={historyRequest.reload} className="underline">{t('common.retry')}</button></p>}
           {historyRequest.data && (authorSubmissions.length === 0 ? (
-            <div className="py-12 text-center text-xs text-neutral-400">{t('author.historyEmpty')}</div>
+            <div className="py-12 text-center text-xs text-neutral-500">{t('author.historyEmpty')}</div>
           ) : (
-            <div className="divide-y divide-neutral-100">
+            <div className="divide-y divide-neutral-800">
               {authorSubmissions.map((sub) => {
                 const subVer = versions.find((v) => v.id === sub.version_id);
                 const isRejected = sub.state === 'rejected';
@@ -736,19 +736,19 @@ export const AuthorWorkbench: React.FC = () => {
                   <div key={sub.id} className="py-4 space-y-2.5">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <span className="font-semibold text-neutral-900 text-xs">
+                        <span className="font-semibold text-neutral-100 text-xs">
                           {sub.mod_title}
                         </span>
-                        <span className="font-mono text-xs text-neutral-600">{sub.category === 'spritepack' ? t('author.spritepack') : formatVersionLabel(sub.version_str)}</span>
+                        <span className="font-mono text-xs text-neutral-300">{sub.category === 'spritepack' ? t('author.spritepack') : formatVersionLabel(sub.version_str)}</span>
                         <span
                           className={`text-[11px] font-mono px-2 py-0.5 rounded ${
                             isPublished
-                              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                              ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
                               : isApproved
-                              ? 'bg-sky-50 text-sky-800 border border-sky-200'
+                              ? 'bg-sky-950 text-sky-300 border border-sky-800'
                               : isRejected
-                              ? 'bg-rose-50 text-rose-800 border border-rose-200'
-                              : 'bg-amber-50 text-amber-800 border border-amber-200'
+                              ? 'bg-rose-950 text-rose-300 border border-rose-800'
+                              : 'bg-amber-950 text-amber-300 border border-amber-800'
                           }`}
                         >
                           {isPublished
@@ -760,7 +760,7 @@ export const AuthorWorkbench: React.FC = () => {
                             : t('author.statePending')}
                         </span>
                       </div>
-                      <span className="text-[11px] text-neutral-400 font-mono">
+                      <span className="text-[11px] text-neutral-500 font-mono">
                         {t('author.submittedAt', { time: new Date(sub.submitted_at).toLocaleString() })}
                       </span>
                     </div>
@@ -770,23 +770,23 @@ export const AuthorWorkbench: React.FC = () => {
                       <div
                         className={`p-3 rounded text-xs leading-relaxed ${
                           isRejected
-                            ? 'bg-rose-50/70 border border-rose-200 text-rose-950'
-                            : 'bg-neutral-50 border border-neutral-200 text-neutral-800'
+                            ? 'bg-rose-950/70 border border-rose-800 text-rose-200'
+                            : 'bg-neutral-950 border border-neutral-800 text-neutral-100'
                         }`}
                       >
                         <div className="flex items-center justify-between font-semibold mb-1">
                           <span>
                             {isRejected ? t('author.rejectReasonLabel') : t('author.approveRecordLabel')}
                           </span>
-                          <span className="text-[11px] text-neutral-500 font-normal">
+                          <span className="text-[11px] text-neutral-400 font-normal">
                             {t('author.reviewer', { name: sub.reviewer_name || t('author.coreTeam') })}
                           </span>
                         </div>
                         <p>{sub.decision_reason}</p>
 
                         {isRejected && subVer?.state === 'rejected' && (
-                          <div className="pt-2 mt-2 border-t border-rose-200/80 flex items-center justify-between">
-                            <span className="text-[11px] text-rose-700">
+                          <div className="pt-2 mt-2 border-t border-rose-800/80 flex items-center justify-between">
+                            <span className="text-[11px] text-rose-400">
                               {t('author.reviseHint')}
                             </span>
                             <button
@@ -795,7 +795,7 @@ export const AuthorWorkbench: React.FC = () => {
                                 setWorkbenchView('mods');
                                 openVersionForm(subVer);
                               }}
-                              className="px-3 py-1 text-xs font-medium text-white bg-rose-700 hover:bg-rose-800 rounded transition-colors flex items-center gap-1 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                              className="px-3 py-1 text-xs font-medium text-white bg-rose-600 hover:bg-rose-500 rounded transition-colors flex items-center gap-1 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
                             >
                               {t('author.editRejectedVersion')}
                             </button>
@@ -809,7 +809,7 @@ export const AuthorWorkbench: React.FC = () => {
                       <div className="flex items-center gap-2 pt-1 text-[11px]">
                         <button
                           onClick={() => setInspectingReportId(sub.scan_report_id || subVer?.scan_report_id || null)}
-                          className="text-emerald-700 hover:underline flex items-center gap-1 font-medium active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                          className="text-emerald-400 hover:underline flex items-center gap-1 font-medium active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
                         >
                           <FileCheck className="w-3.5 h-3.5" />
                           {t('author.viewScanReport')}
@@ -827,21 +827,21 @@ export const AuthorWorkbench: React.FC = () => {
         /* Mods & Candidate Versions Management View */
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Left Column: My Mods Selector */}
-          <div className="bg-white border border-neutral-200 rounded-lg p-5 space-y-4 lg:col-span-1">
-            <div className="flex items-center justify-between border-b border-neutral-100 pb-2">
-              <h2 className="text-xs font-bold text-neutral-900 uppercase tracking-wider">
+          <div className="bg-neutral-900 border border-neutral-800 rounded-lg p-5 space-y-4 lg:col-span-1">
+            <div className="flex items-center justify-between border-b border-neutral-800 pb-2">
+              <h2 className="text-xs font-bold text-neutral-100 uppercase tracking-wider">
                 {t('author.modListTitle', { total: modRequest.data?.total ?? '…' })}
               </h2>
               <button
                 onClick={openNewModEditor}
-                className="text-xs text-emerald-700 hover:underline font-medium active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                className="text-xs text-emerald-400 hover:underline font-medium active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
               >
                 + {t('author.newDraft')}
               </button>
             </div>
 
-            {modRequest.loading && <p role="status" className="py-8 text-center text-xs text-neutral-500">{t('author.modsLoading')}</p>}
-            {modRequest.error && <p role="alert" className="text-xs text-rose-700">{t('author.modsLoadFailed', { error: modRequest.error })} <button onClick={modRequest.reload} className="underline">{t('common.retry')}</button></p>}
+            {modRequest.loading && <p role="status" className="py-8 text-center text-xs text-neutral-400">{t('author.modsLoading')}</p>}
+            {modRequest.error && <p role="alert" className="text-xs text-rose-400">{t('author.modsLoadFailed', { error: modRequest.error })} <button onClick={modRequest.reload} className="underline">{t('common.retry')}</button></p>}
             <div className="space-y-1.5">
               {userMods.map((m) => {
                 const isSelected = m.id === activeMod?.id;
@@ -851,20 +851,20 @@ export const AuthorWorkbench: React.FC = () => {
                     onClick={() => setSelectedModId(m.id)}
                     className={`w-full text-left p-3 rounded-lg border transition-all text-xs space-y-1 ${
                       isSelected
-                        ? 'border-neutral-900 bg-neutral-50/80 font-medium'
-                        : 'border-neutral-200 hover:border-neutral-300 bg-white'
+                        ? 'border-neutral-600 bg-neutral-950/80 font-medium'
+                        : 'border-neutral-800 hover:border-neutral-700 bg-neutral-900'
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-semibold text-neutral-900 truncate max-w-[170px]">
+                      <span className="font-semibold text-neutral-100 truncate max-w-[170px]">
                         {m.title}
                       </span>
-                      <span className="text-[10px] font-mono text-neutral-400">
+                      <span className="text-[10px] font-mono text-neutral-500">
                         {m.category === 'spritepack' ? 'Spritepack' : 'Submod'}
                       </span>
                     </div>
-                    <p className="text-[11px] text-neutral-500 line-clamp-1">{resolve(m.summary)}</p>
-                    <div className="flex items-center justify-between pt-1 text-[10px] text-neutral-400">
+                    <p className="text-[11px] text-neutral-400 line-clamp-1">{resolve(m.summary)}</p>
+                    <div className="flex items-center justify-between pt-1 text-[10px] text-neutral-500">
                       <span>MAS {m.mas_version_range}</span>
                       <span>{m.is_published ? t('author.modPublished') : t('author.modDraft')}</span>
                     </div>
@@ -887,25 +887,25 @@ export const AuthorWorkbench: React.FC = () => {
           </div>
 
           {/* Right Column: Selected Mod Management & Versions */}
-          <div className="bg-white border border-neutral-200 rounded-lg p-6 space-y-6 lg:col-span-2">
+          <div className="bg-neutral-900 border border-neutral-800 rounded-lg p-6 space-y-6 lg:col-span-2">
             {activeMod ? (
               <>
                 {/* Active Mod Header */}
-                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-neutral-100 pb-4">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-neutral-800 pb-4">
                   <div>
-                    <div className="flex items-center gap-2 text-xs text-neutral-500 mb-1">
-                      <span className="font-mono text-neutral-400">ID: {activeMod.id}</span>
+                    <div className="flex items-center gap-2 text-xs text-neutral-400 mb-1">
+                      <span className="font-mono text-neutral-500">ID: {activeMod.id}</span>
                       <span>·</span>
-                      <span className="font-medium text-emerald-700">{activeMod.category}</span>
+                      <span className="font-medium text-emerald-400">{activeMod.category}</span>
                       <span>·</span>
                       <span>{t('author.platforms', { list: uploadPlatforms(activeMod.supported_platforms).map(assetPlatformLabel).join(' / ') })}</span>
                     </div>
-                    <h2 className="text-base font-bold text-neutral-900">{activeMod.title}</h2>
-                    <p className="text-xs text-neutral-600 mt-1">{resolve(activeMod.summary)}</p>
+                    <h2 className="text-base font-bold text-neutral-100">{activeMod.title}</h2>
+                    <p className="text-xs text-neutral-300 mt-1">{resolve(activeMod.summary)}</p>
                     {activeMod.source_type === 'github_releases' && (
-                      <div className="mt-2.5 p-2.5 bg-neutral-50 border border-neutral-200 rounded text-xs space-y-1">
+                      <div className="mt-2.5 p-2.5 bg-neutral-950 border border-neutral-800 rounded text-xs space-y-1">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-neutral-500 flex items-center gap-1">
+                          <span className="text-neutral-400 flex items-center gap-1">
                             <Github className="w-3.5 h-3.5" />
                             {t('author.githubSource')}
                           </span>
@@ -913,36 +913,36 @@ export const AuthorWorkbench: React.FC = () => {
                             href={getGitHubRepoUrl(activeMod.github_owner, activeMod.github_repo)}
                             target="_blank"
                             rel="noreferrer"
-                            className="text-emerald-700 hover:underline font-mono active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                            className="text-emerald-400 hover:underline font-mono active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
                           >
                             {activeMod.github_owner}/{activeMod.github_repo}
                           </a>
                         </div>
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-neutral-600">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-neutral-300">
                           <span>{t('author.versionDiscovery')}<span>{t('author.versionDiscoveryValue')}</span></span>
                           <span>{t('author.lastSync', { time: formatLastSyncTime(activeMod.github_last_sync_at) })}</span>
                         </div>
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-neutral-600">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-neutral-300">
                           <span>
                             {t('author.assetMatch')}{' '}
                             {activeMod.github_platform_assets && activeMod.github_platform_assets.length > 0 ? (
                               <span className="space-x-2">
                                 {activeMod.github_platform_assets.map((rule) => (
                                   <span key={rule.platform}>
-                                    {assetPlatformLabel(rule.platform)} <code className="text-neutral-800">{rule.regex || (rule.source_code ? t('author.sourceCodePackage') : t('author.notConfigured'))}</code>
+                                    {assetPlatformLabel(rule.platform)} <code className="text-neutral-100">{rule.regex || (rule.source_code ? t('author.sourceCodePackage') : t('author.notConfigured'))}</code>
                                   </span>
                                 ))}
                               </span>
                             ) : (
-                              <code className="text-neutral-800">{activeMod.github_asset_regex || t('author.noAssetRegex')}</code>
+                              <code className="text-neutral-100">{activeMod.github_asset_regex || t('author.noAssetRegex')}</code>
                             )}
                           </span>
                         </div>
-                        <div className="text-[11px] text-amber-800 bg-amber-50 p-1.5 rounded border border-amber-200">
+                        <div className="text-[11px] text-amber-300 bg-amber-950 p-1.5 rounded border border-amber-800">
                           {t('author.syncWindowNote', { window: refreshWindowText })}
                         </div>
 {activeMod.github_last_sync_error && (
-                          <div className="text-[11px] text-rose-600 bg-rose-50 p-1.5 rounded border border-rose-200 mt-1">
+                          <div className="text-[11px] text-rose-400 bg-rose-950 p-1.5 rounded border border-rose-800 mt-1">
                             {t('author.syncStatus', { detail: activeMod.github_last_sync_error })}
                           </div>
                         )}
@@ -953,12 +953,12 @@ export const AuthorWorkbench: React.FC = () => {
                   <div className="flex items-center gap-2 shrink-0">
                     <button
                       onClick={() => openModEditor(activeMod)}
-                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-neutral-700 border border-neutral-300 hover:bg-neutral-50 rounded transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-neutral-200 border border-neutral-700 hover:bg-neutral-950 rounded transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
                     >
                       <Pencil className="w-3.5 h-3.5" />
                       {t('author.editMod')}
                     </button>
-                    {activeMod.is_published ? <button type="button" onClick={() => { if (window.confirm(t('author.confirmUnpublishMod'))) void unpublishMod(activeMod.id); }} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-amber-700 border border-amber-200 hover:bg-amber-50 rounded transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"><EyeOff className="w-3.5 h-3.5" />{t('author.unpublishMod')}</button> : canDeleteActiveModDraft && <button type="button" onClick={() => { if (window.confirm(t('author.confirmDeleteMod'))) void deleteModDraft(activeMod.id); }} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-rose-700 border border-rose-200 hover:bg-rose-50 rounded transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">{t('author.deleteModDraft')}</button>}
+                    {activeMod.is_published ? <button type="button" onClick={() => { if (window.confirm(t('author.confirmUnpublishMod'))) void unpublishMod(activeMod.id); }} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-amber-400 border border-amber-800 hover:bg-amber-950 rounded transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"><EyeOff className="w-3.5 h-3.5" />{t('author.unpublishMod')}</button> : canDeleteActiveModDraft && <button type="button" onClick={() => { if (window.confirm(t('author.confirmDeleteMod'))) void deleteModDraft(activeMod.id); }} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-rose-400 border border-rose-800 hover:bg-rose-950 rounded transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400">{t('author.deleteModDraft')}</button>}
                     {activeMod.source_type === 'github_releases' ? (
                       <>
                       <button
@@ -979,7 +979,7 @@ export const AuthorWorkbench: React.FC = () => {
                             setIsCopyingWorkflow(false);
                           }
                         }}
-                        className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-neutral-700 border border-neutral-300 hover:bg-neutral-50 disabled:opacity-50 rounded transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                        className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-neutral-200 border border-neutral-700 hover:bg-neutral-950 disabled:opacity-50 rounded transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
                       >
                         <Copy className="w-3.5 h-3.5" />
                         {isCopyingWorkflow ? t('author.fetching') : t('author.copyWorkflow')}
@@ -995,7 +995,7 @@ export const AuthorWorkbench: React.FC = () => {
                             setIsSyncingReleases(false);
                           }
                         }}
-                        className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                        className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 rounded transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
                       >
                         <RefreshCw className={`w-3.5 h-3.5 ${isSyncingReleases ? 'animate-spin' : ''}`} />
                         {isSyncingReleases ? t('author.syncing') : t('author.syncNow')}
@@ -1005,7 +1005,7 @@ export const AuthorWorkbench: React.FC = () => {
                       activeMod.category !== 'spritepack' && (
                         <button
                           onClick={() => openVersionForm()}
-                          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-neutral-900 hover:bg-neutral-800 rounded transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-neutral-800 hover:bg-neutral-700 rounded transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
                         >
                           <Plus className="w-3.5 h-3.5" />
                           {t('author.createVersion')}
@@ -1046,20 +1046,20 @@ export const AuthorWorkbench: React.FC = () => {
                 ) : (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-xs font-bold text-neutral-900 uppercase tracking-wider">
+                    <h3 className="text-xs font-bold text-neutral-100 uppercase tracking-wider">
                       {t('author.versionListTitle', { total: versionRequest.data?.total ?? '…' })}
                     </h3>
-                    <span className="text-[11px] text-neutral-400">
+                    <span className="text-[11px] text-neutral-500">
                       {t('author.versionListHint')}
                     </span>
                   </div>
 
-                  {versionRequest.loading ? <p role="status" className="text-xs text-neutral-500">{t('author.versionsLoading')}</p> : versionRequest.error ? <p role="alert" className="text-xs text-rose-700">{t('author.versionsLoadFailed', { error: versionRequest.error })} <button onClick={versionRequest.reload} className="underline">{t('common.retry')}</button></p> : activeModVersions.length === 0 ? (
-                    <div className="py-8 text-center border border-dashed border-neutral-200 rounded-lg space-y-2">
-                      <p className="text-xs text-neutral-500">{t('author.versionsEmpty')}</p>
+                  {versionRequest.loading ? <p role="status" className="text-xs text-neutral-400">{t('author.versionsLoading')}</p> : versionRequest.error ? <p role="alert" className="text-xs text-rose-400">{t('author.versionsLoadFailed', { error: versionRequest.error })} <button onClick={versionRequest.reload} className="underline">{t('common.retry')}</button></p> : activeModVersions.length === 0 ? (
+                    <div className="py-8 text-center border border-dashed border-neutral-800 rounded-lg space-y-2">
+                      <p className="text-xs text-neutral-400">{t('author.versionsEmpty')}</p>
                       <button
                         onClick={() => openVersionForm()}
-                        className="text-xs text-emerald-700 hover:underline font-medium"
+                        className="text-xs text-emerald-400 hover:underline font-medium"
                       >
                         {t('author.createFirstVersion')}
                       </button>
@@ -1082,70 +1082,70 @@ export const AuthorWorkbench: React.FC = () => {
                         return (
                           <div
                             key={v.id}
-                            className="p-4 rounded-lg border border-neutral-200 bg-neutral-50/50 space-y-3"
+                            className="p-4 rounded-lg border border-neutral-800 bg-neutral-950/50 space-y-3"
                           >
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                               <div className="flex items-center gap-2">
-                                <span className="font-bold text-sm text-neutral-900 font-mono">
+                                <span className="font-bold text-sm text-neutral-100 font-mono">
                                   {v.version ? formatVersionLabel(v.version) : t('author.versionPending')}
                                 </span>
                                 <span
                                   className={`text-[11px] font-mono px-2 py-0.5 rounded ${
                                     isPublished
-                                      ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                                      ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
                                       : isUnderReview
-                                      ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                                      ? 'bg-amber-950 text-amber-300 border border-amber-800'
                                       : v.state === 'rejected'
-                                      ? 'bg-rose-50 text-rose-800 border border-rose-200'
-                                      : 'bg-neutral-100 text-neutral-700'
+                                      ? 'bg-rose-950 text-rose-300 border border-rose-800'
+                                      : 'bg-neutral-800 text-neutral-200'
                                   }`}
                                 >
                                   {t('author.versionState', { state: v.state })}
                                 </span>
                                 {v.is_immutable && (
-                                  <span className="text-[10px] text-neutral-400 font-mono">
+                                  <span className="text-[10px] text-neutral-500 font-mono">
                                     {t('author.immutableArchive')}
                                   </span>
                                 )}
                               </div>
 
                               {!isPublished && (
-                                <button onClick={() => { if (window.confirm(t('author.confirmDeleteVersion'))) void deleteVersion(v.id); }} className="px-2.5 py-1.5 text-xs text-rose-700 border border-rose-200 rounded hover:bg-rose-50 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">{isDraft ? t('author.deleteDraft') : t('author.deleteOldVersion')}</button>
+                                <button onClick={() => { if (window.confirm(t('author.confirmDeleteVersion'))) void deleteVersion(v.id); }} className="px-2.5 py-1.5 text-xs text-rose-400 border border-rose-800 rounded hover:bg-rose-950 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400">{isDraft ? t('author.deleteDraft') : t('author.deleteOldVersion')}</button>
                               )}
                               {isPublished && (
                                 <>
                                   {activeMod?.latest_version_id === v.id ? (
-                                    <span className="text-[11px] text-emerald-700">{t('author.catalogLatest')}</span>
+                                    <span className="text-[11px] text-emerald-400">{t('author.catalogLatest')}</span>
                                   ) : (
-                                    <button onClick={() => void setLatestPublishedVersion(v.id)} className="px-2.5 py-1.5 text-xs text-emerald-700 border border-emerald-200 rounded hover:bg-emerald-50 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">{t('author.setLatest')}</button>
+                                    <button onClick={() => void setLatestPublishedVersion(v.id)} className="px-2.5 py-1.5 text-xs text-emerald-400 border border-emerald-800 rounded hover:bg-emerald-950 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400">{t('author.setLatest')}</button>
                                   )}
-                                  <button onClick={() => { const reason = window.prompt(t('author.promptUnpublishReason')); if (reason?.trim()) void unpublishVersion(v.id, reason); }} className="px-2.5 py-1.5 text-xs text-amber-700 border border-amber-200 rounded hover:bg-amber-50 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">{t('author.unpublishVersion')}</button>
+                                  <button onClick={() => { const reason = window.prompt(t('author.promptUnpublishReason')); if (reason?.trim()) void unpublishVersion(v.id, reason); }} className="px-2.5 py-1.5 text-xs text-amber-400 border border-amber-800 rounded hover:bg-amber-950 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400">{t('author.unpublishVersion')}</button>
                                 </>
                               )}
                               {!v.deprecated && v.state !== 'draft' && (
-                                <button onClick={() => { const reason = window.prompt(t('author.promptDeprecateReason')); if (reason?.trim()) void markVersionDeprecated(v.id, reason); }} className="px-2.5 py-1.5 text-xs text-orange-700 border border-orange-200 rounded hover:bg-orange-50 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">{t('author.markDeprecated')}</button>
+                                <button onClick={() => { const reason = window.prompt(t('author.promptDeprecateReason')); if (reason?.trim()) void markVersionDeprecated(v.id, reason); }} className="px-2.5 py-1.5 text-xs text-orange-300 border border-orange-800 rounded hover:bg-orange-950 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400">{t('author.markDeprecated')}</button>
                               )}
                               {v.deprecated && (
-                                <button onClick={() => { if (window.confirm(t('author.confirmClearDeprecation'))) void clearVersionDeprecation(v.id); }} className="px-2.5 py-1.5 text-xs text-emerald-700 border border-emerald-200 rounded hover:bg-emerald-50">{t('author.clearDeprecation')}</button>
+                                <button onClick={() => { if (window.confirm(t('author.confirmClearDeprecation'))) void clearVersionDeprecation(v.id); }} className="px-2.5 py-1.5 text-xs text-emerald-400 border border-emerald-800 rounded hover:bg-emerald-950">{t('author.clearDeprecation')}</button>
                               )}
                               {canEditVersion(v.state) && (
-                                <button onClick={() => openVersionForm(v)} className="px-2.5 py-1.5 text-xs text-sky-700 border border-sky-200 rounded hover:bg-sky-50 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">{isDraft ? t('author.editDraft') : t('author.editVersion')}</button>
+                                <button onClick={() => openVersionForm(v)} className="px-2.5 py-1.5 text-xs text-sky-400 border border-sky-800 rounded hover:bg-sky-950 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400">{isDraft ? t('author.editDraft') : t('author.editVersion')}</button>
                               )}
 
-                              <span className="text-[11px] text-neutral-400 font-mono">
+                              <span className="text-[11px] text-neutral-500 font-mono">
                                 {t('author.createdAt', { time: formatVersionCreatedAt(v.created_at, t('common.notRecorded')) })}
                               </span>
                             </div>
 
                               {/* Release Notes */}
-                            <MarkdownText value={v.release_notes || t('author.noReleaseNotes')} className="text-xs text-neutral-600 bg-white p-2.5 rounded border border-neutral-200/80" />
+                            <MarkdownText value={v.release_notes || t('author.noReleaseNotes')} className="text-xs text-neutral-300 bg-neutral-900 p-2.5 rounded border border-neutral-800/80" />
 
                             <DeprecationNotice deprecated={v.deprecated} reason={v.deprecation_reason} />
 
                             {v.dependencies.length > 0 && (
                               <div className="space-y-2 text-xs">
-                                <div className="font-medium text-neutral-700">{t('author.dependencies')}</div>
-                                <div className="text-[11px] text-neutral-500">{t('author.rangeHint')}{t('author.rangeExample')}</div>
+                                <div className="font-medium text-neutral-200">{t('author.dependencies')}</div>
+                                <div className="text-[11px] text-neutral-400">{t('author.rangeHint')}{t('author.rangeExample')}</div>
                                 {v.dependencies.map((dep, index) => (
                                   <div key={`${dep.mod_id}-${index}`} className="flex flex-wrap items-center gap-2">
                                     {isUploaded ? (
@@ -1162,10 +1162,10 @@ export const AuthorWorkbench: React.FC = () => {
                                           value={dep.version_range ?? ''}
                                           onChange={(event) => void editVersion(v.id, v.version, v.release_notes, v.dependencies.map((item, position) => position === index ? mapDependencyRangeInput(item, event.target.value) : item))}
                                           placeholder={t('author.rangePlaceholder')}
-                                          className="w-44 max-w-full border border-neutral-300 bg-white rounded px-2 py-1.5 font-mono"
+                                          className="w-44 max-w-full border border-neutral-700 bg-neutral-900 rounded px-2 py-1.5 font-mono"
                                         />
                                       </>
-                                    ) : <span className="text-neutral-600">{dep.mod_title || dep.mod_id} · {dep.version_range || t('author.anyVersion')} · {dep.linked_mod_id ? t('author.linkedTo', { title: mods.find((candidate) => candidate.id === dep.linked_mod_id)?.title || dep.linked_mod_id }) : t('author.notLinked')}</span>}
+                                    ) : <span className="text-neutral-300">{dep.mod_title || dep.mod_id} · {dep.version_range || t('author.anyVersion')} · {dep.linked_mod_id ? t('author.linkedTo', { title: mods.find((candidate) => candidate.id === dep.linked_mod_id)?.title || dep.linked_mod_id }) : t('author.notLinked')}</span>}
                                   </div>
                                 ))}
                               </div>
@@ -1173,41 +1173,41 @@ export const AuthorWorkbench: React.FC = () => {
 
                               {isUploaded && !v.version && (
                                 <div className="flex flex-wrap items-end gap-2 text-xs">
-                                  <label className="flex-1 min-w-48 text-neutral-700">
+                                  <label className="flex-1 min-w-48 text-neutral-200">
                                     <span className="block mb-1">{t('author.manualVersionHint')}</span>
-                                    <input value={manualVersions[v.id] || ''} onChange={(event) => setManualVersions((prev) => ({ ...prev, [v.id]: event.target.value }))} placeholder={t('author.manualVersionPlaceholder')} className="w-full px-2.5 py-1.5 rounded border border-neutral-300 bg-white font-mono" />
+                                    <input value={manualVersions[v.id] || ''} onChange={(event) => setManualVersions((prev) => ({ ...prev, [v.id]: event.target.value }))} placeholder={t('author.manualVersionPlaceholder')} className="w-full px-2.5 py-1.5 rounded border border-neutral-700 bg-neutral-900 font-mono" />
                                   </label>
-                                  <button disabled={!manualVersions[v.id]?.trim()} onClick={() => void editVersion(v.id, manualVersions[v.id].trim(), v.release_notes)} className="px-3 py-1.5 rounded bg-neutral-900 text-white transition-colors hover:bg-neutral-800 disabled:opacity-40 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">{t('author.saveVersionId')}</button>
+                                  <button disabled={!manualVersions[v.id]?.trim()} onClick={() => void editVersion(v.id, manualVersions[v.id].trim(), v.release_notes)} className="px-3 py-1.5 rounded bg-neutral-800 text-white transition-colors hover:bg-neutral-700 disabled:opacity-40 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400">{t('author.saveVersionId')}</button>
                                 </div>
                               )}
 
                             {/* Scan Summary Banner if report available */}
                             {report && (
-                              <div className="p-3 bg-white rounded border border-neutral-200 space-y-2 text-xs">
+                              <div className="p-3 bg-neutral-900 rounded border border-neutral-800 space-y-2 text-xs">
                                 <div className="flex items-center justify-between">
-                                  <div className="flex items-center gap-1.5 font-medium text-neutral-800">
-                                    <FileCheck className="w-4 h-4 text-neutral-600" />
+                                  <div className="flex items-center gap-1.5 font-medium text-neutral-100">
+                                    <FileCheck className="w-4 h-4 text-neutral-300" />
                                     <span>{t('author.scanReportFiles', { count: report.files.length })}</span>
                                     {report.resource_stats.binary_flag && (
-                                      <span className="text-[10px] text-amber-800 font-semibold">
+                                      <span className="text-[10px] text-amber-300 font-semibold">
                                         {t('author.binaryHint')}
                                       </span>
                                     )}
                                   </div>
                                   <button
                                     onClick={() => setInspectingReportId(report.id)}
-                                    className="text-xs text-emerald-700 hover:underline font-medium"
+                                    className="text-xs text-emerald-400 hover:underline font-medium"
                                   >
                                     {t('author.viewFullReport')}
                                   </button>
                                 </div>
 
                                 {report.resource_stats.binary_flag && (
-                                  <p className="text-[11px] text-amber-900">{t('author.binaryNote')}</p>
+                                  <p className="text-[11px] text-amber-300">{t('author.binaryNote')}</p>
                                 )}
 
                                 {report.blockers.length > 0 && (
-                                  <div className="p-2 bg-rose-50 rounded border border-rose-200 text-rose-800 text-[11px] space-y-1">
+                                  <div className="p-2 bg-rose-950 rounded border border-rose-800 text-rose-300 text-[11px] space-y-1">
                                     <div className="font-semibold flex items-center gap-1">
                                       <AlertCircle className="w-3.5 h-3.5" />
                                       {t('author.blockersFound', { count: report.blockers.length })}
@@ -1242,11 +1242,11 @@ export const AuthorWorkbench: React.FC = () => {
                               {!isPublished && !isUnderReview && isUploaded && report && (
                                 <div className="flex items-center gap-2">
                                 {missingPlatforms.length > 0 && (
-                                  <span className="text-[11px] text-amber-700">
+                                  <span className="text-[11px] text-amber-400">
                                     {t('author.missingPlatforms', { list: missingPlatforms.map(assetPlatformLabel).join(t('common.listSeparator')) })}
                                   </span>
                                 )}
-                                <label className="flex items-center gap-1.5 text-[11px] text-neutral-600"><input type="checkbox" checked={latestOnPublish[v.id] ?? true} onChange={(event) => setLatestOnPublish((prev) => ({ ...prev, [v.id]: event.target.checked }))} />{t('author.setLatestOnPublish')}</label>
+                                <label className="flex items-center gap-1.5 text-[11px] text-neutral-300"><input type="checkbox" checked={latestOnPublish[v.id] ?? true} onChange={(event) => setLatestOnPublish((prev) => ({ ...prev, [v.id]: event.target.checked }))} />{t('author.setLatestOnPublish')}</label>
                                 <button
                                   disabled={Boolean(hasBlockers) || !v.version || submittingVersionId === v.id || missingPlatforms.length > 0}
                                   onClick={async () => {
@@ -1255,8 +1255,8 @@ export const AuthorWorkbench: React.FC = () => {
                                   }}
                                   className={`px-3.5 py-1.5 font-medium rounded flex items-center gap-1.5 transition-colors shadow-xs ${
                                     hasBlockers || !v.version || submittingVersionId === v.id || missingPlatforms.length > 0
-                                      ? 'bg-neutral-200 text-neutral-400 cursor-not-allowed'
-                                      : 'bg-emerald-700 hover:bg-emerald-800 text-white'
+                                      ? 'bg-neutral-700 text-neutral-500 cursor-not-allowed'
+                                      : 'bg-emerald-600 hover:bg-emerald-500 text-white'
                                   }`}
                                 >
                                   <Send className="w-3.5 h-3.5" />
@@ -1266,7 +1266,7 @@ export const AuthorWorkbench: React.FC = () => {
                               )}
 
                               {isUnderReview && (
-                                <span className="text-xs text-amber-700 flex items-center gap-1">
+                                <span className="text-xs text-amber-400 flex items-center gap-1">
                                   <Clock className="w-3.5 h-3.5" />
                                   {t('author.inReview')}
                                 </span>
@@ -1282,7 +1282,7 @@ export const AuthorWorkbench: React.FC = () => {
                 )}
               </>
             ) : (
-              <div className="py-12 text-center text-neutral-400 text-xs">
+              <div className="py-12 text-center text-neutral-500 text-xs">
                 {t('author.selectModFirst')}
               </div>
             )}
@@ -1312,34 +1312,34 @@ export const AuthorWorkbench: React.FC = () => {
             initial="initial"
             animate="animate"
             exit="exit"
-            className="bg-white rounded-lg border border-neutral-200 shadow-xl max-w-3xl w-full max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden"
+            className="bg-neutral-900 rounded-lg border border-neutral-800 shadow-xl max-w-3xl w-full max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden"
           >
-            <div className="px-6 py-4 border-b border-neutral-200 flex items-center justify-between shrink-0 bg-neutral-50/50">
+            <div className="px-6 py-4 border-b border-neutral-800 flex items-center justify-between shrink-0 bg-neutral-950/50">
               <div className="flex items-center gap-2">
-                <FileCheck className="w-5 h-5 text-neutral-700" />
+                <FileCheck className="w-5 h-5 text-neutral-200" />
                 <div>
-                  <h3 className="text-sm font-bold text-neutral-900">
+                  <h3 className="text-sm font-bold text-neutral-100">
                     {t('author.zipReportTitle')}
                   </h3>
-                  <div className="text-[11px] text-neutral-500 font-mono">
+                  <div className="text-[11px] text-neutral-400 font-mono">
                     {t('author.scanReportMeta', { id: inspectingReport.id, status: inspectingReport.status })}
                   </div>
                 </div>
               </div>
               <button
                 onClick={() => setInspectingReportId(null)}
-                className="text-neutral-400 hover:text-neutral-700 text-xs px-2 py-1 rounded active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                className="text-neutral-500 hover:text-neutral-200 text-xs px-2 py-1 rounded active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
               >
                 {t('author.close')}
               </button>
             </div>
 
-            <div className="p-6 overflow-y-auto overscroll-y-contain space-y-5 text-xs text-neutral-700 leading-relaxed">
+            <div className="p-6 overflow-y-auto overscroll-y-contain space-y-5 text-xs text-neutral-200 leading-relaxed">
               {/* Blockers & Warnings */}
               {inspectingReport.blockers.length > 0 && (
-                <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-rose-900 space-y-1.5">
+                <div className="p-3 bg-rose-950 border border-rose-800 rounded-lg text-rose-300 space-y-1.5">
                   <div className="font-semibold flex items-center gap-1.5">
-                    <AlertCircle className="w-4 h-4 text-rose-700" />
+                    <AlertCircle className="w-4 h-4 text-rose-400" />
                     {t('author.reportBlockersTitle')}
                   </div>
                   <ul className="list-disc list-inside space-y-1 text-xs">
@@ -1351,9 +1351,9 @@ export const AuthorWorkbench: React.FC = () => {
               )}
 
               {inspectingReport.warnings.length > 0 && (
-                <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-900 space-y-1">
+                <div className="p-3 bg-amber-950 border border-amber-800 rounded-lg text-amber-300 space-y-1">
                   <div className="font-semibold flex items-center gap-1.5">
-                    <AlertTriangle className="w-4 h-4 text-amber-700" />
+                    <AlertTriangle className="w-4 h-4 text-amber-400" />
                     {t('author.reportWarningsTitle')}
                   </div>
                   <ul className="list-disc list-inside space-y-0.5 text-xs">
@@ -1365,11 +1365,11 @@ export const AuthorWorkbench: React.FC = () => {
               )}
 
               {inspectingReport.resource_stats.binary_flag && (
-                <p className="text-amber-900 bg-amber-50 border border-amber-200 rounded p-3">{t('author.reportBinaryNote')}</p>
+                <p className="text-amber-300 bg-amber-950 border border-amber-800 rounded p-3">{t('author.reportBinaryNote')}</p>
               )}
 
               {inspectingReport.unsupported_paths.length > 0 && (
-                <div className="p-3 bg-neutral-50 border border-neutral-200 rounded space-y-1">
+                <div className="p-3 bg-neutral-950 border border-neutral-800 rounded space-y-1">
                   <div className="font-semibold">{t('author.unmappedTitle')}</div>
                   <ul className="list-disc list-inside font-mono break-all">
                     {inspectingReport.unsupported_paths.map((path) => <li key={path}>{path}</li>)}
@@ -1380,21 +1380,21 @@ export const AuthorWorkbench: React.FC = () => {
               {/* Submod Registration Confidence Rule (Section 2 explicit requirement) */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <h4 className="font-bold text-neutral-900 uppercase tracking-wider text-xs">
+                  <h4 className="font-bold text-neutral-100 uppercase tracking-wider text-xs">
                     {t('author.registrationsTitle')}
                   </h4>
                 </div>
-                <div className="border border-neutral-200 rounded divide-y divide-neutral-100">
+                <div className="border border-neutral-800 rounded divide-y divide-neutral-800">
                   {inspectingReport.registrations.length === 0 ? (
-                    <div className="p-3 text-neutral-500">{t('author.registrationsEmpty')}</div>
+                    <div className="p-3 text-neutral-400">{t('author.registrationsEmpty')}</div>
                   ) : inspectingReport.registrations.map((reg) => (
                     <div
                       key={reg.submod_id}
-                      className="p-3 flex items-center justify-between bg-white text-xs"
+                      className="p-3 flex items-center justify-between bg-neutral-900 text-xs"
                     >
                       <div>
-                        <div className="font-semibold text-neutral-900">{reg.name}</div>
-                        <div className="text-[11px] text-neutral-500 font-mono">
+                        <div className="font-semibold text-neutral-100">{reg.name}</div>
+                        <div className="text-[11px] text-neutral-400 font-mono">
                           {t('author.registrationMeta', { id: reg.submod_id, version: reg.version, author: reg.author })}
                           {reg.source_path && <><br />{t('author.registrationSource', { path: reg.source_path })}</>}
                         </div>
@@ -1402,8 +1402,8 @@ export const AuthorWorkbench: React.FC = () => {
                       <span
                         className={`text-[11px] font-mono px-2 py-0.5 rounded font-semibold ${
                           reg.confidence === 'known'
-                            ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                            : 'bg-rose-100 text-rose-900 border border-rose-300'
+                            ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
+                            : 'bg-rose-900 text-rose-300 border border-rose-700'
                         }`}
                       >
                         {t('author.confidence', { value: reg.confidence.toUpperCase() })}
@@ -1415,29 +1415,29 @@ export const AuthorWorkbench: React.FC = () => {
 
               {/* Sprite Identities & Derived Gifts */}
               {inspectingReport.sprite_identities.length > 0 && (
-                <details className="group rounded border border-neutral-200 bg-white overflow-hidden">
-                  <summary className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 cursor-pointer select-none list-none hover:bg-neutral-50 [&::-webkit-details-marker]:hidden active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">
-                    <span className="text-xs font-bold text-neutral-900 uppercase tracking-wider flex items-center gap-1.5">
-                      <ChevronRight className="w-3.5 h-3.5 text-neutral-500 group-open:hidden" />
-                      <ChevronDown className="w-3.5 h-3.5 text-neutral-500 hidden group-open:block" />
+                <details className="group rounded border border-neutral-800 bg-neutral-900 overflow-hidden">
+                  <summary className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 cursor-pointer select-none list-none hover:bg-neutral-950 [&::-webkit-details-marker]:hidden active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400">
+                    <span className="text-xs font-bold text-neutral-100 uppercase tracking-wider flex items-center gap-1.5">
+                      <ChevronRight className="w-3.5 h-3.5 text-neutral-400 group-open:hidden" />
+                      <ChevronDown className="w-3.5 h-3.5 text-neutral-400 hidden group-open:block" />
                       {t('author.giftsTitle')}
                     </span>
-                    <span className="text-[11px] text-neutral-500">{t('author.giftCount', { count: inspectingReport.sprite_identities.length })}</span>
-                    <span className="ml-auto text-[11px] text-neutral-500">
+                    <span className="text-[11px] text-neutral-400">{t('author.giftCount', { count: inspectingReport.sprite_identities.length })}</span>
+                    <span className="ml-auto text-[11px] text-neutral-400">
                       <span className="group-open:hidden">{t('common.expand')}</span>
                       <span className="hidden group-open:inline">{t('common.collapse')}</span>
                     </span>
                   </summary>
-                  <div className="border-t border-neutral-200 divide-y divide-neutral-100">
+                  <div className="border-t border-neutral-800 divide-y divide-neutral-800">
                     {inspectingReport.sprite_identities.map((item, idx) => (
                       <div
                         key={idx}
-                        className="p-3 bg-white text-xs"
+                        className="p-3 bg-neutral-900 text-xs"
                       >
-                        <div className="font-semibold text-neutral-900 font-mono">
+                        <div className="font-semibold text-neutral-100 font-mono">
                           {item.giftname}.gift
                         </div>
-                        <div className="text-[11px] text-neutral-500">
+                        <div className="text-[11px] text-neutral-400">
                           {t('author.giftCategory', { category: item.category })}
                         </div>
                       </div>
@@ -1447,22 +1447,22 @@ export const AuthorWorkbench: React.FC = () => {
               )}
 
               {/* Package Files Tree / Detailed Table */}
-              <details className="group rounded border border-neutral-200 bg-white overflow-hidden">
-                <summary className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 cursor-pointer select-none list-none hover:bg-neutral-50 [&::-webkit-details-marker]:hidden">
-                  <span className="text-xs font-bold text-neutral-900 uppercase tracking-wider flex items-center gap-1.5">
-                    <ChevronRight className="w-3.5 h-3.5 text-neutral-500 group-open:hidden" />
-                    <ChevronDown className="w-3.5 h-3.5 text-neutral-500 hidden group-open:block" />
+              <details className="group rounded border border-neutral-800 bg-neutral-900 overflow-hidden">
+                <summary className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 cursor-pointer select-none list-none hover:bg-neutral-950 [&::-webkit-details-marker]:hidden">
+                  <span className="text-xs font-bold text-neutral-100 uppercase tracking-wider flex items-center gap-1.5">
+                    <ChevronRight className="w-3.5 h-3.5 text-neutral-400 group-open:hidden" />
+                    <ChevronDown className="w-3.5 h-3.5 text-neutral-400 hidden group-open:block" />
                     {t('author.fileTreeTitle')}
                   </span>
-                  <span className="text-[11px] text-neutral-500">{t('author.fileCount', { count: inspectingReport.files.length })}</span>
-                  <span className="ml-auto text-[11px] text-neutral-500">
+                  <span className="text-[11px] text-neutral-400">{t('author.fileCount', { count: inspectingReport.files.length })}</span>
+                  <span className="ml-auto text-[11px] text-neutral-400">
                     <span className="group-open:hidden">{t('common.expand')}</span>
                     <span className="hidden group-open:inline">{t('common.collapse')}</span>
                   </span>
                 </summary>
-                <div className="border-t border-neutral-200 overflow-x-auto">
+                <div className="border-t border-neutral-800 overflow-x-auto">
                   <table className="w-full min-w-[680px] text-left text-xs border-collapse">
-                    <thead className="bg-neutral-50 border-b border-neutral-200 text-neutral-500 font-medium">
+                    <thead className="bg-neutral-950 border-b border-neutral-800 text-neutral-400 font-medium">
                       <tr>
                         <th className="py-2 px-3">{t('author.colPath')}</th>
                         <th className="py-2 px-3">{t('author.colSize')}</th>
@@ -1470,30 +1470,30 @@ export const AuthorWorkbench: React.FC = () => {
                         <th className="py-2 px-3">{t('author.colWarnings')}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-neutral-100">
+                    <tbody className="divide-y divide-neutral-800">
                       {inspectingReport.files.map((f, i) => (
-                        <tr key={i} className="hover:bg-neutral-50/70">
+                        <tr key={i} className="hover:bg-neutral-950/70">
                           <td className="py-2 px-3">
-                            <div className="font-mono text-neutral-900 font-medium text-[11px]">
+                            <div className="font-mono text-neutral-100 font-medium text-[11px]">
                               {f.source_path}
                             </div>
-                            <div className="text-[10px] text-neutral-400 capitalize">
+                            <div className="text-[10px] text-neutral-500 capitalize">
                               {t('author.fileKind', { kind: f.kind })}
                             </div>
                           </td>
-                          <td className="py-2 px-3 font-mono tabular-nums text-neutral-600 text-[11px]">
+                          <td className="py-2 px-3 font-mono tabular-nums text-neutral-300 text-[11px]">
                             {(f.size_bytes / 1024).toFixed(1)} KB
                           </td>
-                          <td className="py-2 px-3 font-mono tabular-nums text-[10px] text-neutral-500 break-all" title={f.sha256}>
+                          <td className="py-2 px-3 font-mono tabular-nums text-[10px] text-neutral-400 break-all" title={f.sha256}>
                             {f.sha256}
                           </td>
                           <td className="py-2 px-3 text-[11px]">
                             {f.warnings && f.warnings.length > 0 ? (
-                              <span className="text-rose-600 font-medium">
+                              <span className="text-rose-400 font-medium">
                                 {f.warnings.join('; ')}
                               </span>
                             ) : (
-                              <span className="text-neutral-500">{t('author.noFileWarnings')}</span>
+                              <span className="text-neutral-400">{t('author.noFileWarnings')}</span>
                             )}
                           </td>
                         </tr>
@@ -1504,10 +1504,10 @@ export const AuthorWorkbench: React.FC = () => {
               </details>
             </div>
 
-            <div className="px-6 py-3 border-t border-neutral-200 bg-neutral-50/50 flex justify-end">
+            <div className="px-6 py-3 border-t border-neutral-800 bg-neutral-950/50 flex justify-end">
               <button
                 onClick={() => setInspectingReportId(null)}
-                className="px-4 py-1.5 text-xs font-medium text-white bg-neutral-900 hover:bg-neutral-800 rounded transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                className="px-4 py-1.5 text-xs font-medium text-white bg-neutral-800 hover:bg-neutral-700 rounded transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
               >
                 {t('author.done')}
               </button>
@@ -1532,13 +1532,13 @@ export const AuthorWorkbench: React.FC = () => {
             initial="initial"
             animate="animate"
             exit="exit"
-            className="bg-white rounded-lg border border-neutral-200 shadow-xl max-w-5xl w-full max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden"
+            className="bg-neutral-900 rounded-lg border border-neutral-800 shadow-xl max-w-5xl w-full max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden"
           >
-            <div className="px-5 py-4 border-b border-neutral-100 flex items-center justify-between shrink-0">
-              <h3 className="text-sm font-semibold text-neutral-900">{editingModId ? t('author.editModTitle') : t('author.newModTitle')}</h3>
+            <div className="px-5 py-4 border-b border-neutral-800 flex items-center justify-between shrink-0">
+              <h3 className="text-sm font-semibold text-neutral-100">{editingModId ? t('author.editModTitle') : t('author.newModTitle')}</h3>
               <button
                 onClick={() => { setIsNewModModalOpen(false); setEditingModId(null); }}
-                className="text-neutral-400 hover:text-neutral-600 text-xs"
+                className="text-neutral-500 hover:text-neutral-300 text-xs"
               >
                 {t('common.cancel')}
               </button>
@@ -1549,8 +1549,8 @@ export const AuthorWorkbench: React.FC = () => {
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                   <div className="min-w-0 space-y-4">
               <div>
-                <label className="block font-medium text-neutral-700 mb-1">{t('author.sourceLabel')}</label>
-                <div className="grid grid-cols-2 gap-2 p-1 bg-neutral-100 rounded border border-neutral-200">
+                <label className="block font-medium text-neutral-200 mb-1">{t('author.sourceLabel')}</label>
+                <div className="grid grid-cols-2 gap-2 p-1 bg-neutral-800 rounded border border-neutral-800">
                   <button
                     type="button"
                     aria-pressed={newSourceType === 'local'}
@@ -1575,9 +1575,9 @@ export const AuthorWorkbench: React.FC = () => {
                   GitHub 段的平台集合由分平台规则派生，所以这套开关只对本地源出现。 */}
               {newSourceType === 'local' && (
                 <div>
-                  <label className="block font-medium text-neutral-700 mb-1">{t('author.distributionLabel')}</label>
+                  <label className="block font-medium text-neutral-200 mb-1">{t('author.distributionLabel')}</label>
                   <div className="flex items-center gap-1.5">
-                    <div className="grid flex-1 grid-cols-2 gap-2 p-1 bg-white rounded border border-neutral-200">
+                    <div className="grid flex-1 grid-cols-2 gap-2 p-1 bg-neutral-900 rounded border border-neutral-800">
                       <button
                         type="button"
                         aria-pressed={!newLocalSplitPlatforms}
@@ -1609,25 +1609,25 @@ export const AuthorWorkbench: React.FC = () => {
                         aria-expanded={showLocalSplitTradeoff}
                         aria-label={t('author.distributionHelp')}
                         onClick={() => setShowLocalSplitTradeoff((current) => !current)}
-                        className="flex h-5 w-5 items-center justify-center rounded-full text-neutral-400 hover:text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                        className="flex h-5 w-5 items-center justify-center rounded-full text-neutral-500 hover:text-emerald-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
                       >
                         <HelpCircle className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
                   {showLocalSplitTradeoff && (newLocalSplitPlatforms ? (
-                    <div className="mt-2 rounded border border-emerald-300 bg-white p-2.5 text-[11px] space-y-1">
-                      <p className="text-emerald-800">{t('author.benefit', { text: t('author.localSplitBenefit') })}</p>
-                      <p className="text-amber-800">{t('author.cost', { text: t('author.localSplitCost') })}</p>
+                    <div className="mt-2 rounded border border-emerald-700 bg-neutral-900 p-2.5 text-[11px] space-y-1">
+                      <p className="text-emerald-300">{t('author.benefit', { text: t('author.localSplitBenefit') })}</p>
+                      <p className="text-amber-300">{t('author.cost', { text: t('author.localSplitCost') })}</p>
                     </div>
                   ) : (
-                    <p className="mt-2 rounded border border-emerald-300 bg-white p-2.5 text-[11px] text-neutral-700">
+                    <p className="mt-2 rounded border border-emerald-700 bg-neutral-900 p-2.5 text-[11px] text-neutral-200">
                       {t('author.distributionSharedHelp')}
                     </p>
                   ))}
                   {newLocalSplitPlatforms && (
                     <>
-                      <div className="mt-2 grid grid-cols-2 gap-2 p-1 bg-white rounded border border-neutral-200">
+                      <div className="mt-2 grid grid-cols-2 gap-2 p-1 bg-neutral-900 rounded border border-neutral-800">
                         {ASSET_PLATFORMS.map((platform) => {
                           const selected = newPlatforms.includes(platform);
                           return (
@@ -1643,11 +1643,11 @@ export const AuthorWorkbench: React.FC = () => {
                           );
                         })}
                       </div>
-                      <p className="mt-1 text-[11px] text-neutral-500">
+                      <p className="mt-1 text-[11px] text-neutral-400">
                         {t('author.platformHint')}
                       </p>
                       {newPlatforms.length === 0 && (
-                        <p className="mt-1 text-[11px] text-rose-700">{t('author.platformRequiredHint')}</p>
+                        <p className="mt-1 text-[11px] text-rose-400">{t('author.platformRequiredHint')}</p>
                       )}
                     </>
                   )}
@@ -1655,36 +1655,36 @@ export const AuthorWorkbench: React.FC = () => {
               )}
 
               {newSourceType === 'github_releases' && (
-                <div className="rounded border border-emerald-200 bg-emerald-50/40 p-3 space-y-3">
+                <div className="rounded border border-emerald-800 bg-emerald-950/40 p-3 space-y-3">
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block font-medium text-neutral-700 mb-1">{t('author.ownerLabel')}</label>
+                      <label className="block font-medium text-neutral-200 mb-1">{t('author.ownerLabel')}</label>
                       <input
                         type="text"
                         required={newSourceType === 'github_releases'}
                         placeholder={t('author.ownerPlaceholder')}
                         value={newGitHubOwner}
                         onChange={(e) => setNewGitHubOwner(e.target.value)}
-                        className="w-full text-xs px-2.5 py-1.5 rounded border border-neutral-300 focus:outline-none focus:border-emerald-600 bg-white font-mono"
+                        className="w-full text-xs px-2.5 py-1.5 rounded border border-neutral-700 focus:outline-none focus:border-emerald-600 bg-neutral-900 font-mono"
                       />
                     </div>
                     <div>
-                      <label className="block font-medium text-neutral-700 mb-1">{t('author.repoLabel')}</label>
+                      <label className="block font-medium text-neutral-200 mb-1">{t('author.repoLabel')}</label>
                       <input
                         type="text"
                         required={newSourceType === 'github_releases'}
                         placeholder={t('author.repoPlaceholder')}
                         value={newGitHubRepo}
                         onChange={(e) => setNewGitHubRepo(e.target.value)}
-                        className="w-full text-xs px-2.5 py-1.5 rounded border border-neutral-300 focus:outline-none focus:border-emerald-600 bg-white font-mono"
+                        className="w-full text-xs px-2.5 py-1.5 rounded border border-neutral-700 focus:outline-none focus:border-emerald-600 bg-neutral-900 font-mono"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block font-medium text-neutral-700 mb-1">{t('author.discoveryLabel')}</label>
+                    <label className="block font-medium text-neutral-200 mb-1">{t('author.discoveryLabel')}</label>
                     {/* 推荐项排左边：默认值就在这一侧，作者不看文案也能先选中它。 */}
-                    <div className="grid grid-cols-2 gap-2 p-1 bg-white rounded border border-neutral-200">
+                    <div className="grid grid-cols-2 gap-2 p-1 bg-neutral-900 rounded border border-neutral-800">
                       <button
                         type="button"
                         aria-pressed={newGitHubAction}
@@ -1707,22 +1707,22 @@ export const AuthorWorkbench: React.FC = () => {
                   {/* 按需抓取不需要作者做任何事，所以这里不再展开它的好处与代价；
                       只有选了「发版通知」才有多一个文件要放。 */}
                   {newGitHubAction && (
-                    <div className="rounded border border-emerald-300 bg-white p-2.5 text-[11px] space-y-1">
-                      <p className="text-emerald-800">{t('author.workflowBenefit')}</p>
-                      <p className="text-amber-800">{t('author.workflowCost')}</p>
-                      <div className="mt-2 pt-2 border-t border-emerald-200 space-y-1.5">
-                        <p className="text-neutral-800 font-medium">{t('author.step1Title')}</p>
+                    <div className="rounded border border-emerald-700 bg-neutral-900 p-2.5 text-[11px] space-y-1">
+                      <p className="text-emerald-300">{t('author.workflowBenefit')}</p>
+                      <p className="text-amber-300">{t('author.workflowCost')}</p>
+                      <div className="mt-2 pt-2 border-t border-emerald-800 space-y-1.5">
+                        <p className="text-neutral-100 font-medium">{t('author.step1Title')}</p>
                         {/* 第 1 步只报状态：Action 文件里写哪几条规则，完全由下面的
                             「发行平台」决定，所以这里不复述正则本身。 */}
-                        <p className={workflowRulesReady ? 'text-neutral-600' : 'text-amber-800'}>
+                        <p className={workflowRulesReady ? 'text-neutral-300' : 'text-amber-300'}>
                           {workflowRulesReady
                             ? t('author.compatState', { state: compatStateText })
                             : t('author.compatMissing')}
                         </p>
                         {!workflowRulesReady && (
-                          <p className="text-neutral-600">{t('author.compatGuide')}</p>
+                          <p className="text-neutral-300">{t('author.compatGuide')}</p>
                         )}
-                        <p className="text-neutral-800 font-medium pt-1">{t('author.step2Title')}</p>
+                        <p className="text-neutral-100 font-medium pt-1">{t('author.step2Title')}</p>
                         <div className="flex flex-wrap items-center gap-2">
                           <button
                             type="button"
@@ -1742,21 +1742,21 @@ export const AuthorWorkbench: React.FC = () => {
                                 setIsCopyingWorkflow(false);
                               }
                             }}
-                            className="flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                            className="flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium text-white bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 rounded transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
                           >
                             <Copy className="w-3 h-3" />
                             {isCopyingWorkflow ? t('author.fetching') : t('author.copyAction')}
                           </button>
-                          <span className="text-neutral-500 font-mono text-[10px]">{WORKFLOW_FILE_PATH}</span>
+                          <span className="text-neutral-400 font-mono text-[10px]">{WORKFLOW_FILE_PATH}</span>
                         </div>
                       </div>
                     </div>
                   )}
 
                   <div>
-                    <label className="block font-medium text-neutral-700 mb-1">{t('author.distributionLabel')}</label>
+                    <label className="block font-medium text-neutral-200 mb-1">{t('author.distributionLabel')}</label>
                     <div className="flex items-center gap-1.5">
-                      <div className="grid flex-1 grid-cols-2 gap-2 p-1 bg-white rounded border border-neutral-200">
+                      <div className="grid flex-1 grid-cols-2 gap-2 p-1 bg-neutral-900 rounded border border-neutral-800">
                         <button
                           type="button"
                           aria-pressed={!newGitHubSplitPlatforms}
@@ -1783,7 +1783,7 @@ export const AuthorWorkbench: React.FC = () => {
                           aria-expanded={showSplitTradeoff}
                           aria-label={t('author.distributionHelp')}
                           onClick={() => setShowSplitTradeoff((current) => !current)}
-                          className="flex h-5 w-5 items-center justify-center rounded-full text-neutral-400 hover:text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                          className="flex h-5 w-5 items-center justify-center rounded-full text-neutral-500 hover:text-emerald-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
                         >
                           <HelpCircle className="w-4 h-4" />
                         </button>
@@ -1792,12 +1792,12 @@ export const AuthorWorkbench: React.FC = () => {
                   </div>
 
                   {showSplitTradeoff && (newGitHubSplitPlatforms ? (
-                    <div className="rounded border border-emerald-300 bg-white p-2.5 text-[11px] space-y-1">
-                      <p className="text-emerald-800">{t('author.benefit', { text: splitPlatformTradeoff.benefit })}</p>
-                      <p className="text-amber-800">{t('author.cost', { text: splitPlatformTradeoff.cost })}</p>
+                    <div className="rounded border border-emerald-700 bg-neutral-900 p-2.5 text-[11px] space-y-1">
+                      <p className="text-emerald-300">{t('author.benefit', { text: splitPlatformTradeoff.benefit })}</p>
+                      <p className="text-amber-300">{t('author.cost', { text: splitPlatformTradeoff.cost })}</p>
                     </div>
                   ) : (
-                    <p className="rounded border border-emerald-300 bg-white p-2.5 text-[11px] text-neutral-700">
+                    <p className="rounded border border-emerald-700 bg-neutral-900 p-2.5 text-[11px] text-neutral-200">
                       {t('author.distributionSharedHelp')}
                     </p>
                   ))}
@@ -1810,13 +1810,13 @@ export const AuthorWorkbench: React.FC = () => {
                         const configured = configuredSplitPlatforms.includes(platform);
                         const ruleCheck = validatePlatformRule(platform, rule.regex, rule.sourceCode);
                         return (
-                          <div key={platform} className="rounded border border-neutral-200 bg-white p-2.5 space-y-1.5">
+                          <div key={platform} className="rounded border border-neutral-800 bg-neutral-900 p-2.5 space-y-1.5">
                             <div className="flex items-center justify-between">
-                              <label className="block font-medium text-neutral-700">
+                              <label className="block font-medium text-neutral-200">
                                 {t('author.ruleRegexLabel', { label })}
                               </label>
                               <span className={`text-[11px] ${
-                                !configured ? 'text-neutral-500' : ruleCheck.valid ? 'text-emerald-700' : 'text-rose-700'
+                                !configured ? 'text-neutral-400' : ruleCheck.valid ? 'text-emerald-400' : 'text-rose-400'
                               }`}>
                                 {!configured ? t('author.ruleEmpty') : ruleCheck.valid ? t('author.ruleValid') : ruleCheck.error}
                               </span>
@@ -1826,7 +1826,7 @@ export const AuthorWorkbench: React.FC = () => {
                               placeholder={platform === 'windows' ? t('author.ruleWindowsPlaceholder') : t('author.ruleAndroidPlaceholder')}
                               value={rule.regex}
                               onChange={(e) => setNewPlatformRules((prev) => ({ ...prev, [platform]: { ...prev[platform], regex: e.target.value } }))}
-                              className="w-full text-xs px-2.5 py-1.5 rounded border border-neutral-300 focus:outline-none focus:border-emerald-600 bg-white font-mono"
+                              className="w-full text-xs px-2.5 py-1.5 rounded border border-neutral-700 focus:outline-none focus:border-emerald-600 bg-neutral-900 font-mono"
                             />
                             <div className="flex items-start gap-2">
                               <input
@@ -1834,16 +1834,16 @@ export const AuthorWorkbench: React.FC = () => {
                                 id={`gh_platform_source_code_${platform}`}
                                 checked={rule.sourceCode}
                                 onChange={(e) => setNewPlatformRules((prev) => ({ ...prev, [platform]: { ...prev[platform], sourceCode: e.target.checked } }))}
-                                className="mt-0.5 rounded border-neutral-300 text-emerald-600 focus:ring-emerald-500"
+                                className="mt-0.5 rounded border-neutral-700 text-emerald-400 focus:ring-emerald-400"
                               />
-                              <label htmlFor={`gh_platform_source_code_${platform}`} className="text-[11px] text-neutral-600 cursor-pointer">
+                              <label htmlFor={`gh_platform_source_code_${platform}`} className="text-[11px] text-neutral-300 cursor-pointer">
                                 {t('author.ruleSourceFallback', { label })}
                               </label>
                             </div>
                           </div>
                         );
                       })}
-                      <p className={`text-[11px] ${configuredSplitPlatforms.length > 0 ? 'text-neutral-600' : 'text-rose-700'}`}>
+                      <p className={`text-[11px] ${configuredSplitPlatforms.length > 0 ? 'text-neutral-300' : 'text-rose-400'}`}>
                         {configuredSplitPlatforms.length > 0
                           ? t('author.splitSupported', { list: configuredSplitPlatforms.map((platform) => assetPlatformLabel(platform)).join(t('common.listSeparator')) })
                           : t('author.splitNeedsOne')}
@@ -1852,16 +1852,16 @@ export const AuthorWorkbench: React.FC = () => {
                   ) : (
                     <>
                   <div>
-                    <label className="block font-medium text-neutral-700 mb-1">{t('author.assetRegexLabel')}</label>
+                    <label className="block font-medium text-neutral-200 mb-1">{t('author.assetRegexLabel')}</label>
 
                     <input
                       type="text"
                       placeholder={t('author.assetRegexPlaceholder')}
                       value={newGitHubAssetRegex}
                       onChange={(e) => setNewGitHubAssetRegex(e.target.value)}
-                      className="w-full text-xs px-2.5 py-1.5 rounded border border-neutral-300 focus:outline-none focus:border-emerald-600 bg-white font-mono"
+                      className="w-full text-xs px-2.5 py-1.5 rounded border border-neutral-700 focus:outline-none focus:border-emerald-600 bg-neutral-900 font-mono"
                     />
-                    <p className="mt-1 text-[11px] text-neutral-500">
+                    <p className="mt-1 text-[11px] text-neutral-400">
                       {t('author.assetRegexHint')}
                     </p>
                   </div>
@@ -1872,11 +1872,11 @@ export const AuthorWorkbench: React.FC = () => {
                       id="gh_source_code_fallback"
                       checked={newGitHubSourceCode}
                       onChange={(e) => setNewGitHubSourceCode(e.target.checked)}
-                      className="mt-0.5 rounded border-neutral-300 text-emerald-600 focus:ring-emerald-500"
+                      className="mt-0.5 rounded border-neutral-700 text-emerald-400 focus:ring-emerald-400"
                     />
-                    <label htmlFor="gh_source_code_fallback" className="text-xs text-neutral-700 cursor-pointer">
+                    <label htmlFor="gh_source_code_fallback" className="text-xs text-neutral-200 cursor-pointer">
                       {t('author.assetSourceFallback')}
-                      <span className="block text-[11px] text-neutral-500">
+                      <span className="block text-[11px] text-neutral-400">
                         {t('author.assetSourceFallbackHint')}
                       </span>
                     </label>
@@ -1887,29 +1887,29 @@ export const AuthorWorkbench: React.FC = () => {
               )}
 
               <div>
-                <label className="block font-medium text-neutral-700 mb-1">{t('author.titleLabel')}</label>
+                <label className="block font-medium text-neutral-200 mb-1">{t('author.titleLabel')}</label>
                 <input
                   type="text"
                   required
                   placeholder={t('author.titlePlaceholder')}
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
-                  className="w-full text-xs px-2.5 py-1.5 rounded border border-neutral-300 focus:outline-none focus:border-emerald-600"
+                  className="w-full text-xs px-2.5 py-1.5 rounded border border-neutral-700 focus:outline-none focus:border-emerald-600"
                 />
               </div>
 
               <div>
                 <div className="mb-1 flex items-center justify-between gap-2">
-                  <label className="block font-medium text-neutral-700">{t('author.summaryLabel')}</label>
+                  <label className="block font-medium text-neutral-200">{t('author.summaryLabel')}</label>
                   {/* 简介是多语言文本：只渲染当前语言的输入框，另一个语言的译文留在草稿里。 */}
-                  <div role="group" className="flex items-center rounded bg-neutral-100 p-0.5 text-[10px] font-medium">
+                  <div role="group" className="flex items-center rounded bg-neutral-800 p-0.5 text-[10px] font-medium">
                     {SUPPORTED_LANGS.map((option) => (
                       <button
                         key={option}
                         type="button"
                         aria-pressed={summaryLang === option}
                         onClick={() => setSummaryLang(option)}
-                        className={`${valueSegmentClass(summaryLang === option, 'px-1.5 py-0.5 rounded')} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600`}
+                        className={`${valueSegmentClass(summaryLang === option, 'px-1.5 py-0.5 rounded')} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400`}
                       >
                         {LANG_SHORT_LABELS[option]}
                       </button>
@@ -1922,15 +1922,15 @@ export const AuthorWorkbench: React.FC = () => {
                   placeholder={t('author.summaryPlaceholder')}
                   value={newSummary[summaryLang] ?? ''}
                   onChange={(e) => setNewSummary((current) => withLocalizedValue(current, summaryLang, e.target.value))}
-                  className="w-full text-xs px-2.5 py-1.5 rounded border border-neutral-300 focus:outline-none focus:border-emerald-600"
+                  className="w-full text-xs px-2.5 py-1.5 rounded border border-neutral-700 focus:outline-none focus:border-emerald-600"
                 />
                 {summaryLang === 'en' ? (
-                  <p className="mt-1 text-[11px] text-neutral-400">{t('author.englishOptional')}</p>
+                  <p className="mt-1 text-[11px] text-neutral-500">{t('author.englishOptional')}</p>
                 ) : null}
               </div>
 
               <div>
-                <label className="block font-medium text-neutral-700 mb-1">
+                <label className="block font-medium text-neutral-200 mb-1">
                   {t('author.descriptionLabel')}
                 </label>
                 <textarea
@@ -1938,29 +1938,29 @@ export const AuthorWorkbench: React.FC = () => {
                   placeholder={t('author.descriptionPlaceholder')}
                   value={newDescription[summaryLang] ?? ''}
                   onChange={(e) => setNewDescription((current) => withLocalizedValue(current, summaryLang, e.target.value))}
-                  className="w-full text-xs px-2.5 py-1.5 rounded border border-neutral-300 focus:outline-none focus:border-emerald-600 font-mono"
+                  className="w-full text-xs px-2.5 py-1.5 rounded border border-neutral-700 focus:outline-none focus:border-emerald-600 font-mono"
                 />
               </div>
 
               <div>
-                <label className="block font-medium text-neutral-700 mb-1">{t('author.authorNameLabel')}</label>
+                <label className="block font-medium text-neutral-200 mb-1">{t('author.authorNameLabel')}</label>
                 <input
                   type="text"
                   value={newAuthorDisplayName}
                   onChange={(e) => setNewAuthorDisplayName(e.target.value)}
                   placeholder={t('author.authorNamePlaceholder')}
-                  className="w-full text-xs px-2.5 py-1.5 rounded border border-neutral-300 focus:outline-none focus:border-emerald-600"
+                  className="w-full text-xs px-2.5 py-1.5 rounded border border-neutral-700 focus:outline-none focus:border-emerald-600"
                 />
               </div>
                   </div>
 
                   <div className="min-w-0 space-y-4">
 
-              <div className="rounded border border-neutral-200 bg-neutral-50 p-3 space-y-2">
-                <label className="block font-medium text-neutral-700">{t('author.imagesLabel')}</label>
-                {detailImageItems.length > 0 && !clearExistingDetailImages && <div className="grid grid-cols-4 gap-2">{detailImageItems.map((item, index) => <div key={item.key} draggable onDragStart={() => setDraggedDetailImage(index)} onDragEnd={() => setDraggedDetailImage(null)} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); if (draggedDetailImage !== null) moveDetailImage(draggedDetailImage, index); setDraggedDetailImage(null); }} className={`cursor-grab rounded border bg-white p-1 active:cursor-grabbing ${draggedDetailImage === index ? 'border-emerald-500 opacity-60' : item.pending ? 'border-amber-300' : 'border-neutral-200'}`} title={t('author.imageDragTitle')}><div className="relative"><img src={item.url} alt={item.pending ? t('author.imageAltPending', { index: index + 1 }) : t('author.imageAltExisting', { index: index + 1 })} className="h-16 w-full rounded object-cover" /><button type="button" aria-label={t('author.imageRemoveAria', { index: index + 1 })} onClick={(event) => { event.stopPropagation(); removeDetailImage(item.key); }} className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/70 text-xs text-white hover:bg-rose-600">×</button></div><span className="block text-center text-[10px] text-neutral-400">#{index + 1}{item.pending ? t('author.imagePendingTag') : ''}</span></div>)}</div>}
-                {detailImageItems.length > 1 && !clearExistingDetailImages && <p className="text-[11px] text-neutral-500">{t('author.imagesDragHint')}</p>}
-                {editingModId && existingDetailImages.length > 0 && <button type="button" onClick={() => setClearExistingDetailImages((value) => !value)} className="text-[11px] text-rose-700 hover:underline">{clearExistingDetailImages ? t('author.keepImages') : t('author.clearImages')}</button>}
+              <div className="rounded border border-neutral-800 bg-neutral-950 p-3 space-y-2">
+                <label className="block font-medium text-neutral-200">{t('author.imagesLabel')}</label>
+                {detailImageItems.length > 0 && !clearExistingDetailImages && <div className="grid grid-cols-4 gap-2">{detailImageItems.map((item, index) => <div key={item.key} draggable onDragStart={() => setDraggedDetailImage(index)} onDragEnd={() => setDraggedDetailImage(null)} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); if (draggedDetailImage !== null) moveDetailImage(draggedDetailImage, index); setDraggedDetailImage(null); }} className={`cursor-grab rounded border bg-neutral-900 p-1 active:cursor-grabbing ${draggedDetailImage === index ? 'border-emerald-500 opacity-60' : item.pending ? 'border-amber-700' : 'border-neutral-800'}`} title={t('author.imageDragTitle')}><div className="relative"><img src={item.url} alt={item.pending ? t('author.imageAltPending', { index: index + 1 }) : t('author.imageAltExisting', { index: index + 1 })} className="h-16 w-full rounded object-cover" /><button type="button" aria-label={t('author.imageRemoveAria', { index: index + 1 })} onClick={(event) => { event.stopPropagation(); removeDetailImage(item.key); }} className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/70 text-xs text-white hover:bg-rose-500">×</button></div><span className="block text-center text-[10px] text-neutral-500">#{index + 1}{item.pending ? t('author.imagePendingTag') : ''}</span></div>)}</div>}
+                {detailImageItems.length > 1 && !clearExistingDetailImages && <p className="text-[11px] text-neutral-400">{t('author.imagesDragHint')}</p>}
+                {editingModId && existingDetailImages.length > 0 && <button type="button" onClick={() => setClearExistingDetailImages((value) => !value)} className="text-[11px] text-rose-400 hover:underline">{clearExistingDetailImages ? t('author.keepImages') : t('author.clearImages')}</button>}
                 <input
                   type="file"
                   accept="image/png,image/jpeg,image/webp,image/gif"
@@ -1975,19 +1975,19 @@ export const AuthorWorkbench: React.FC = () => {
                     setDetailImageOrder((current) => [...current, ...keys]);
                     setClearExistingDetailImages(false);
                   }}
-                  className="block w-full text-xs text-neutral-600 file:mr-2 file:rounded file:border-0 file:bg-neutral-900 file:px-2.5 file:py-1.5 file:text-xs file:font-medium file:text-white hover:file:bg-neutral-800"
+                  className="block w-full text-xs text-neutral-300 file:mr-2 file:rounded file:border-0 file:bg-neutral-800 file:px-2.5 file:py-1.5 file:text-xs file:font-medium file:text-white hover:file:bg-neutral-700"
                 />
-                <p className="text-[11px] text-neutral-500">{t('author.imagesHint')}</p>
-                {pendingDetailImages.length > 0 && <p className="text-[11px] text-emerald-700">{t('author.imagesPending', { count: pendingDetailImages.length })}</p>}
+                <p className="text-[11px] text-neutral-400">{t('author.imagesHint')}</p>
+                {pendingDetailImages.length > 0 && <p className="text-[11px] text-emerald-400">{t('author.imagesPending', { count: pendingDetailImages.length })}</p>}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-medium text-neutral-700 mb-1">{t('author.categoryLabel')}</label>
+                  <label className="block font-medium text-neutral-200 mb-1">{t('author.categoryLabel')}</label>
                   <select
                     value={newCategory}
                     onChange={(e) => setNewCategory(e.target.value as ModCategory)}
-                    className="w-full text-xs px-2.5 py-1.5 rounded border border-neutral-300 focus:outline-none focus:border-emerald-600 bg-white"
+                    className="w-full text-xs px-2.5 py-1.5 rounded border border-neutral-700 focus:outline-none focus:border-emerald-600 bg-neutral-900"
                   >
                     <option value="submod">{t('author.categorySubmod')}</option>
                     <option value="spritepack">{t('author.categorySpritepack')}</option>
@@ -1995,7 +1995,7 @@ export const AuthorWorkbench: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block font-medium text-neutral-700 mb-1">
+                  <label className="block font-medium text-neutral-200 mb-1">
                     {t('author.masRangeLabel')}
                   </label>
                   <input
@@ -2003,7 +2003,7 @@ export const AuthorWorkbench: React.FC = () => {
                     required
                     value={newMasRange}
                     onChange={(e) => setNewMasRange(e.target.value)}
-                    className="w-full text-xs px-2.5 py-1.5 rounded border border-neutral-300 focus:outline-none focus:border-emerald-600 font-mono"
+                    className="w-full text-xs px-2.5 py-1.5 rounded border border-neutral-700 focus:outline-none focus:border-emerald-600 font-mono"
                   />
                 </div>
               </div>
@@ -2023,11 +2023,11 @@ export const AuthorWorkbench: React.FC = () => {
                 </div>
               </div>
 
-              <div className="px-5 py-3 flex justify-end gap-2 border-t border-neutral-100 bg-white shrink-0">
+              <div className="px-5 py-3 flex justify-end gap-2 border-t border-neutral-800 bg-neutral-900 shrink-0">
                 <button
                   type="button"
                   onClick={() => { setIsNewModModalOpen(false); setEditingModId(null); }}
-                  className="px-3 py-1.5 text-neutral-600 hover:text-neutral-900"
+                  className="px-3 py-1.5 text-neutral-300 hover:text-neutral-100"
                 >
                   {t('common.cancel')}
                 </button>
@@ -2035,7 +2035,7 @@ export const AuthorWorkbench: React.FC = () => {
                   type="submit"
                   disabled={!isValidTagSelection(newTags)}
                   title={isValidTagSelection(newTags) ? undefined : t('tagPicker.atLeastOne')}
-                  className="px-4 py-1.5 text-white bg-emerald-700 hover:bg-emerald-800 rounded font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-4 py-1.5 text-white bg-emerald-600 hover:bg-emerald-500 rounded font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {editingModId ? t('author.saveChanges') : t('author.saveDraft')}
                 </button>
@@ -2061,15 +2061,15 @@ export const AuthorWorkbench: React.FC = () => {
             initial="initial"
             animate="animate"
             exit="exit"
-            className="bg-white rounded-lg border border-neutral-200 shadow-xl max-w-xl w-full max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden"
+            className="bg-neutral-900 rounded-lg border border-neutral-800 shadow-xl max-w-xl w-full max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden"
           >
-            <div className="px-5 py-4 border-b border-neutral-100 flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-neutral-900">
+            <div className="px-5 py-4 border-b border-neutral-800 flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-neutral-100">
                 {versionFormTarget === 'new' ? t('author.createVersion') : t('author.editVersionTitle')}
               </h3>
               <button
                 onClick={() => setVersionFormTarget(null)}
-                className="text-neutral-400 hover:text-neutral-600 text-xs"
+                className="text-neutral-500 hover:text-neutral-300 text-xs"
               >
                 {t('common.cancel')}
               </button>
@@ -2078,10 +2078,10 @@ export const AuthorWorkbench: React.FC = () => {
             <form onSubmit={handleCreateVersionSubmit} className="p-5 space-y-4 text-xs overflow-y-auto">
               <div>
                 <div className="mb-2 flex items-center justify-between">
-                  <span className="font-medium text-neutral-700">{t('author.depsTitle')}</span>
-                  <button type="button" onClick={() => setNewDependencies((previous) => [...previous, { mod_id: '', mod_title: '', version_range: '', required: true }])} className="inline-flex items-center gap-1 text-emerald-700 hover:underline"><Plus className="h-3.5 w-3.5" />{t('author.addDependency')}</button>
+                  <span className="font-medium text-neutral-200">{t('author.depsTitle')}</span>
+                  <button type="button" onClick={() => setNewDependencies((previous) => [...previous, { mod_id: '', mod_title: '', version_range: '', required: true }])} className="inline-flex items-center gap-1 text-emerald-400 hover:underline"><Plus className="h-3.5 w-3.5" />{t('author.addDependency')}</button>
                 </div>
-                <div className="mb-2 text-[11px] text-neutral-500">{t('author.rangeHint')}{t('author.rangeExample')}</div>
+                <div className="mb-2 text-[11px] text-neutral-400">{t('author.rangeHint')}{t('author.rangeExample')}</div>
                 <div className="space-y-2">
                   {newDependencies.map((dependency, index) => (
                     <div key={index} className="flex flex-wrap items-center gap-2">
@@ -2098,15 +2098,15 @@ export const AuthorWorkbench: React.FC = () => {
                         value={dependency.version_range}
                         onChange={(event) => setNewDependencies((previous) => previous.map((item, position) => position === index ? mapDependencyRangeInput(item, event.target.value) : item))}
                         placeholder={t('author.rangePlaceholder')}
-                        className="min-w-44 flex-1 rounded border border-neutral-300 bg-white px-2 py-1.5 font-mono"
+                        className="min-w-44 flex-1 rounded border border-neutral-700 bg-neutral-900 px-2 py-1.5 font-mono"
                       />
-                      <button type="button" title={t('author.removeDependency')} aria-label={t('author.removeDependencyIndex', { index: index + 1 })} onClick={() => setNewDependencies((previous) => previous.filter((_, position) => position !== index))} className="p-1.5 text-neutral-500 hover:text-rose-700"><X className="h-4 w-4" /></button>
+                      <button type="button" title={t('author.removeDependency')} aria-label={t('author.removeDependencyIndex', { index: index + 1 })} onClick={() => setNewDependencies((previous) => previous.filter((_, position) => position !== index))} className="p-1.5 text-neutral-400 hover:text-rose-400"><X className="h-4 w-4" /></button>
                     </div>
                   ))}
                 </div>
               </div>
               <div>
-                <label className="block font-medium text-neutral-700 mb-1">
+                <label className="block font-medium text-neutral-200 mb-1">
                   {t('author.versionStringLabel')}
                 </label>
                 <input
@@ -2114,12 +2114,12 @@ export const AuthorWorkbench: React.FC = () => {
                   placeholder={t('author.versionStringPlaceholder')}
                   value={newVerString}
                   onChange={(e) => setNewVerString(e.target.value)}
-                  className="w-full text-xs px-2.5 py-1.5 rounded border border-neutral-300 focus:outline-none focus:border-emerald-600 font-mono"
+                  className="w-full text-xs px-2.5 py-1.5 rounded border border-neutral-700 focus:outline-none focus:border-emerald-600 font-mono"
                 />
               </div>
 
               <div>
-                <label className="block font-medium text-neutral-700 mb-1">
+                <label className="block font-medium text-neutral-200 mb-1">
                   {t('author.releaseNotesLabel')}
                 </label>
                 <textarea
@@ -2127,21 +2127,21 @@ export const AuthorWorkbench: React.FC = () => {
                   placeholder={t('author.releaseNotesPlaceholder')}
                   value={newReleaseNotes}
                   onChange={(e) => setNewReleaseNotes(e.target.value)}
-                  className="w-full text-xs px-2.5 py-1.5 rounded border border-neutral-300 focus:outline-none focus:border-emerald-600"
+                  className="w-full text-xs px-2.5 py-1.5 rounded border border-neutral-700 focus:outline-none focus:border-emerald-600"
                 />
               </div>
 
-              <div className="pt-2 flex justify-end gap-2 border-t border-neutral-100">
+              <div className="pt-2 flex justify-end gap-2 border-t border-neutral-800">
                 <button
                   type="button"
                   onClick={() => setVersionFormTarget(null)}
-                  className="px-3 py-1.5 text-neutral-600 hover:text-neutral-900"
+                  className="px-3 py-1.5 text-neutral-300 hover:text-neutral-100"
                 >
                   {t('common.cancel')}
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 text-white bg-neutral-900 hover:bg-neutral-800 rounded font-medium transition-colors"
+                  className="px-4 py-1.5 text-white bg-neutral-800 hover:bg-neutral-700 rounded font-medium transition-colors"
                 >
                   {versionFormTarget === 'new' ? t('author.confirmCreateVersion') : t('author.saveVersion')}
                 </button>
@@ -2167,30 +2167,30 @@ export const AuthorWorkbench: React.FC = () => {
             initial="initial"
             animate="animate"
             exit="exit"
-            className="bg-white rounded-lg border border-neutral-200 shadow-xl max-w-md w-full overflow-hidden"
+            className="bg-neutral-900 rounded-lg border border-neutral-800 shadow-xl max-w-md w-full overflow-hidden"
           >
-            <div className="px-5 py-4 border-b border-neutral-100 flex items-center justify-between">
+            <div className="px-5 py-4 border-b border-neutral-800 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Github className="w-4 h-4 text-neutral-900" />
-                <h3 className="text-sm font-semibold text-neutral-900">
+                <Github className="w-4 h-4 text-neutral-100" />
+                <h3 className="text-sm font-semibold text-neutral-100">
                   {t('author.importTitle')}
                 </h3>
               </div>
               <button
                 onClick={() => setIsGithubImportOpen(false)}
-                className="text-neutral-400 hover:text-neutral-600 text-xs"
+                className="text-neutral-500 hover:text-neutral-300 text-xs"
               >
                 {t('common.cancel')}
               </button>
             </div>
 
             <form onSubmit={handleGithubImport} className="p-5 space-y-4 text-xs">
-              <p className="text-neutral-600 leading-relaxed">
+              <p className="text-neutral-300 leading-relaxed">
                 {t('author.importBody')}
               </p>
 
               <div>
-                <label className="block font-medium text-neutral-700 mb-1">
+                <label className="block font-medium text-neutral-200 mb-1">
                   {t('author.importUrlLabel')}
                 </label>
                 <input
@@ -2199,21 +2199,21 @@ export const AuthorWorkbench: React.FC = () => {
                   placeholder="https://github.com/monika-fan/my-submod/releases/tag/v1.0.0"
                   value={githubReleaseUrl}
                   onChange={(e) => setGithubReleaseUrl(e.target.value)}
-                  className="w-full text-xs px-2.5 py-1.5 rounded border border-neutral-300 focus:outline-none focus:border-emerald-600 font-mono"
+                  className="w-full text-xs px-2.5 py-1.5 rounded border border-neutral-700 focus:outline-none focus:border-emerald-600 font-mono"
                 />
               </div>
 
-              <div className="pt-2 flex justify-end gap-2 border-t border-neutral-100">
+              <div className="pt-2 flex justify-end gap-2 border-t border-neutral-800">
                 <button
                   type="button"
                   onClick={() => setIsGithubImportOpen(false)}
-                  className="px-3 py-1.5 text-neutral-600 hover:text-neutral-900"
+                  className="px-3 py-1.5 text-neutral-300 hover:text-neutral-100"
                 >
                   {t('common.cancel')}
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 text-white bg-neutral-900 hover:bg-neutral-800 rounded font-medium transition-colors"
+                  className="px-4 py-1.5 text-white bg-neutral-800 hover:bg-neutral-700 rounded font-medium transition-colors"
                 >
                   {t('author.importStart')}
                 </button>

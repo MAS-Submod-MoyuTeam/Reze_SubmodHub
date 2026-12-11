@@ -35,7 +35,7 @@ export const LanguageSwitcher: React.FC<Props> = ({ className = '' }) => {
         strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
-        className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-neutral-500"
+        className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-neutral-400"
       >
         <circle cx="12" cy="12" r="10" />
         <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
@@ -47,7 +47,7 @@ export const LanguageSwitcher: React.FC<Props> = ({ className = '' }) => {
         aria-label={label}
         title={label}
         data-testid="language-switcher"
-        className="cursor-pointer appearance-none rounded border border-neutral-200 bg-white py-1.5 pl-7 pr-7 text-xs font-medium text-neutral-800 outline-none transition-colors hover:border-neutral-300 hover:bg-neutral-50 active:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+        className="cursor-pointer appearance-none rounded border border-neutral-800 bg-neutral-900 py-1.5 pl-7 pr-7 text-xs font-medium text-neutral-100 outline-none transition-colors hover:border-neutral-700 hover:bg-neutral-950 active:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
       >
         {SUPPORTED_LANGS.map((option: Lang) => (
           <option key={option} value={option} lang={option === 'zh' ? 'zh-CN' : 'en'}>
@@ -64,7 +64,7 @@ export const LanguageSwitcher: React.FC<Props> = ({ className = '' }) => {
         strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
-        className="pointer-events-none absolute right-1.5 h-3 w-3 text-neutral-500"
+        className="pointer-events-none absolute right-1.5 h-3 w-3 text-neutral-400"
       >
         <path d="m6 9 6 6 6-6" />
       </svg>

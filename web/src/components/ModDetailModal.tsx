@@ -181,26 +181,26 @@ export const ModDetailModal: React.FC<ModDetailModalProps> = ({
           initial="initial"
           animate="animate"
           exit="exit"
-          className="bg-white rounded-lg border border-neutral-200 shadow-xl max-w-md w-full p-5 sm:p-6 space-y-3 max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-y-contain">
+          className="bg-neutral-900 rounded-lg border border-neutral-800 shadow-xl max-w-md w-full p-5 sm:p-6 space-y-3 max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-y-contain">
           <div className="flex items-start justify-between gap-3">
-            <h2 className="text-base font-bold text-neutral-900">
+            <h2 className="text-base font-bold text-neutral-100">
               {catalogFailed ? t('detail.catalogNotLoaded') : t('detail.modMissing')}
             </h2>
-            <button onClick={onClose} className="text-neutral-400 hover:text-neutral-700 p-1.5 rounded transition-colors">
+            <button onClick={onClose} className="text-neutral-500 hover:text-neutral-200 p-1.5 rounded transition-colors">
               <X className="w-5 h-5" />
             </button>
           </div>
-          <p className="text-xs text-neutral-600 leading-relaxed">
+          <p className="text-xs text-neutral-300 leading-relaxed">
             {catalogFailed
               ? t('detail.catalogNotLoadedBody', { error: catalogError ?? t('common.unknown') })
               : t('detail.modMissingBody')}
           </p>
           {effectiveModId && (
-            <p className="font-mono text-[11px] text-neutral-500 break-all">ID: {effectiveModId}</p>
+            <p className="font-mono text-[11px] text-neutral-400 break-all">ID: {effectiveModId}</p>
           )}
           <button
             onClick={onClose}
-            className="w-full text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded px-3 py-2 transition-colors"
+            className="w-full text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-600 rounded px-3 py-2 transition-colors"
           >
             {t('detail.backToCatalog')}
           </button>
@@ -318,28 +318,28 @@ export const ModDetailModal: React.FC<ModDetailModalProps> = ({
         initial="initial"
         animate="animate"
         exit="exit"
-        className="flex w-full flex-col overflow-hidden bg-white shadow-xl max-sm:h-[100dvh] max-sm:max-h-none max-sm:rounded-none max-sm:border-0 max-sm:pt-[env(safe-area-inset-top,0px)] max-sm:pb-[env(safe-area-inset-bottom,0px)] sm:max-h-[calc(100dvh-2rem)] sm:max-w-3xl sm:rounded-lg sm:border sm:border-neutral-200">
+        className="flex w-full flex-col overflow-hidden bg-neutral-900 shadow-xl max-sm:h-[100dvh] max-sm:max-h-none max-sm:rounded-none max-sm:border-0 max-sm:pt-[env(safe-area-inset-top,0px)] max-sm:pb-[env(safe-area-inset-bottom,0px)] sm:max-h-[calc(100dvh-2rem)] sm:max-w-3xl sm:rounded-lg sm:border sm:border-neutral-800">
         {/* Header */}
-        <div className="shrink-0 border-b border-neutral-200 bg-neutral-50/60 px-4 py-3 sm:px-6 sm:py-4">
+        <div className="shrink-0 border-b border-neutral-800 bg-neutral-950/60 px-4 py-3 sm:px-6 sm:py-4">
           <div className="flex items-start gap-2">
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-4 text-neutral-500 sm:text-xs">
-                <span className="font-semibold text-emerald-700">
+              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-4 text-neutral-400 sm:text-xs">
+                <span className="font-semibold text-emerald-400">
                   {currentMod.category === 'spritepack' ? t('catalog.kindSpritepackLong') : t('catalog.kindSubmodLong')}
                 </span>
-                <span aria-hidden="true" className="text-neutral-300">·</span>
+                <span aria-hidden="true" className="text-neutral-500">·</span>
                 <span className="min-w-0 max-w-full truncate">{t('catalog.author', { name: currentMod.author.display_name })}</span>
-                <span aria-hidden="true" className="text-neutral-300">·</span>
-                <span className="font-mono text-neutral-700">{t('detail.masCompatible', { range: currentMod.mas_version_range })}</span>
+                <span aria-hidden="true" className="text-neutral-500">·</span>
+                <span className="font-mono text-neutral-200">{t('detail.masCompatible', { range: currentMod.mas_version_range })}</span>
               </div>
-              <h2 className="mt-1 break-words text-[15px] font-bold leading-snug text-neutral-900 sm:text-base">
+              <h2 className="mt-1 break-words text-[15px] font-bold leading-snug text-neutral-100 sm:text-base">
                 {currentMod.title}
               </h2>
             </div>
             <button
               onClick={onClose}
               aria-label={t('common.close')}
-              className="-mr-1.5 -mt-1 shrink-0 rounded p-2 text-neutral-500 transition-colors hover:bg-neutral-200/70 hover:text-neutral-900 active:bg-neutral-200"
+              className="-mr-1.5 -mt-1 shrink-0 rounded p-2 text-neutral-400 transition-colors hover:bg-neutral-700/70 hover:text-neutral-100 active:bg-neutral-700"
             >
               <X className="h-5 w-5" />
             </button>
@@ -352,9 +352,9 @@ export const ModDetailModal: React.FC<ModDetailModalProps> = ({
               type="button"
               onClick={handleShare}
               title={t('detail.shareTitle')}
-              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2.5 py-2 text-xs font-medium text-neutral-700 transition-colors hover:border-neutral-300 hover:text-neutral-900 active:bg-neutral-100 sm:flex-none sm:py-1.5"
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-900 px-2.5 py-2 text-xs font-medium text-neutral-200 transition-colors hover:border-neutral-700 hover:text-neutral-100 active:bg-neutral-800 sm:flex-none sm:py-1.5"
             >
-              {shareState === 'copied' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Share2 className="w-3.5 h-3.5" />}
+              {shareState === 'copied' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Share2 className="w-3.5 h-3.5" />}
               {shareState === 'copied' ? t('common.copied') : t('detail.share')}
             </button>
             <button
@@ -366,7 +366,7 @@ export const ModDetailModal: React.FC<ModDetailModalProps> = ({
                 },
               })}
               title={t('detail.openInClientTitle')}
-              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2.5 py-2 text-xs font-medium text-neutral-700 transition-colors hover:border-neutral-300 hover:text-neutral-900 active:bg-neutral-100 sm:flex-none sm:py-1.5"
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-900 px-2.5 py-2 text-xs font-medium text-neutral-200 transition-colors hover:border-neutral-700 hover:text-neutral-100 active:bg-neutral-800 sm:flex-none sm:py-1.5"
             >
               <MonitorSmartphone className="w-3.5 h-3.5" />
               <span className="truncate">{t('detail.openInClient')}</span>
@@ -375,22 +375,22 @@ export const ModDetailModal: React.FC<ModDetailModalProps> = ({
         </div>
 
         {/* Content Body */}
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-4 py-4 space-y-5 text-[13px] text-neutral-700 leading-relaxed sm:px-6 sm:py-6 sm:space-y-6 sm:text-xs">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-4 py-4 space-y-5 text-[13px] text-neutral-200 leading-relaxed sm:px-6 sm:py-6 sm:space-y-6 sm:text-xs">
           {/* Summary / Description */}
           <div className="space-y-2">
-            <h4 className="text-xs font-semibold text-neutral-900 uppercase tracking-wider">
+            <h4 className="text-xs font-semibold text-neutral-100 uppercase tracking-wider">
               {t('detail.description')}
             </h4>
             {/* 详细简介支持 Markdown；一句话简介不支持，按纯文本显示（作者只写一句话，
                 星号/井号原样显示才是本意）。 */}
             {resolve(currentMod.description) ? (
-              <MarkdownText value={resolve(currentMod.description)} className="text-neutral-600 bg-neutral-50 p-3 rounded border border-neutral-100" />
+              <MarkdownText value={resolve(currentMod.description)} className="text-neutral-300 bg-neutral-950 p-3 rounded border border-neutral-800" />
             ) : (
-              <p className="whitespace-pre-wrap break-words text-neutral-600 bg-neutral-50 p-3 rounded border border-neutral-100">{resolve(currentMod.summary)}</p>
+              <p className="whitespace-pre-wrap break-words text-neutral-300 bg-neutral-950 p-3 rounded border border-neutral-800">{resolve(currentMod.summary)}</p>
             )}
           </div>
 
-          {detailImages.length > 0 && <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{detailImages.map((url, index) => <img key={url} src={url} alt={t('detail.imageAlt', { title: currentMod.title, index: index + 1 })} loading="lazy" className="w-full max-h-80 object-contain rounded border border-neutral-200 bg-neutral-50" />)}</div>}
+          {detailImages.length > 0 && <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{detailImages.map((url, index) => <img key={url} src={url} alt={t('detail.imageAlt', { title: currentMod.title, index: index + 1 })} loading="lazy" className="w-full max-h-80 object-contain rounded border border-neutral-800 bg-neutral-950" />)}</div>}
 
           {currentMod.category === 'spritepack' ? (
             <SpritepackSets modID={currentMod.id} showToast={showToast} />
@@ -399,10 +399,10 @@ export const ModDetailModal: React.FC<ModDetailModalProps> = ({
           {/* Versions Bar & Switcher */}
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-              <h4 className="text-xs font-semibold text-neutral-900 uppercase tracking-wider">
+              <h4 className="text-xs font-semibold text-neutral-100 uppercase tracking-wider">
                 {t('detail.versionHistory')}
               </h4>
-              <span className="text-[11px] text-neutral-400">
+              <span className="text-[11px] text-neutral-500">
                 {t('detail.immutableNote')}
               </span>
             </div>
@@ -419,22 +419,22 @@ export const ModDetailModal: React.FC<ModDetailModalProps> = ({
                     }}
                     className={`px-3 py-1.5 max-sm:min-h-9 rounded text-xs transition-colors flex items-center gap-1.5 ${
                       isSelected
-                        ? 'bg-neutral-900 text-white font-medium'
-                        : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200/70'
+                        ? 'bg-neutral-800 text-white font-medium'
+                        : 'bg-neutral-800 text-neutral-200 hover:bg-neutral-700/70'
                     }`}
                   >
                     <span>{formatVersionLabel(v.version)}</span>
-                    {v.deprecated && <AlertTriangle className="h-3 w-3 text-amber-500" aria-label={t('deprecation.label')} />}
+                    {v.deprecated && <AlertTriangle className="h-3 w-3 text-amber-400" aria-label={t('deprecation.label')} />}
                   </button>
                 );
               })}
             </div>
             {currentVersion && (currentUser?.roles.includes('admin') || currentUser?.id === currentMod.author.id) && (
-              <div className="flex flex-wrap gap-2 border-t border-neutral-100 pt-3">
-                {currentVersion.state === 'published' && <button onClick={() => { const reason = window.prompt(t('detail.unpublishReasonPrompt')); if (reason?.trim()) void unpublishVersion(currentVersion.id, reason); }} className="text-xs text-amber-700 border border-amber-200 rounded px-2.5 py-1.5 max-sm:min-h-9">{t('detail.unpublishVersion')}</button>}
-                {!currentVersion.deprecated && currentVersion.state !== 'draft' && <button onClick={() => { const reason = window.prompt(t('detail.deprecateReasonPrompt')); if (reason?.trim()) void markVersionDeprecated(currentVersion.id, reason); }} className="text-xs text-orange-700 border border-orange-200 rounded px-2.5 py-1.5 max-sm:min-h-9">{t('detail.markDeprecated')}</button>}
-                {currentVersion.deprecated && <button onClick={() => { if (window.confirm(t('detail.confirmUndeprecate'))) void clearVersionDeprecation(currentVersion.id); }} className="text-xs text-emerald-700 border border-emerald-200 rounded px-2.5 py-1.5 max-sm:min-h-9">{t('detail.undeprecate')}</button>}
-                {currentVersion.state !== 'published' && <button onClick={() => { if (window.confirm(t('detail.confirmDeleteVersion'))) void deleteVersion(currentVersion.id); }} className="text-xs text-rose-700 border border-rose-200 rounded px-2.5 py-1.5 max-sm:min-h-9">{t('detail.deleteVersion')}</button>}
+              <div className="flex flex-wrap gap-2 border-t border-neutral-800 pt-3">
+                {currentVersion.state === 'published' && <button onClick={() => { const reason = window.prompt(t('detail.unpublishReasonPrompt')); if (reason?.trim()) void unpublishVersion(currentVersion.id, reason); }} className="text-xs text-amber-400 border border-amber-800 rounded px-2.5 py-1.5 max-sm:min-h-9">{t('detail.unpublishVersion')}</button>}
+                {!currentVersion.deprecated && currentVersion.state !== 'draft' && <button onClick={() => { const reason = window.prompt(t('detail.deprecateReasonPrompt')); if (reason?.trim()) void markVersionDeprecated(currentVersion.id, reason); }} className="text-xs text-orange-300 border border-orange-800 rounded px-2.5 py-1.5 max-sm:min-h-9">{t('detail.markDeprecated')}</button>}
+                {currentVersion.deprecated && <button onClick={() => { if (window.confirm(t('detail.confirmUndeprecate'))) void clearVersionDeprecation(currentVersion.id); }} className="text-xs text-emerald-400 border border-emerald-800 rounded px-2.5 py-1.5 max-sm:min-h-9">{t('detail.undeprecate')}</button>}
+                {currentVersion.state !== 'published' && <button onClick={() => { if (window.confirm(t('detail.confirmDeleteVersion'))) void deleteVersion(currentVersion.id); }} className="text-xs text-rose-400 border border-rose-800 rounded px-2.5 py-1.5 max-sm:min-h-9">{t('detail.deleteVersion')}</button>}
               </div>
             )}
 
@@ -442,21 +442,21 @@ export const ModDetailModal: React.FC<ModDetailModalProps> = ({
 
             {/* Selected Version Detail Card */}
             {currentVersion && (
-              <div className="p-3 sm:p-4 rounded-lg border border-neutral-200 bg-neutral-50/50 space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-neutral-200/80 pb-3">
+              <div className="p-3 sm:p-4 rounded-lg border border-neutral-800 bg-neutral-950/50 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-neutral-800/80 pb-3">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-bold text-neutral-900">
+                      <span className="text-sm font-bold text-neutral-100">
                         {t('detail.versionLabel', { version: currentVersion.version })}
                       </span>
                       {currentVersion.published_at && (
-                        <span className="text-[11px] text-neutral-500 flex items-center gap-1">
-                          <Calendar className="w-3 h-3 text-neutral-400" />
+                        <span className="text-[11px] text-neutral-400 flex items-center gap-1">
+                          <Calendar className="w-3 h-3 text-neutral-500" />
                           {t('detail.publishedOn', { date: new Date(currentVersion.published_at).toLocaleDateString() })}
                         </span>
                       )}
                     </div>
-                    <div className="text-[11px] text-neutral-500 font-mono mt-0.5">
+                    <div className="text-[11px] text-neutral-400 font-mono mt-0.5">
                       {currentVersion.platform_assets && currentVersion.platform_assets.length > 0
                         ? currentVersion.platform_assets
                             .map((asset) => `${assetPlatformLabel(asset.platform)} ${formatBytes(asset.size_bytes, t('common.unknown'))}`)
@@ -468,7 +468,7 @@ export const ModDetailModal: React.FC<ModDetailModalProps> = ({
                   {/* Download Action Trigger */}
                   <div className="flex flex-wrap items-center gap-2">
                     {currentVersion.platform_assets && currentVersion.platform_assets.length > 1 && (
-                      <div className="flex items-center bg-white p-0.5 rounded border border-neutral-200 text-[11px] font-medium">
+                      <div className="flex items-center bg-neutral-900 p-0.5 rounded border border-neutral-800 text-[11px] font-medium">
                         {currentVersion.platform_assets.map((asset) => (
                           <button
                             key={asset.platform}
@@ -477,8 +477,8 @@ export const ModDetailModal: React.FC<ModDetailModalProps> = ({
                             onClick={() => selectPlatform(asset.platform)}
                             className={`px-2 py-1 max-sm:min-h-8 rounded transition-colors ${
                               requestedPlatform === asset.platform
-                                ? 'bg-neutral-900 text-white'
-                                : 'text-neutral-600 hover:text-neutral-900'
+                                ? 'bg-neutral-800 text-white'
+                                : 'text-neutral-300 hover:text-neutral-100'
                             }`}
                           >
                             {ASSET_PLATFORM_LABELS[asset.platform]}
@@ -490,7 +490,7 @@ export const ModDetailModal: React.FC<ModDetailModalProps> = ({
                       onClick={() => handleFetchDownloadDescriptor(currentVersion.id, requestedPlatform)}
                       disabled={platformChoicePending}
                       title={platformChoicePending ? t('detail.platformChoiceTitle') : undefined}
-                      className="px-3.5 py-1.5 max-sm:min-h-9 text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-800 rounded flex items-center gap-1.5 transition-colors shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="px-3.5 py-1.5 max-sm:min-h-9 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-500 rounded flex items-center gap-1.5 transition-colors shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <Download className="w-3.5 h-3.5" />
                       {platformChoicePending ? t('detail.choosePlatformFirst') : t('common.download')}
@@ -500,32 +500,32 @@ export const ModDetailModal: React.FC<ModDetailModalProps> = ({
 
                 {/* Release notes */}
                 <div className="space-y-1">
-                  <span className="text-[11px] font-medium text-neutral-500">{t('detail.changelogLabel')}</span>
-                  <MarkdownText value={currentVersion.release_notes || t('detail.noChangelog')} className="text-neutral-800 bg-white p-2.5 rounded border border-neutral-200" />
+                  <span className="text-[11px] font-medium text-neutral-400">{t('detail.changelogLabel')}</span>
+                  <MarkdownText value={currentVersion.release_notes || t('detail.noChangelog')} className="text-neutral-100 bg-neutral-900 p-2.5 rounded border border-neutral-800" />
                 </div>
 
                 {/* Dependencies */}
                 {currentVersion.dependencies.length > 0 && (
                   <div className="space-y-1.5">
-                    <span className="text-[11px] font-medium text-neutral-500">{t('detail.dependenciesLabel')}</span>
+                    <span className="text-[11px] font-medium text-neutral-400">{t('detail.dependenciesLabel')}</span>
                     <div className="space-y-1">
                       {currentVersion.dependencies.map((dep) => (
                         <div
                           key={dep.mod_id}
-                          className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 bg-white px-2.5 py-1.5 rounded border border-neutral-200 text-xs"
+                          className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 bg-neutral-900 px-2.5 py-1.5 rounded border border-neutral-800 text-xs"
                         >
                           <div className="flex flex-wrap items-center gap-2">
                             {(dep.linked_mod_ids?.length ? dep.linked_mod_ids : dep.linked_mod_id ? [dep.linked_mod_id] : [])
                               .map((linkedId) => mods.find((candidate) => candidate.id === linkedId && candidate.is_published))
                               .filter((candidate): candidate is NonNullable<typeof candidate> => Boolean(candidate))
                               .map((candidate) => (
-                                <button key={candidate.id} type="button" onClick={() => setDetailModalModId(candidate.id)} className="font-mono text-emerald-700 hover:underline text-left">
+                                <button key={candidate.id} type="button" onClick={() => setDetailModalModId(candidate.id)} className="font-mono text-emerald-400 hover:underline text-left">
                                   {candidate.title}
                                 </button>
                               ))}
-                            {!(dep.linked_mod_ids?.length || dep.linked_mod_id) && <span className="font-mono text-neutral-800">{dep.mod_title || dep.mod_id}</span>}
+                            {!(dep.linked_mod_ids?.length || dep.linked_mod_id) && <span className="font-mono text-neutral-100">{dep.mod_title || dep.mod_id}</span>}
                           </div>
-                          <span className="font-mono text-neutral-500">
+                          <span className="font-mono text-neutral-400">
                             {dep.version_range} {dep.required ? t('detail.depRequired') : t('detail.depOptional')}
                           </span>
                         </div>
@@ -539,8 +539,8 @@ export const ModDetailModal: React.FC<ModDetailModalProps> = ({
                     that belongs to only one of them. */}
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-medium text-neutral-500 flex items-center gap-1">
-                      <Hash className="w-3 h-3 text-neutral-400" />
+                    <span className="text-[11px] font-medium text-neutral-400 flex items-center gap-1">
+                      <Hash className="w-3 h-3 text-neutral-500" />
                       {t('detail.checksumLabel')}
                     </span>
                     <button
@@ -549,7 +549,7 @@ export const ModDetailModal: React.FC<ModDetailModalProps> = ({
                           ? currentVersion.platform_assets.map((asset) => `${assetPlatformLabel(asset.platform)} ${asset.sha256 || ''}`).join('\n')
                           : currentVersion.sha256
                       )}
-                      className="text-[11px] text-emerald-700 hover:underline flex items-center gap-1"
+                      className="text-[11px] text-emerald-400 hover:underline flex items-center gap-1"
                     >
                       {copiedHash ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
                       {t('detail.copyHash')}
@@ -566,19 +566,19 @@ export const ModDetailModal: React.FC<ModDetailModalProps> = ({
                             aria-pressed={requestedPlatform === asset.platform}
                             onClick={() => selectPlatform(asset.platform)}
                             className={`text-[11px] w-16 shrink-0 pt-1.5 text-left transition-colors ${
-                              requestedPlatform === asset.platform ? 'text-neutral-900 font-medium' : 'text-neutral-500 hover:text-neutral-800'
+                              requestedPlatform === asset.platform ? 'text-neutral-100 font-medium' : 'text-neutral-400 hover:text-neutral-100'
                             }`}
                           >
                             {assetPlatformLabel(asset.platform)}
                           </button>
-                          <div className="font-mono text-[11px] bg-white p-2 rounded border border-neutral-200 text-neutral-800 break-all select-all tabular-nums flex-1">
+                          <div className="font-mono text-[11px] bg-neutral-900 p-2 rounded border border-neutral-800 text-neutral-100 break-all select-all tabular-nums flex-1">
                             {asset.sha256 || t('detail.notReady')}
                           </div>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <div className="font-mono text-[11px] bg-white p-2 rounded border border-neutral-200 text-neutral-800 break-all select-all tabular-nums">
+                    <div className="font-mono text-[11px] bg-neutral-900 p-2 rounded border border-neutral-800 text-neutral-100 break-all select-all tabular-nums">
                       {currentVersion.sha256}
                     </div>
                   )}
@@ -586,43 +586,43 @@ export const ModDetailModal: React.FC<ModDetailModalProps> = ({
 
                 {/* Scan Summary */}
                 {scanReport && (
-                  <div className="space-y-2 pt-2 border-t border-neutral-200/80">
+                  <div className="space-y-2 pt-2 border-t border-neutral-800/80">
                     <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-1.5 font-medium text-neutral-800">
-                        <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                      <div className="flex items-center gap-1.5 font-medium text-neutral-100">
+                        <ShieldCheck className="w-4 h-4 text-emerald-400" />
                         {t('detail.scanSummary', { id: scanReport.id })}
                       </div>
-                      <span className="text-[11px] font-mono text-neutral-400">
+                      <span className="text-[11px] font-mono text-neutral-500">
                         {new Date(scanReport.scanned_at).toLocaleDateString()}
                       </span>
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
-                      <div className="bg-white p-2 rounded border border-neutral-200">
-                        <div className="text-[10px] text-neutral-400">{t('detail.statTotalFiles')}</div>
-                        <div className="font-semibold text-neutral-800 tabular-nums">
+                      <div className="bg-neutral-900 p-2 rounded border border-neutral-800">
+                        <div className="text-[10px] text-neutral-500">{t('detail.statTotalFiles')}</div>
+                        <div className="font-semibold text-neutral-100 tabular-nums">
                           {scanReport.resource_stats.total_files}
                         </div>
                       </div>
-                      <div className="bg-white p-2 rounded border border-neutral-200">
-                        <div className="text-[10px] text-neutral-400">{t('detail.statScripts')}</div>
-                        <div className="font-semibold text-neutral-800 tabular-nums">
+                      <div className="bg-neutral-900 p-2 rounded border border-neutral-800">
+                        <div className="text-[10px] text-neutral-500">{t('detail.statScripts')}</div>
+                        <div className="font-semibold text-neutral-100 tabular-nums">
                           {scanReport.resource_stats.scripts_count}
                         </div>
                       </div>
-                      <div className="bg-white p-2 rounded border border-neutral-200">
-                        <div className="text-[10px] text-neutral-400">{t('detail.statTextures')}</div>
-                        <div className="font-semibold text-neutral-800 tabular-nums">
+                      <div className="bg-neutral-900 p-2 rounded border border-neutral-800">
+                        <div className="text-[10px] text-neutral-500">{t('detail.statTextures')}</div>
+                        <div className="font-semibold text-neutral-100 tabular-nums">
                           {scanReport.resource_stats.sprites_count}
                         </div>
                       </div>
-                      <div className="bg-white p-2 rounded border border-neutral-200">
-                        <div className="text-[10px] text-neutral-400">{t('detail.statBinaries')}</div>
+                      <div className="bg-neutral-900 p-2 rounded border border-neutral-800">
+                        <div className="text-[10px] text-neutral-500">{t('detail.statBinaries')}</div>
                         <div
                           className={`font-semibold tabular-nums ${
                             scanReport.resource_stats.binary_flag
-                              ? 'text-rose-600'
-                              : 'text-emerald-700'
+                              ? 'text-rose-400'
+                              : 'text-emerald-400'
                           }`}
                         >
                           {scanReport.resource_stats.binary_flag ? t('detail.binaryDetected') : t('detail.noBinary')}
@@ -632,10 +632,10 @@ export const ModDetailModal: React.FC<ModDetailModalProps> = ({
 
                     {/* Registrations with Confidence requirement */}
                     {scanReport.registrations.length > 0 && (
-                      <div className="text-[11px] bg-white p-2.5 rounded border border-neutral-200 space-y-1">
-                        <div className="text-neutral-500 font-medium">{t('detail.registrations')}</div>
+                      <div className="text-[11px] bg-neutral-900 p-2.5 rounded border border-neutral-800 space-y-1">
+                        <div className="text-neutral-400 font-medium">{t('detail.registrations')}</div>
                         {scanReport.registrations.map((reg) => (
-                          <div key={reg.submod_id} className="font-mono text-neutral-800">
+                          <div key={reg.submod_id} className="font-mono text-neutral-100">
                             {reg.name} [{reg.submod_id}]
                           </div>
                         ))}
@@ -649,38 +649,38 @@ export const ModDetailModal: React.FC<ModDetailModalProps> = ({
 
           {/* Download Descriptor Modal / Section (Section 1 & 2 contract) */}
           {downloadDescriptor && (
-            <div className="p-3 sm:p-4 bg-emerald-50/70 border border-emerald-200 rounded-lg space-y-3">
+            <div className="p-3 sm:p-4 bg-emerald-950/70 border border-emerald-800 rounded-lg space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                <div className="flex items-center gap-1.5 font-semibold text-emerald-900 text-xs">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-700" />
+                <div className="flex items-center gap-1.5 font-semibold text-emerald-300 text-xs">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                   {t('detail.descriptorReady')}
                 </div>
-                <span className="text-[11px] font-mono text-emerald-800">
+                <span className="text-[11px] font-mono text-emerald-300">
                   {t('detail.expiresAt', { time: new Date(downloadDescriptor.expires_at).toLocaleTimeString() })}
                 </span>
               </div>
 
-              <div className="space-y-1.5 text-xs text-emerald-950">
+              <div className="space-y-1.5 text-xs text-emerald-200">
                 {downloadDescriptor.platform && (
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-neutral-500">{t('detail.deliveryPlatform')}</span>
+                    <span className="text-neutral-400">{t('detail.deliveryPlatform')}</span>
                     <span className="font-mono">{assetPlatformLabel(downloadDescriptor.platform)}</span>
                   </div>
                 )}
                 <div className="flex items-center justify-between gap-2">
-                  <span className="shrink-0 text-neutral-500">{t('detail.archiveFileName')}</span>
+                  <span className="shrink-0 text-neutral-400">{t('detail.archiveFileName')}</span>
                   <span className="min-w-0 break-all text-right font-mono">{downloadDescriptor.filename}</span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-neutral-500">{t('detail.downloadSize')}</span>
+                  <span className="text-neutral-400">{t('detail.downloadSize')}</span>
                   <span className="font-mono tabular-nums">{formatBytes(downloadDescriptor.size_bytes, t('common.unknown'))}</span>
                 </div>
                 <div>
-                  <span className="text-neutral-500 block mb-0.5">{t('detail.downloadURL')}</span>
+                  <span className="text-neutral-400 block mb-0.5">{t('detail.downloadURL')}</span>
                   <input
                     readOnly
                     value={downloadDescriptor.url}
-                    className="w-full text-[11px] font-mono bg-white px-2 py-1 rounded border border-emerald-200 select-all"
+                    className="w-full text-[11px] font-mono bg-neutral-900 px-2 py-1 rounded border border-emerald-800 select-all"
                   />
                 </div>
               </div>
@@ -691,7 +691,7 @@ export const ModDetailModal: React.FC<ModDetailModalProps> = ({
                   type="button"
                   onClick={() => void handleDownloadArchive()}
                   disabled={isDownloading}
-                  className="max-sm:min-h-10 max-sm:w-full max-sm:justify-center px-3.5 py-1.5 text-xs font-medium text-white bg-emerald-800 hover:bg-emerald-900 rounded flex items-center gap-1.5 transition-colors disabled:opacity-50"
+                  className="max-sm:min-h-10 max-sm:w-full max-sm:justify-center px-3.5 py-1.5 text-xs font-medium text-white bg-emerald-500 hover:bg-emerald-400 rounded flex items-center gap-1.5 transition-colors disabled:opacity-50"
                 >
                   <Download className="w-3.5 h-3.5" />
                   {isDownloading ? t('detail.downloading') : t('detail.verifyAndDownload')}
@@ -704,14 +704,14 @@ export const ModDetailModal: React.FC<ModDetailModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-neutral-200 bg-neutral-50/70 px-4 py-2.5 text-[11px] text-neutral-500 sm:px-6 sm:py-3 sm:text-xs">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-neutral-800 bg-neutral-950/70 px-4 py-2.5 text-[11px] text-neutral-400 sm:px-6 sm:py-3 sm:text-xs">
           <div className="ml-auto flex items-center gap-2">
             {isAdmin && currentMod.is_published && (
               <button
                 type="button"
                 onClick={handleUnpublishMod}
                 disabled={isUnpublishingMod}
-                className="flex min-h-9 items-center gap-1.5 rounded border border-amber-200 px-3 text-xs font-medium text-amber-700 transition-colors hover:bg-amber-50 disabled:opacity-50 sm:min-h-0 sm:py-1.5"
+                className="flex min-h-9 items-center gap-1.5 rounded border border-amber-800 px-3 text-xs font-medium text-amber-400 transition-colors hover:bg-amber-950 disabled:opacity-50 sm:min-h-0 sm:py-1.5"
               >
                 <EyeOff className="w-3.5 h-3.5" />
                 {isUnpublishingMod ? t('detail.unpublishing') : t('detail.unpublishMod')}
@@ -719,7 +719,7 @@ export const ModDetailModal: React.FC<ModDetailModalProps> = ({
             )}
             <button
               onClick={onClose}
-              className="min-h-9 rounded px-4 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-200/80 sm:min-h-0 sm:py-1.5"
+              className="min-h-9 rounded px-4 text-xs font-medium text-neutral-200 transition-colors hover:bg-neutral-700/80 sm:min-h-0 sm:py-1.5"
             >
               {t('common.close')}
             </button>

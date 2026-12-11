@@ -18,9 +18,16 @@ export default defineConfig(() => {
       __APP_VERSION__: JSON.stringify(appVersion),
     },
     resolve: {
-      alias: {
-        '@': path.resolve(__dirname, '.'),
-      },
+      alias: [
+        // `theme/`（仓库根共享包）也在打包依赖图里，但根目录没有 node_modules/react。
+        // 这里把 react / react-dom（含子路径）精确映射到本应用自己的依赖，避免
+        // 从 theme/ 向上解析失败或装进第二份 React。
+        { find: /^react$/, replacement: path.resolve(__dirname, 'node_modules/react') },
+        { find: /^react\/(.*)$/, replacement: path.resolve(__dirname, 'node_modules/react/$1') },
+        { find: /^react-dom$/, replacement: path.resolve(__dirname, 'node_modules/react-dom') },
+        { find: /^react-dom\/(.*)$/, replacement: path.resolve(__dirname, 'node_modules/react-dom/$1') },
+        { find: '@', replacement: path.resolve(__dirname, '.') },
+      ],
     },
     server: {
       proxy: { '/api': { target: process.env.SUBMODHUB_API_TARGET || 'https://rezehub.0721play.icu', changeOrigin: true } },

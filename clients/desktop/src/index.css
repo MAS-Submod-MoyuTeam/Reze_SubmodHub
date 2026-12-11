@@ -1,72 +1,8 @@
+/*
+ * 客户端（Windows / Android）样式入口。
+ *
+ * 与 Web 端共用同一套 `theme/`：这里只负责「挂上引擎 + 引入主题」，
+ * 不再有客户端专属的第二份调色板。改样式去 `theme/themes/<id>.css`。
+ */
 @import "tailwindcss";
-@theme {
-  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-}
-
-/* Custom desktop scrollbars */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
-  border-radius: 9999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.28);
-}
-
-/* Frameless Wails windows: the custom title bar declares its own drag and
-   no-drag regions. The custom properties are inherited, so interactive
-   children override the drag region with .wails-no-drag. */
-.wails-drag {
-  --wails-draggable: drag;
-}
-
-.wails-no-drag {
-  --wails-draggable: no-drag;
-}
-
-/* Accessibility: Honor reduced motion preferences globally */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
-/* Mobile viewport and touch optimizations */
-body {
-  overscroll-behavior-y: none;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-
-@supports (padding-top: env(safe-area-inset-top)) {
-  .safe-top {
-    padding-top: env(safe-area-inset-top);
-  }
-  .safe-bottom {
-    padding-bottom: env(safe-area-inset-bottom);
-  }
-}
-
-
+@import "../../../theme/theme.css";

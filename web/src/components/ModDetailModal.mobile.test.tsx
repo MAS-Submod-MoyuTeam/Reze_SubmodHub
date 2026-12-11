@@ -153,7 +153,10 @@ test('多层弹层叠加时，只有全部关闭才解锁', async () => {
 });
 
 test('Web 端把 Plus Jakarta Sans 接到 Tailwind 的 font-sans（否则 index.html 白拉字体）', () => {
+  // 字体 token 现在归共享主题包所有，`index.css` 只负责引入它。
   const css = readFileSync(join(here, '../index.css'), 'utf8');
-  assert.match(css, /@theme\s*\{[\s\S]*--font-sans:\s*'Plus Jakarta Sans'/, '主题里必须声明 --font-sans');
-  assert.match(css, /--font-mono:\s*'JetBrains Mono'/, '主题里必须声明 --font-mono');
+  assert.match(css, /theme\/theme\.css/, 'index.css 必须引入共享主题包');
+  const themeCss = readFileSync(join(here, '../../../theme/theme.css'), 'utf8');
+  assert.match(themeCss, /@theme\s*\{[\s\S]*--font-sans:\s*'Plus Jakarta Sans'/, '主题里必须声明 --font-sans');
+  assert.match(themeCss, /--font-mono:\s*'JetBrains Mono'/, '主题里必须声明 --font-mono');
 });

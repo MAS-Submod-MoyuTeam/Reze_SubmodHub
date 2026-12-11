@@ -4,7 +4,7 @@
  * 钉住两个已经反馈过的问题：
  * - GitHub 分段的「版本发现方式」默认要落在「发版通知」。按需抓取本来就在后台
  *   一直跑，把它标成「（默认）」会让作者以为默认是它；
- * - 「内容与版本来源」「发行平台」的选中项此前只是白底加一条淡描边，铺在浅灰底
+ * - 「内容与版本来源」「发行平台」的选中项此前只是浮起一级淡描边，铺在分段条
  *   上几乎看不出区别。选中项必须是实心主色，并且 `aria-pressed` 与视觉一致。
  *
  * 断言只认两件事：`aria-pressed` 反映真实选中态，选中项的 class 里确实有主色填充。
@@ -20,7 +20,7 @@ import { LangProvider } from '../i18n';
 import { AuthorWorkbench } from './AuthorWorkbench';
 import { createMockContext } from '../test/appContextMock';
 
-const SELECTED_BG = 'bg-emerald-700';
+const SELECTED_BG = 'bg-emerald-600';
 
 function buttonByText(doc: Document, text: string): HTMLButtonElement {
   const found = [...doc.querySelectorAll('button')].find((el) => (el.textContent || '').trim() === text);

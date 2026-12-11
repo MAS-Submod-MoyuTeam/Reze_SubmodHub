@@ -93,14 +93,14 @@ export const UploadProgressDialog: React.FC<Props> = ({ view, onCancel, onRetry,
             role="dialog"
             aria-modal="true"
             aria-label={t('author.uploadingScan')}
-            className="bg-white rounded-lg p-6 max-w-sm w-full space-y-4 text-center shadow-xl"
+            className="bg-neutral-900 rounded-lg p-6 max-w-sm w-full space-y-4 text-center shadow-xl"
           >
-            <Upload className="w-8 h-8 text-emerald-700 mx-auto animate-bounce" />
+            <Upload className="w-8 h-8 text-emerald-400 mx-auto animate-bounce" />
             <div>
-              <h3 className="text-sm font-semibold text-neutral-900">{t('author.uploadingScan')}</h3>
+              <h3 className="text-sm font-semibold text-neutral-100">{t('author.uploadingScan')}</h3>
               <p
                 aria-live="polite"
-                className={`text-xs mt-1 break-words ${view.error ? 'text-rose-700' : 'text-neutral-500'}`}
+                className={`text-xs mt-1 break-words ${view.error ? 'text-rose-400' : 'text-neutral-400'}`}
               >
                 {view.error
                   ? failureText
@@ -111,10 +111,10 @@ export const UploadProgressDialog: React.FC<Props> = ({ view, onCancel, onRetry,
                       : t('author.uploadProgressLine', { uploaded: formatBytes(view.uploaded), total: formatBytes(view.total) })}
               </p>
               {view.filename && (
-                <p className="text-[11px] font-mono text-neutral-400 mt-1 truncate">{view.filename}</p>
+                <p className="text-[11px] font-mono text-neutral-500 mt-1 truncate">{view.filename}</p>
               )}
               {view.phase === 'verifying' && !view.error && (
-                <p className="text-[11px] text-neutral-400 mt-1">{t('author.uploadingScanHint')}</p>
+                <p className="text-[11px] text-neutral-500 mt-1">{t('author.uploadingScanHint')}</p>
               )}
             </div>
             <div
@@ -123,15 +123,15 @@ export const UploadProgressDialog: React.FC<Props> = ({ view, onCancel, onRetry,
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={view.error ? undefined : view.percent}
-              className="w-full bg-neutral-100 rounded-full h-2 overflow-hidden"
+              className="w-full bg-neutral-800 rounded-full h-2 overflow-hidden"
             >
               <div
-                className={`h-full transition-all duration-300 ${view.error ? 'bg-amber-500' : view.phase === 'verifying' ? 'bg-emerald-500 animate-pulse' : 'bg-emerald-600'}`}
+                className={`h-full transition-all duration-300 ${view.error ? 'bg-amber-500' : view.phase === 'verifying' ? 'bg-emerald-600 animate-pulse' : 'bg-emerald-600'}`}
                 style={{ width: `${view.percent}%` }}
               />
             </div>
-            <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-neutral-500 tabular-nums">
-              <span className="font-semibold text-neutral-900 tabular-nums">{percentText(view.percent)}%</span>
+            <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-neutral-400 tabular-nums">
+              <span className="font-semibold text-neutral-100 tabular-nums">{percentText(view.percent)}%</span>
               {view.phase === 'uploading' && !view.error && (
                 <>
                   <span>{speedLabel}</span>
@@ -140,24 +140,24 @@ export const UploadProgressDialog: React.FC<Props> = ({ view, onCancel, onRetry,
               )}
             </div>
             {view.resuming && view.resumePercent > 0 && !view.error && (
-              <p className="text-[11px] text-emerald-700">
+              <p className="text-[11px] text-emerald-400">
                 {t('author.uploadResumed', { percent: percentText(view.resumePercent) })}
               </p>
             )}
             {view.error && !retryable && (
-              <p className="text-[11px] text-neutral-500">{t('author.uploadNotRetryable')}</p>
+              <p className="text-[11px] text-neutral-400">{t('author.uploadNotRetryable')}</p>
             )}
             <div className="flex items-center justify-center gap-2 pt-1">
               <button
                 onClick={view.error ? onDismiss : onCancel}
-                className="min-h-8 rounded px-3 text-xs font-medium text-neutral-600 bg-neutral-100 hover:bg-neutral-200 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                className="min-h-8 rounded px-3 text-xs font-medium text-neutral-300 bg-neutral-800 hover:bg-neutral-700 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
               >
                 {view.error ? t('author.close') : t('author.uploadCancel')}
               </button>
               {view.error && retryable && (
                 <button
                   onClick={onRetry}
-                  className="min-h-8 rounded px-3 text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-800 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                  className="min-h-8 rounded px-3 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-500 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
                 >
                   {t('author.uploadRetry')}
                 </button>

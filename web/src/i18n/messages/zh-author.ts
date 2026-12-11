@@ -238,10 +238,6 @@ export const zhAuthor: Record<string, string> = {
   // ── 管理面板 AdminPanel ──────────────────────────────────────────
   'admin.noAccessTitle': '访问受限',
   'admin.noAccessBody': '只有管理员能打开设置面板。',
-  'admin.heroBadge': '管理员',
-  'admin.heroTitle': '系统设置',
-  'admin.heroBody': '设置下载节点、GitHub 代理和用户角色。',
-  'admin.revision': '配置版本 #{revision}',
   'admin.tagCatalogConflict': '标签目录已被其他管理员更新，请重新加载后再保存。',
   'admin.reload': '重新加载',
   'admin.proxyTitle': 'GitHub 代理',

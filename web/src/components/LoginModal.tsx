@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { X, Lock, Shield, LogOut } from 'lucide-react';
+import { X, Lock, LogOut } from 'lucide-react';
 import { AnimatePresence, m } from './Motion';
 import { overlayVariants, panelVariants } from '../../../ui/motion-presets';
 import { useI18n } from '../i18n';
@@ -45,19 +45,19 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
             initial="initial"
             animate="animate"
             exit="exit"
-            className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-md flex-col overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-xl"
+            className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-md flex-col overflow-hidden rounded-lg border border-neutral-800 bg-neutral-900 shadow-xl"
           >
         {/* Modal Header */}
-        <div className="shrink-0 px-4 py-3.5 sm:px-5 sm:py-4 border-b border-neutral-100 flex items-center justify-between">
+        <div className="shrink-0 px-4 py-3.5 sm:px-5 sm:py-4 border-b border-neutral-800 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Lock className="w-4 h-4 text-emerald-700" />
-            <h3 className="text-sm font-semibold text-neutral-900">
+            <Lock className="w-4 h-4 text-emerald-400" />
+            <h3 className="text-sm font-semibold text-neutral-100">
               {currentUser ? t('login.session') : t('login.title')}
             </h3>
           </div>
           <button
             onClick={onClose}
-            className="text-neutral-400 hover:text-neutral-600 -mr-1 p-2 rounded active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+            className="text-neutral-500 hover:text-neutral-300 -mr-1 p-2 rounded active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
           >
             <X className="w-4 h-4" />
           </button>
@@ -68,25 +68,25 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
           {currentUser ? (
             /* Logged in session state (Section 1) */
             <div className="space-y-4">
-              <div className="p-3.5 bg-neutral-50 rounded border border-neutral-200 space-y-1.5">
+              <div className="p-3.5 bg-neutral-950 rounded border border-neutral-800 space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-neutral-900">{currentUser.display_name}</span>
-                  <span className="text-[11px] font-mono text-neutral-500">ID: {currentUser.id}</span>
+                  <span className="text-xs font-semibold text-neutral-100">{currentUser.display_name}</span>
+                  <span className="text-[11px] font-mono text-neutral-400">ID: {currentUser.id}</span>
                 </div>
-                <div className="text-xs text-neutral-500 flex items-center gap-2">
+                <div className="text-xs text-neutral-400 flex items-center gap-2">
                   <span>{t('login.roleLabel')}</span>
-                  <span className="font-mono text-neutral-800">{currentUser.roles.join(', ')}</span>
+                  <span className="font-mono text-neutral-100">{currentUser.roles.join(', ')}</span>
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-neutral-100 flex items-center justify-between">
-                <span className="text-[11px] text-neutral-400">{t('login.csrfNote')}</span>
+              <div className="pt-2 border-t border-neutral-800 flex items-center justify-between">
+                <span className="text-[11px] text-neutral-500">{t('login.csrfNote')}</span>
                 <button
                   onClick={() => {
                     logout();
                     onClose();
                   }}
-                  className="px-3 py-1.5 text-xs text-rose-700 hover:bg-rose-50 rounded border border-rose-200 flex items-center gap-1.5 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                  className="px-3 py-1.5 text-xs text-rose-400 hover:bg-rose-950 rounded border border-rose-800 flex items-center gap-1.5 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   {t('login.logout')}
@@ -96,14 +96,14 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
           ) : (
             /* Not logged in: Flarum credentials only (Section 1) */
             <div className="space-y-4">
-              <p className="text-xs text-neutral-600 leading-relaxed">
+              <p className="text-xs text-neutral-300 leading-relaxed">
                 {t('login.intro')}
               </p>
 
               {/* Flarum Proxy Form */}
               <form onSubmit={handleFlarumLogin} className="space-y-3">
                 <div>
-                  <label className="block text-xs font-medium text-neutral-700 mb-1">
+                  <label className="block text-xs font-medium text-neutral-200 mb-1">
                     {t('login.username')}
                   </label>
                   <input
@@ -112,11 +112,11 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
                     placeholder={t('login.usernamePlaceholder')}
                     value={flarumUsername}
                     onChange={(e) => setFlarumUsername(e.target.value)}
-                    className="w-full text-[13px] min-h-10 px-2.5 py-2 rounded border border-neutral-300 focus:outline-none focus:border-emerald-600 sm:min-h-0 sm:py-1.5 sm:text-xs"
+                    className="w-full text-[13px] min-h-10 px-2.5 py-2 rounded border border-neutral-700 focus:outline-none focus:border-emerald-600 sm:min-h-0 sm:py-1.5 sm:text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-neutral-700 mb-1">
+                  <label className="block text-xs font-medium text-neutral-200 mb-1">
                     {t('login.password')}
                   </label>
                   <input
@@ -125,22 +125,17 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
                     placeholder="••••••••"
                     value={flarumPassword}
                     onChange={(e) => setFlarumPassword(e.target.value)}
-                    className="w-full text-[13px] min-h-10 px-2.5 py-2 rounded border border-neutral-300 focus:outline-none focus:border-emerald-600 sm:min-h-0 sm:py-1.5 sm:text-xs"
+                    className="w-full text-[13px] min-h-10 px-2.5 py-2 rounded border border-neutral-700 focus:outline-none focus:border-emerald-600 sm:min-h-0 sm:py-1.5 sm:text-xs"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full min-h-10 py-2 px-3 rounded bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-medium transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                  className="w-full min-h-10 py-2 px-3 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
                 >
                   {isSubmitting ? t('login.submitting') : t('login.submit')}
                 </button>
               </form>
-
-              <div className="p-2.5 bg-neutral-50 rounded border border-neutral-100 text-[11px] text-neutral-500 leading-relaxed flex items-start gap-1.5">
-                <Shield className="w-3.5 h-3.5 text-neutral-400 shrink-0 mt-0.5" />
-                <span>{t('login.roleNote')}</span>
-              </div>
             </div>
           )}
         </div>

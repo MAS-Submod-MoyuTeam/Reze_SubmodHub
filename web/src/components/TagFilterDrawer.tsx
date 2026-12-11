@@ -114,10 +114,10 @@ export const TagFilterDrawer: React.FC<Props> = ({
           main ? 'font-medium' : '',
           stale ? 'border-dashed' : '',
           state === 'include'
-            ? 'border-emerald-700 bg-emerald-700 text-white'
+            ? 'border-emerald-600 bg-emerald-600 text-white'
             : state === 'exclude'
-              ? 'border-rose-300 bg-rose-50 text-rose-700 hover:border-rose-400'
-              : 'border-neutral-200 bg-white text-neutral-800 hover:border-emerald-600',
+              ? 'border-rose-700 bg-rose-950 text-rose-400 hover:border-rose-600'
+              : 'border-neutral-800 bg-neutral-900 text-neutral-100 hover:border-emerald-600',
         ]
           .join(' ')
           .trim()}
@@ -132,7 +132,7 @@ export const TagFilterDrawer: React.FC<Props> = ({
           {entry.loginRequired ? (
             <span
               className={`shrink-0 inline-flex items-center gap-0.5 rounded px-1 text-[9px] ${
-                state === 'include' ? 'bg-emerald-800 text-emerald-50' : 'bg-amber-100 text-amber-700'
+                state === 'include' ? 'bg-emerald-500 text-emerald-50' : 'bg-amber-900 text-amber-400'
               }`}
             >
               <Lock className="w-2.5 h-2.5" aria-hidden="true" />
@@ -143,7 +143,7 @@ export const TagFilterDrawer: React.FC<Props> = ({
         {description ? (
           <span
             className={`block text-[10px] leading-snug mt-0.5 ${
-              state === 'include' ? 'text-emerald-100' : state === 'exclude' ? 'text-rose-500' : 'text-neutral-500'
+              state === 'include' ? 'text-emerald-200' : state === 'exclude' ? 'text-rose-400' : 'text-neutral-500'
             }`}
           >
             {description}
@@ -177,19 +177,19 @@ export const TagFilterDrawer: React.FC<Props> = ({
             initial="initial"
             animate="animate"
             exit="exit"
-            className="absolute inset-0 bg-black/40 cursor-default active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+            className="absolute inset-0 bg-black/40 cursor-default active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
           />
           <m.aside
             variants={drawerVariants}
             initial="initial"
             animate="animate"
             exit="exit"
-            className="relative h-full w-full max-w-sm sm:max-w-md border-l border-neutral-200 bg-white shadow-xl flex flex-col pt-[env(safe-area-inset-top,0px)] pr-[env(safe-area-inset-right,0px)] pb-[env(safe-area-inset-bottom,0px)]"
+            className="relative h-full w-full max-w-sm sm:max-w-md border-l border-neutral-800 bg-neutral-900 shadow-xl flex flex-col pt-[env(safe-area-inset-top,0px)] pr-[env(safe-area-inset-right,0px)] pb-[env(safe-area-inset-bottom,0px)]"
           >
-        <div className="flex items-start justify-between gap-3 px-4 py-3 border-b border-neutral-200">
+        <div className="flex items-start justify-between gap-3 px-4 py-3 border-b border-neutral-800">
           <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-neutral-900">{t('tagFilter.title')}</h2>
-            <p className="text-[11px] mt-0.5 text-neutral-500">
+            <h2 className="text-sm font-semibold text-neutral-100">{t('tagFilter.title')}</h2>
+            <p className="text-[11px] mt-0.5 text-neutral-400">
               {t('tagFilter.howItWorks')}
             </p>
           </div>
@@ -198,7 +198,7 @@ export const TagFilterDrawer: React.FC<Props> = ({
             type="button"
             onClick={onClose}
             aria-label={t('tagFilter.close')}
-            className="shrink-0 w-7 h-7 max-sm:w-9 max-sm:h-9 rounded-md flex items-center justify-center text-neutral-500 hover:text-neutral-800 hover:bg-neutral-100 transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+            className="shrink-0 w-7 h-7 max-sm:w-9 max-sm:h-9 rounded-md flex items-center justify-center text-neutral-400 hover:text-neutral-100 hover:bg-neutral-800 transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -206,19 +206,19 @@ export const TagFilterDrawer: React.FC<Props> = ({
 
           <div className="flex-1 overflow-y-auto overscroll-y-contain px-4 py-3 space-y-3">
           {active > 0 ? (
-            <p className="text-[11px] text-neutral-500" data-testid="tag-filter-summary">
+            <p className="text-[11px] text-neutral-400" data-testid="tag-filter-summary">
               {describeTagFilterLocalized(rows, states, lang, t)}
             </p>
           ) : null}
 
-          {loading ? <p className="text-[11px] text-neutral-500">{t('tagFilter.loading')}</p> : null}
+          {loading ? <p className="text-[11px] text-neutral-400">{t('tagFilter.loading')}</p> : null}
           {error ? (
-            <p role="alert" className="text-[11px] text-rose-600">
+            <p role="alert" className="text-[11px] text-rose-400">
               {error}
             </p>
           ) : null}
           {rows.length === 0 && !loading && !error ? (
-            <p className="text-[11px] text-neutral-500">{t('tagFilter.empty')}</p>
+            <p className="text-[11px] text-neutral-400">{t('tagFilter.empty')}</p>
           ) : null}
 
           {rows.map((row) => {
@@ -228,7 +228,7 @@ export const TagFilterDrawer: React.FC<Props> = ({
               <div
                 key={row.main.name}
                 data-testid={`tag-filter-row-${row.main.name}`}
-                className="border-b border-neutral-100 pb-2 last:border-b-0 last:pb-0"
+                className="border-b border-neutral-800 pb-2 last:border-b-0 last:pb-0"
               >
                 <div className="flex items-start gap-1">
                   {/* 折叠按钮只负责展开，不改变筛选状态：两个动作必须分开，否则想展开的人会顺手改了筛选。 */}
@@ -241,7 +241,7 @@ export const TagFilterDrawer: React.FC<Props> = ({
                         ? t('tagFilter.collapse', { name: resolveTagName(row.main.name, displayNames, lang), count: row.children.length })
                         : t('tagFilter.expand', { name: resolveTagName(row.main.name, displayNames, lang), count: row.children.length })}
                       data-testid={`tag-filter-toggle-${row.main.name}`}
-                      className="mt-1 p-0.5 rounded text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700 cursor-pointer active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                      className="mt-1 p-0.5 rounded text-neutral-500 hover:bg-neutral-800 hover:text-neutral-200 cursor-pointer active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
                     >
                       {expanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
                     </button>
@@ -255,7 +255,7 @@ export const TagFilterDrawer: React.FC<Props> = ({
                   {!expanded && groupActive > 0 ? (
                     <span
                       data-testid={`tag-filter-group-active-${row.main.name}`}
-                      className="mt-1 shrink-0 rounded-full bg-emerald-100 px-1.5 text-[10px] tabular-nums text-emerald-800"
+                      className="mt-1 shrink-0 rounded-full bg-emerald-900 px-1.5 text-[10px] tabular-nums text-emerald-300"
                     >
                       {groupActive}
                     </span>
@@ -263,7 +263,7 @@ export const TagFilterDrawer: React.FC<Props> = ({
                 </div>
                 {expanded && row.children.length > 0 ? (
                   <div
-                    className="ml-[1.375rem] mt-1 pl-2 border-l border-neutral-200 space-y-1"
+                    className="ml-[1.375rem] mt-1 pl-2 border-l border-neutral-800 space-y-1"
                     data-testid={`tag-filter-children-${row.main.name}`}
                   >
                     {row.children.map((child) => tagButton(child, false, row.stale))}
@@ -274,15 +274,15 @@ export const TagFilterDrawer: React.FC<Props> = ({
           })}
         </div>
 
-        <div className="px-4 py-3 border-t border-neutral-200 flex items-center justify-between gap-3">
-          <span className="text-[11px] text-neutral-500 tabular-nums" data-testid="tag-filter-count">
+        <div className="px-4 py-3 border-t border-neutral-800 flex items-center justify-between gap-3">
+          <span className="text-[11px] text-neutral-400 tabular-nums" data-testid="tag-filter-count">
             {active === 0 ? t('tagFilter.noneActive') : t('tagFilter.activeCount', { count: active })}
           </span>
           <button
             type="button"
             onClick={onClear}
             disabled={active === 0}
-            className="px-2.5 py-1 max-sm:min-h-9 text-[11px] font-medium rounded border border-neutral-300 text-neutral-600 hover:text-neutral-900 hover:border-neutral-400 transition-colors disabled:cursor-not-allowed disabled:opacity-40 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+            className="px-2.5 py-1 max-sm:min-h-9 text-[11px] font-medium rounded border border-neutral-700 text-neutral-300 hover:text-neutral-100 hover:border-neutral-600 transition-colors disabled:cursor-not-allowed disabled:opacity-40 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
           >
             {t('tagFilter.clearAll')}
           </button>

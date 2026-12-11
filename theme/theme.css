@@ -1,0 +1,29 @@
+/*
+ * RezeHub 共享主题的样式主体。
+ *
+ * 这是 Web 端与客户端**唯一**的样式来源：两端的 `src/index.css` 都只做
+ * `@import "tailwindcss"; @import "<相对路径>/theme/theme.css";`，不再各写一份。
+ *
+ * 本文件**不**引入 `tailwindcss`：引擎由各端入口拥有（`@import "tailwindcss"` 必须在
+ * 入口文件里），这里只提供「引擎之上一层」：
+ *   themes/<id>.css  —— 具体主题的调色板覆盖（按 html[data-theme] 作用域）
+ *   base.css         —— 与主题无关的公共基础层（滚动条、无障碍、安全区）
+ *   @theme           —— 字体 token（两端共用）
+ *
+ * 主题切换靠 `html[data-theme="<id>"]`：主题文件把调色板变量挂在这个选择器下，
+ * `ThemeProvider` 只负责在运行期改写这个属性，不碰组件代码。目前只注册
+ * `reze-dark` 一个主题（客户端设计语言），新增主题见 `theme/README.md`。
+ */
+
+@import "./themes/reze-dark.css";
+@import "./base.css";
+
+@theme {
+  /*
+   * 字体与客户端同一套：`index.html` 拉的是 Plus Jakarta Sans / JetBrains Mono。
+   * 兜底链显式写死系统中文字面：两个西文字体都不含 CJK 字形，中文本来就走系统
+   * 字体，明确列出来才不会在不同 Android ROM 上落到某个奇怪的黑体上。
+   */
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}

@@ -1,0 +1,11 @@
+{
+  "name": "@rezehub/theme",
+  "private": true,
+  "version": "1.0.0",
+  "description": "RezeHub 共享主题：Web 与客户端的统一样式来源与主题框架（当前只有 Reze Dark）。",
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./theme.css": "./theme.css"
+  }
+}

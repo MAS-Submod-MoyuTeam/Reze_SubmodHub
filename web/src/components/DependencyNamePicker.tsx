@@ -36,7 +36,7 @@ export const DependencyNamePicker: React.FC<Props> = ({ value, options, label, o
 
   return (
     <div className="relative min-w-56 flex-1">
-      <div className="flex rounded border border-neutral-300 bg-white focus-within:border-emerald-600">
+      <div className="flex rounded border border-neutral-700 bg-neutral-900 focus-within:border-emerald-600">
         <input
           role="combobox"
           aria-label={label}
@@ -80,13 +80,13 @@ export const DependencyNamePicker: React.FC<Props> = ({ value, options, label, o
           aria-label={t('dependency.pick')}
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => setOpen((current) => !current)}
-          className="shrink-0 border-l border-neutral-200 px-2 text-neutral-600 hover:bg-neutral-100 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+          className="shrink-0 border-l border-neutral-800 px-2 text-neutral-300 hover:bg-neutral-800 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
         >
           <ChevronDown className="h-4 w-4" />
         </button>
       </div>
       {open && (
-        <div id={listId} role="listbox" className="absolute left-0 right-0 z-30 mt-1 max-h-48 overflow-y-auto rounded border border-neutral-200 bg-white shadow-lg">
+        <div id={listId} role="listbox" className="absolute left-0 right-0 z-30 mt-1 max-h-48 overflow-y-auto rounded border border-neutral-800 bg-neutral-900 shadow-lg">
           {matches.length ? matches.map((mod, index) => (
             <button
               key={mod.id}
@@ -95,12 +95,12 @@ export const DependencyNamePicker: React.FC<Props> = ({ value, options, label, o
               aria-selected={index === activeIndex}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => select(mod)}
-              className={`block w-full px-3 py-2 text-left text-xs ${index === activeIndex ? 'bg-emerald-50' : 'hover:bg-neutral-50'} active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600`}
+              className={`block w-full px-3 py-2 text-left text-xs ${index === activeIndex ? 'bg-emerald-950' : 'hover:bg-neutral-950'} active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400`}
             >
-              <span className="block font-medium text-neutral-900">{mod.title}</span>
-              <span className="block font-mono text-[10px] text-neutral-500">{mod.id}</span>
+              <span className="block font-medium text-neutral-100">{mod.title}</span>
+              <span className="block font-mono text-[10px] text-neutral-400">{mod.id}</span>
             </button>
-          )) : <div className="px-3 py-2 text-xs text-neutral-500">{t('dependency.empty')}</div>}
+          )) : <div className="px-3 py-2 text-xs text-neutral-400">{t('dependency.empty')}</div>}
         </div>
       )}
     </div>

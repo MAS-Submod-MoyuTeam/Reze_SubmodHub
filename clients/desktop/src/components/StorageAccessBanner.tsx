@@ -57,7 +57,7 @@ export const StorageAccessBanner: React.FC<StorageAccessBannerProps> = ({
             type="button"
             onClick={onRefreshStatus}
             disabled={isRefreshing}
-            className="min-h-[38px] sm:min-h-0 px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium flex items-center justify-center gap-1 transition-colors border border-zinc-700 disabled:opacity-50 cursor-pointer active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+            className="min-h-[38px] sm:min-h-0 px-3 py-2 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-200 text-xs font-medium flex items-center justify-center gap-1 transition-colors border border-neutral-700 disabled:opacity-50 cursor-pointer active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
             title={t('storage.banner.recheckTitle')}
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />

@@ -532,7 +532,7 @@ test('expanding a changed file shows its lines, GitHub style', async () => {
     assert.match(text, /@@ -1,3 \+1,3 @@/, 'the hunk header is the one git prints');
     assert.match(text, /note = "old"/);
     assert.match(text, /note = "new"/);
-    assert.equal(harness.container.querySelector('.bg-emerald-50') !== null, true, 'added and removed lines are tinted apart');
+    assert.equal(harness.container.querySelector('.bg-emerald-950') !== null, true, 'added and removed lines are tinted apart');
 
     // Collapsing does not refetch: the answer is already on screen.
     await act(async () => { (harness.fileDiffButton('收起变化') as HTMLButtonElement).click(); });

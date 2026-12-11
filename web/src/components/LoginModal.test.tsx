@@ -45,6 +45,8 @@ test('logged-in login modal exposes no account-linking entry point', () => {
   assert.doesNotMatch(markup, /绑定/);
   assert.doesNotMatch(markup, /关联/);
   assert.doesNotMatch(markup, /GitHub/i);
+  // 已移除「管理员权限只能在服务器改」那条角色提示：删掉后登录弹窗不应再出现这段文案。
+  assert.doesNotMatch(markup, /Flarum 数据库/);
 });
 
 test('closed login modal renders nothing', () => {

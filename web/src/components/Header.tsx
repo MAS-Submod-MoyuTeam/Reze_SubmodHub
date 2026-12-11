@@ -58,19 +58,19 @@ export const Header: React.FC<HeaderProps> = ({ onOpenLoginModal, onOpenClientDo
     : t('header.persona.user');
 
   return (
-    <header className="sticky top-0 z-40 bg-white border-b border-neutral-200 pt-[env(safe-area-inset-top,0px)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]">
+    <header className="sticky top-0 z-40 bg-neutral-900 border-b border-neutral-800 pt-[env(safe-area-inset-top,0px)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-2">
         {/* Zone 1: Single text element wordmark */}
         <div className="flex items-baseline gap-2 shrink-0">
           <a
             href={navPath('catalog')}
             onClick={(event) => followTab(event, 'catalog')}
-            className="text-lg font-semibold tracking-tight text-neutral-950 hover:text-emerald-700 active:text-emerald-800 transition-colors shrink-0 rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+            className="text-lg font-semibold tracking-tight text-white hover:text-emerald-400 active:text-emerald-300 transition-colors shrink-0 rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
           >
             RezeHub
           </a>
           <span
-            className="hidden sm:inline text-[10px] font-mono text-neutral-400"
+            className="hidden sm:inline text-[10px] font-mono text-neutral-500"
             title={t('header.appVersionTitle', { version: __APP_VERSION__ })}
           >
             v{__APP_VERSION__}
@@ -78,7 +78,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenLoginModal, onOpenClientDo
         </div>
 
         {/* Zone 2: 4-6 clean text navigation links */}
-        <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-neutral-600">
+        <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-neutral-300">
           {navLinks.map((link) => {
             const isActive = activeTab === link.id;
             return (
@@ -87,10 +87,10 @@ export const Header: React.FC<HeaderProps> = ({ onOpenLoginModal, onOpenClientDo
                 href={navPath(link.id)}
                 onClick={(event) => followTab(event, link.id)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`relative py-1 text-xs sm:text-sm font-medium transition-colors whitespace-nowrap rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${
+                className={`relative py-1 text-xs sm:text-sm font-medium transition-colors whitespace-nowrap rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 ${
                   isActive
-                    ? 'text-neutral-900 font-semibold'
-                    : 'text-neutral-600 hover:text-neutral-900 active:text-neutral-950'
+                    ? 'text-neutral-100 font-semibold'
+                    : 'text-neutral-300 hover:text-neutral-100 active:text-white'
                 }`}
               >
                 {link.label}
@@ -104,7 +104,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenLoginModal, onOpenClientDo
 
         {/* Zone 3: 1-2 primary actions */}
         <div className="flex items-center gap-2.5">
-          <span className="hidden sm:flex items-center gap-1.5 text-xs text-neutral-600">
+          <span className="hidden sm:flex items-center gap-1.5 text-xs text-neutral-300">
             <Shield className="w-3.5 h-3.5" />{currentPersonaLabel}
           </span>
 
@@ -117,9 +117,9 @@ export const Header: React.FC<HeaderProps> = ({ onOpenLoginModal, onOpenClientDo
             onClick={onOpenClientDownload}
             aria-label={t('header.downloadClient')}
             title={t('header.downloadClientTitle')}
-            className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-neutral-800 bg-white border border-neutral-200 hover:bg-neutral-50 hover:border-neutral-300 active:bg-neutral-100 rounded transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+            className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-neutral-100 bg-neutral-900 border border-neutral-800 hover:bg-neutral-950 hover:border-neutral-700 active:bg-neutral-800 rounded transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
           >
-            <Download className="w-3.5 h-3.5 text-neutral-500" />
+            <Download className="w-3.5 h-3.5 text-neutral-400" />
             {/* 窄屏用短标签，避免只剩一个无人认识的图标。
                 两段标签必须**互斥**：`sm:hidden` 与 `hidden sm:inline` 同时命中时
                 会一起显示成 "GetGet client"，所以这里给宽屏版本加 `max-sm:hidden`，
@@ -132,15 +132,15 @@ export const Header: React.FC<HeaderProps> = ({ onOpenLoginModal, onOpenClientDo
           {currentUser ? (
             <button
               onClick={onOpenLoginModal}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-neutral-800 bg-neutral-50 border border-neutral-200 hover:bg-neutral-100 hover:border-neutral-300 active:bg-neutral-200 rounded transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-neutral-100 bg-neutral-950 border border-neutral-800 hover:bg-neutral-800 hover:border-neutral-700 active:bg-neutral-700 rounded transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
             >
-              <UserIcon className="w-3.5 h-3.5 text-neutral-500" />
+              <UserIcon className="w-3.5 h-3.5 text-neutral-400" />
               <span className="truncate max-w-[90px]">{currentUser.username}</span>
             </button>
           ) : (
             <button
               onClick={onOpenLoginModal}
-              className="px-3 py-1.5 text-xs font-medium text-white bg-neutral-900 hover:bg-neutral-800 active:bg-neutral-950 rounded transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+              className="px-3 py-1.5 text-xs font-medium text-white bg-neutral-800 hover:bg-neutral-700 active:bg-neutral-950 rounded transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
             >
               {t('header.login')}
             </button>
@@ -149,17 +149,17 @@ export const Header: React.FC<HeaderProps> = ({ onOpenLoginModal, onOpenClientDo
       </div>
 
       {/* Mobile nav bar fallback */}
-      <div className="md:hidden flex items-center gap-1 overflow-x-auto px-4 py-1.5 border-t border-neutral-100 text-xs">
+      <div className="md:hidden flex items-center gap-1 overflow-x-auto px-4 py-1.5 border-t border-neutral-800 text-xs">
         {navLinks.map((link) => (
           <a
             key={link.id}
             href={navPath(link.id)}
             onClick={(event) => followTab(event, link.id)}
             aria-current={activeTab === link.id ? 'page' : undefined}
-            className={`px-2.5 py-1 max-sm:min-h-9 rounded whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${
+            className={`px-2.5 py-1 max-sm:min-h-9 rounded whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 ${
               activeTab === link.id
-                ? 'bg-neutral-900 text-white font-medium'
-                : 'text-neutral-600 hover:bg-neutral-100 active:bg-neutral-200'
+                ? 'bg-neutral-800 text-white font-medium'
+                : 'text-neutral-300 hover:bg-neutral-800 active:bg-neutral-700'
             }`}
           >
             {link.label}

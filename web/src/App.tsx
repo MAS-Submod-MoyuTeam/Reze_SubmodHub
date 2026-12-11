@@ -103,7 +103,7 @@ const MainLayout: React.FC = () => {
 
   return (
     // `min-h-[100dvh]`：Android 地址栏收放时 `vh` 不会跟着变，用 dvh 才不会露出底部空白。
-    <div className="min-h-screen min-h-[100dvh] bg-neutral-100/70 text-neutral-900 flex flex-col">
+    <div className="min-h-screen min-h-[100dvh] bg-neutral-800/70 text-neutral-100 flex flex-col">
       {/* Strict 3-zone Header Contract */}
       <Header
         onOpenLoginModal={() => setIsLoginModalOpen(true)}

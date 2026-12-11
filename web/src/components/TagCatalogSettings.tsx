@@ -272,14 +272,14 @@ interface Props {
 
 /** 卡片顶部的语言标签条：编辑哪一个语言的显示名与描述，中文/英文各自独立。 */
 const LanguageTabs: React.FC<{ value: Lang; onChange: (next: Lang) => void }> = ({ value, onChange }) => (
-  <div role="group" className="flex w-fit items-center rounded bg-neutral-100 p-0.5 text-[10px] font-medium">
+  <div role="group" className="flex w-fit items-center rounded bg-neutral-800 p-0.5 text-[10px] font-medium">
     {SUPPORTED_LANGS.map((lang) => (
       <button
         key={lang}
         type="button"
         aria-pressed={value === lang}
         onClick={() => onChange(lang)}
-        className={`${valueSegmentClass(value === lang, 'px-1.5 py-0.5 rounded')} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600`}
+        className={`${valueSegmentClass(value === lang, 'px-1.5 py-0.5 rounded')} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400`}
       >
         {LANG_SHORT_LABELS[lang]}
       </button>
@@ -391,7 +391,7 @@ export const TagCatalogSettings: React.FC<Props> = ({ apiBase, groups, revision,
       onChange={(event) => onChange(event.target.value)}
       placeholder={placeholder}
       aria-label={label}
-      className="w-full text-[11px] px-2 py-0.5 rounded border border-neutral-200 text-neutral-600 placeholder:text-neutral-400 focus:outline-none focus:border-emerald-600"
+      className="w-full text-[11px] px-2 py-0.5 rounded border border-neutral-800 text-neutral-300 placeholder:text-neutral-500 focus:outline-none focus:border-emerald-600"
     />
   );
 
@@ -422,22 +422,22 @@ export const TagCatalogSettings: React.FC<Props> = ({ apiBase, groups, revision,
   );
 
   return (
-    <section className="bg-white border border-neutral-200/90 rounded-xl shadow-xs hover:shadow-sm transition-shadow p-6 space-y-4">
+    <section className="bg-neutral-900 border border-neutral-800/90 rounded-xl shadow-xs hover:shadow-sm transition-shadow p-6 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="text-sm font-semibold text-neutral-900">{t('tagCatalog.title')}</h2>
-          <p className="text-[11px] text-neutral-500 mt-1">{t('tagCatalog.intro')}</p>
+          <h2 className="text-sm font-semibold text-neutral-100">{t('tagCatalog.title')}</h2>
+          <p className="text-[11px] text-neutral-400 mt-1">{t('tagCatalog.intro')}</p>
         </div>
         <div className="flex flex-col items-end gap-1.5">
-          <span className="text-[11px] tabular-nums text-neutral-500">
+          <span className="text-[11px] tabular-nums text-neutral-400">
             {t('tagCatalog.counts', { groups: draft.length, max: MAX_TAG_GROUPS, children: childCount })}
           </span>
-          <div className="flex items-center gap-1 text-[10px] text-neutral-500">
+          <div className="flex items-center gap-1 text-[10px] text-neutral-400">
             <Languages className="w-3 h-3" aria-hidden="true" />
             <span>{t('localized.editLanguage')}</span>
             <LanguageTabs value={editingLang} onChange={setEditingLang} />
             {editingLang !== lang ? (
-              <button type="button" onClick={() => setLang(editingLang)} className="text-[10px] text-emerald-700 hover:underline">
+              <button type="button" onClick={() => setLang(editingLang)} className="text-[10px] text-emerald-400 hover:underline">
                 {t('common.switchLanguage')}
               </button>
             ) : null}
@@ -458,30 +458,30 @@ export const TagCatalogSettings: React.FC<Props> = ({ apiBase, groups, revision,
           }}
           placeholder={t('tagCatalog.addPlaceholder')}
           aria-label={t('tagCatalog.addAria')}
-          className="w-full text-xs px-2.5 py-1.5 rounded border border-neutral-300 focus:outline-none focus:border-emerald-600"
+          className="w-full text-xs px-2.5 py-1.5 rounded border border-neutral-700 focus:outline-none focus:border-emerald-600"
         />
         <button
           type="button"
           onClick={applyMainTag}
           disabled={draft.length >= MAX_TAG_GROUPS}
-          className="shrink-0 px-3 py-1.5 text-xs rounded border border-neutral-300 text-neutral-700 hover:border-emerald-600 disabled:opacity-40 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+          className="shrink-0 px-3 py-1.5 text-xs rounded border border-neutral-700 text-neutral-200 hover:border-emerald-600 disabled:opacity-40 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
         >
           {t('tagCatalog.add')}
         </button>
       </div>
 
       {error ? (
-        <p role="alert" className="text-[11px] text-rose-600">{error}</p>
+        <p role="alert" className="text-[11px] text-rose-400">{error}</p>
       ) : null}
 
       <div className="space-y-2">
         {draft.length === 0 ? (
-          <p className="text-[11px] text-neutral-500">{t('tagCatalog.empty')}</p>
+          <p className="text-[11px] text-neutral-400">{t('tagCatalog.empty')}</p>
         ) : draft.map((group, index) => {
           const children = group.children ?? [];
           const isOpen = expanded[group.name] === true;
           return (
-            <div key={group.name} className="rounded border border-neutral-200 p-2 space-y-1.5" data-testid={`tag-group-${group.name}`}>
+            <div key={group.name} className="rounded border border-neutral-800 p-2 space-y-1.5" data-testid={`tag-group-${group.name}`}>
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-center gap-1">
@@ -495,16 +495,16 @@ export const TagCatalogSettings: React.FC<Props> = ({ apiBase, groups, revision,
                           ? t('tagPicker.collapseChildren', { name: group.name, count: children.length })
                           : t('tagPicker.expandChildren', { name: group.name, count: children.length })}
                         data-testid={`tag-group-toggle-${group.name}`}
-                        className="p-0.5 rounded text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                        className="p-0.5 rounded text-neutral-500 hover:bg-neutral-800 hover:text-neutral-200 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
                       >
                         {isOpen ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
                       </button>
                     ) : (
                       <span className="w-[1.125rem]" aria-hidden="true" />
                     )}
-                    <span className="text-xs font-medium text-neutral-900">#{group.name}</span>
+                    <span className="text-xs font-medium text-neutral-100">#{group.name}</span>
                     {children.length > 0 ? (
-                      <span className="text-[10px] tabular-nums text-neutral-400">{children.length}</span>
+                      <span className="text-[10px] tabular-nums text-neutral-500">{children.length}</span>
                     ) : null}
                     {/*
                       每个主标签一个「登录后可见」开关。子标签没有独立开关：
@@ -518,17 +518,17 @@ export const TagCatalogSettings: React.FC<Props> = ({ apiBase, groups, revision,
                       data-testid={`tag-login-required-${group.name}`}
                       onClick={() => setDraft(setMainLoginRequired(draft, group.name, group.loginRequired !== true))}
                       className={[
-                        'inline-flex items-center gap-0.5 rounded border px-1 py-0.5 text-[10px] transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600',
+                        'inline-flex items-center gap-0.5 rounded border px-1 py-0.5 text-[10px] transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400',
                         group.loginRequired === true
-                          ? 'border-amber-300 bg-amber-50 text-amber-700'
-                          : 'border-neutral-200 text-neutral-500 hover:border-amber-300 hover:text-amber-700',
+                          ? 'border-amber-700 bg-amber-950 text-amber-400'
+                          : 'border-neutral-800 text-neutral-400 hover:border-amber-700 hover:text-amber-400',
                       ].join(' ')}
                     >
                       <Lock className="w-2.5 h-2.5" aria-hidden="true" />
                       {t('tagCatalog.loginRequired')}
                     </button>
                     {group.loginRequired === true && children.length > 0 ? (
-                      <span className="text-[10px] text-amber-700">{t('tagCatalog.loginRequiredInherited')}</span>
+                      <span className="text-[10px] text-amber-400">{t('tagCatalog.loginRequiredInherited')}</span>
                     ) : null}
                   </div>
                   {localizedFields(
@@ -545,7 +545,7 @@ export const TagCatalogSettings: React.FC<Props> = ({ apiBase, groups, revision,
                     aria-label={t('tagCatalog.moveUp', { name: group.name })}
                     disabled={index === 0}
                     onClick={() => setDraft(moveMainTag(draft, index, -1))}
-                    className="p-1 rounded text-neutral-500 hover:bg-neutral-100 disabled:opacity-30 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                    className="p-1 rounded text-neutral-400 hover:bg-neutral-800 disabled:opacity-30 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
                   >
                     <ChevronUp className="w-3.5 h-3.5" />
                   </button>
@@ -554,7 +554,7 @@ export const TagCatalogSettings: React.FC<Props> = ({ apiBase, groups, revision,
                     aria-label={t('tagCatalog.moveDown', { name: group.name })}
                     disabled={index === draft.length - 1}
                     onClick={() => setDraft(moveMainTag(draft, index, 1))}
-                    className="p-1 rounded text-neutral-500 hover:bg-neutral-100 disabled:opacity-30 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                    className="p-1 rounded text-neutral-400 hover:bg-neutral-800 disabled:opacity-30 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
                   >
                     <ChevronDown className="w-3.5 h-3.5" />
                   </button>
@@ -562,7 +562,7 @@ export const TagCatalogSettings: React.FC<Props> = ({ apiBase, groups, revision,
                     type="button"
                     aria-label={t('tagCatalog.removeMain', { name: group.name })}
                     onClick={() => setDraft(removeMainTag(draft, group.name))}
-                    className="p-1 rounded text-rose-600 hover:bg-rose-50 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                    className="p-1 rounded text-rose-400 hover:bg-rose-950 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -570,17 +570,17 @@ export const TagCatalogSettings: React.FC<Props> = ({ apiBase, groups, revision,
               </div>
 
               {children.length > 0 && isOpen ? (
-                <div className="pl-[1.375rem] space-y-1 border-l border-neutral-200 ml-1" data-testid={`tag-group-children-${group.name}`}>
+                <div className="pl-[1.375rem] space-y-1 border-l border-neutral-800 ml-1" data-testid={`tag-group-children-${group.name}`}>
                   {children.map((child: TagChild) => (
                     <div key={child.name} className="flex items-start gap-1.5">
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex items-center gap-1">
-                          <span className="text-[11px] text-neutral-700">{child.name}</span>
+                          <span className="text-[11px] text-neutral-200">{child.name}</span>
                           <button
                             type="button"
                             aria-label={t('tagCatalog.removeChild', { name: child.name })}
                             onClick={() => setDraft(removeChildTag(draft, group.name, child.name))}
-                            className="text-neutral-400 hover:text-rose-600 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                            className="text-neutral-500 hover:text-rose-400 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
                           >
                             <X className="w-3 h-3" />
                           </button>
@@ -613,14 +613,14 @@ export const TagCatalogSettings: React.FC<Props> = ({ apiBase, groups, revision,
                       }}
                       placeholder={t('tagCatalog.childPlaceholder')}
                       aria-label={t('tagCatalog.childAria', { name: group.name })}
-                      className="w-28 text-[11px] px-2 py-0.5 rounded border border-neutral-300 focus:outline-none focus:border-emerald-600"
+                      className="w-28 text-[11px] px-2 py-0.5 rounded border border-neutral-700 focus:outline-none focus:border-emerald-600"
                     />
-                    <button type="button" onClick={() => applyChildTag(group.name)} className="text-[11px] text-emerald-700 hover:underline active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">
+                    <button type="button" onClick={() => applyChildTag(group.name)} className="text-[11px] text-emerald-400 hover:underline active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400">
                       {t('tagCatalog.childAdd')}
                     </button>
                   </span>
                 ) : (
-                  <span className="text-[11px] text-neutral-400">{t('tagCatalog.childCap')}</span>
+                  <span className="text-[11px] text-neutral-500">{t('tagCatalog.childCap')}</span>
                 )}
               </div>
             </div>
@@ -628,14 +628,14 @@ export const TagCatalogSettings: React.FC<Props> = ({ apiBase, groups, revision,
         })}
       </div>
 
-      <p className="text-[11px] text-neutral-500">{t('tagCatalog.footnote')}</p>
+      <p className="text-[11px] text-neutral-400">{t('tagCatalog.footnote')}</p>
 
       <div className="flex items-center justify-end gap-2">
         <button
           type="button"
           onClick={() => { setDraft(cloneGroups(groups)); setError(null); }}
           disabled={!dirty || saving}
-          className="px-3 py-1.5 text-xs rounded text-neutral-600 hover:text-neutral-900 disabled:opacity-40 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+          className="px-3 py-1.5 text-xs rounded text-neutral-300 hover:text-neutral-100 disabled:opacity-40 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
         >
           {t('tagCatalog.restore')}
         </button>
@@ -643,7 +643,7 @@ export const TagCatalogSettings: React.FC<Props> = ({ apiBase, groups, revision,
           type="button"
           onClick={() => void save()}
           disabled={!dirty || saving}
-          className="px-4 py-1.5 text-xs rounded bg-emerald-700 text-white font-medium hover:bg-emerald-800 disabled:opacity-40 inline-flex items-center gap-1.5 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+          className="px-4 py-1.5 text-xs rounded bg-emerald-600 text-white font-medium hover:bg-emerald-500 disabled:opacity-40 inline-flex items-center gap-1.5 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
         >
           {saving ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
           {saving ? t('tagCatalog.saving') : t('tagCatalog.save')}

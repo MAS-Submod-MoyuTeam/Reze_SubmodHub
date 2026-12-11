@@ -18,7 +18,11 @@
     "jsx": "react-jsx",
     "paths": {
       "@/*": ["./*"],
-      "@wails-bindings/*": ["../../cmd/client/SubmodHub/frontend/bindings/github.com/reze/submodhub/cmd/client/*"]
+      "@wails-bindings/*": ["../../cmd/client/SubmodHub/frontend/bindings/github.com/reze/submodhub/cmd/client/*"],
+      "react": ["./node_modules/@types/react"],
+      "react/jsx-runtime": ["./node_modules/@types/react/jsx-runtime"],
+      "react-dom": ["./node_modules/@types/react-dom"],
+      "react-dom/client": ["./node_modules/@types/react-dom/client"]
     },
     "allowImportingTsExtensions": true,
     "noEmit": true

@@ -55,9 +55,9 @@ interface ClientDownloadPanelProps {
 
 const PlatformIcon: React.FC<{ platform: 'windows' | 'android' }> = ({ platform }) =>
   platform === 'android' ? (
-    <Smartphone className="w-4 h-4 text-emerald-700" />
+    <Smartphone className="w-4 h-4 text-emerald-400" />
   ) : (
-    <Laptop className="w-4 h-4 text-neutral-700" />
+    <Laptop className="w-4 h-4 text-neutral-200" />
   );
 
 const AssetCard: React.FC<{
@@ -73,25 +73,25 @@ const AssetCard: React.FC<{
   const hash = shortHash(asset.sha256);
 
   return (
-    <div className="border border-neutral-200 rounded-lg p-3 space-y-2.5 sm:p-3.5">
+    <div className="border border-neutral-800 rounded-lg p-3 space-y-2.5 sm:p-3.5">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <PlatformIcon platform={platform} />
-          <span className="text-sm font-semibold text-neutral-900">{platformLabel(platform) ?? t('clientDownload.platformOther')}</span>
+          <span className="text-sm font-semibold text-neutral-100">{platformLabel(platform) ?? t('clientDownload.platformOther')}</span>
           {platform === device && (
-            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
+            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800">
               {t('clientDownload.currentDevice')}
             </span>
           )}
         </div>
-        <span className="text-[11px] font-mono text-neutral-500 tabular-nums">{formatBytes(asset.size_bytes, t('common.unknown'))}</span>
+        <span className="text-[11px] font-mono text-neutral-400 tabular-nums">{formatBytes(asset.size_bytes, t('common.unknown'))}</span>
       </div>
 
-      <div className="font-mono text-[11px] text-neutral-600 truncate" title={asset.name}>
+      <div className="font-mono text-[11px] text-neutral-300 truncate" title={asset.name}>
         {asset.name}
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-neutral-500">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-neutral-400">
         <span className="flex items-center gap-1">
           <FileCheck2 className="w-3.5 h-3.5" />
           {t('clientDownload.source', { source: t(deliveryLabelKey(route.source)) })}
@@ -102,7 +102,7 @@ const AssetCard: React.FC<{
       <div className="flex flex-wrap items-center gap-2 pt-0.5 max-sm:[&>*]:flex-1 max-sm:[&>*]:justify-center max-sm:[&>*]:whitespace-nowrap max-sm:[&>*]:px-2">
         <button
           onClick={() => onDownload(asset)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 max-sm:min-h-10 text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-800 rounded transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 max-sm:min-h-10 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-500 rounded transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
         >
           <Download className="w-3.5 h-3.5" />
           {hosted ? t('clientDownload.downloadHosted') : t('clientDownload.downloadGithub')}
@@ -111,16 +111,16 @@ const AssetCard: React.FC<{
           <a
             href={githubDownloadURL(asset)}
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 max-sm:min-h-10 text-xs font-medium text-neutral-700 bg-white border border-neutral-200 hover:bg-neutral-50 rounded transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 max-sm:min-h-10 text-xs font-medium text-neutral-200 bg-neutral-900 border border-neutral-800 hover:bg-neutral-950 rounded transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
           >
-            <ExternalLink className="w-3.5 h-3.5 text-neutral-500" />
+            <ExternalLink className="w-3.5 h-3.5 text-neutral-400" />
             {t('clientDownload.githubLink')}
           </a>
         )}
       </div>
 
       {route.needsFreshLink && (
-        <p className="text-[11px] text-neutral-500">{t('clientDownload.freshLink')}</p>
+        <p className="text-[11px] text-neutral-400">{t('clientDownload.freshLink')}</p>
       )}
     </div>
   );
@@ -142,7 +142,7 @@ export const ClientDownloadPanel: React.FC<ClientDownloadPanelProps> = ({
   return (
     <div className="px-4 py-4 space-y-4 sm:px-5">
       {status === 'loading' && (
-        <div className="flex items-center gap-2 text-xs text-neutral-500 py-6 justify-center">
+        <div className="flex items-center gap-2 text-xs text-neutral-400 py-6 justify-center">
           <Loader2 className="w-4 h-4 animate-spin" />
           {t('clientDownload.loading')}
         </div>
@@ -150,9 +150,9 @@ export const ClientDownloadPanel: React.FC<ClientDownloadPanelProps> = ({
 
       {status === 'error' && (
         <div className="space-y-3">
-          <div className="p-3 rounded border border-rose-200 bg-rose-50 text-rose-900 text-xs space-y-1">
+          <div className="p-3 rounded border border-rose-800 bg-rose-950 text-rose-300 text-xs space-y-1">
             <div className="font-semibold flex items-center gap-1.5">
-              <AlertTriangle className="w-4 h-4 text-rose-700" />
+              <AlertTriangle className="w-4 h-4 text-rose-400" />
               {t('clientDownload.unavailable')}
             </div>
             <p className="leading-relaxed">{errorMessage || t('clientDownload.retryHint')}</p>
@@ -160,7 +160,7 @@ export const ClientDownloadPanel: React.FC<ClientDownloadPanelProps> = ({
           <div className="flex items-center justify-end">
             <button
               onClick={onRetry}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 max-sm:min-h-10 text-xs font-medium text-neutral-800 bg-neutral-100 hover:bg-neutral-200 rounded active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 max-sm:min-h-10 text-xs font-medium text-neutral-100 bg-neutral-800 hover:bg-neutral-700 rounded active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               {t('common.retry')}
@@ -171,22 +171,22 @@ export const ClientDownloadPanel: React.FC<ClientDownloadPanelProps> = ({
 
       {status === 'ready' && release && (
         <>
-          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs text-neutral-500">
-            <span className="font-semibold text-neutral-900">v{release.version}</span>
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs text-neutral-400">
+            <span className="font-semibold text-neutral-100">v{release.version}</span>
             {release.published_at && <span>{t('clientDownload.releasedAt', { date: new Date(release.published_at).toLocaleDateString() })}</span>}
             <span>·</span>
             <span>{t('clientDownload.routeHint')}</span>
           </div>
 
           {stale && (
-            <div className="p-2.5 rounded border border-amber-200 bg-amber-50 text-amber-900 text-[11px] leading-relaxed">
+            <div className="p-2.5 rounded border border-amber-800 bg-amber-950 text-amber-300 text-[11px] leading-relaxed">
               {t('clientDownload.stale', { minutes: Math.round(release.snapshot_age_seconds / 60) })}
             </div>
           )}
 
           {options.length === 0 ? (
-            <div className="py-6 text-center text-xs text-neutral-500 space-y-2">
-              <CheckCircle2 className="w-6 h-6 text-neutral-300 mx-auto" />
+            <div className="py-6 text-center text-xs text-neutral-400 space-y-2">
+              <CheckCircle2 className="w-6 h-6 text-neutral-500 mx-auto" />
               {t('clientDownload.noAssets')}
             </div>
           ) : (
@@ -197,14 +197,14 @@ export const ClientDownloadPanel: React.FC<ClientDownloadPanelProps> = ({
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-neutral-100 text-[11px] text-neutral-500">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-neutral-800 text-[11px] text-neutral-400">
             <span>{t('clientDownload.verifyHint')}</span>
             <div className="flex items-center gap-3">
               {release.checksum_url && (
                 <a
                   href={release.checksum_url}
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 hover:text-neutral-900 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                  className="inline-flex items-center gap-1 hover:text-neutral-100 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
                 >
                   <FileCheck2 className="w-3.5 h-3.5" />
                   SHA256SUMS.txt
@@ -214,7 +214,7 @@ export const ClientDownloadPanel: React.FC<ClientDownloadPanelProps> = ({
                 <a
                   href={release.release_url}
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 hover:text-neutral-900 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                  className="inline-flex items-center gap-1 hover:text-neutral-100 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                   {t('clientDownload.goToReleases')}
@@ -332,19 +332,19 @@ export const ClientDownloadModal: React.FC<ClientDownloadModalProps> = ({ isOpen
             initial="initial"
             animate="animate"
             exit="exit"
-            className="bg-white rounded-lg border border-neutral-200 shadow-xl max-w-lg w-full max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden"
+            className="bg-neutral-900 rounded-lg border border-neutral-800 shadow-xl max-w-lg w-full max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden"
           >
-        <div className="px-5 py-4 border-b border-neutral-100 flex items-center justify-between shrink-0">
+        <div className="px-5 py-4 border-b border-neutral-800 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2 min-w-0">
-            <Download className="w-4 h-4 text-emerald-700 shrink-0" />
-            <h3 id="client-download-title" className="text-sm font-semibold text-neutral-900 truncate">
+            <Download className="w-4 h-4 text-emerald-400 shrink-0" />
+            <h3 id="client-download-title" className="text-sm font-semibold text-neutral-100 truncate">
               {title}
             </h3>
           </div>
           <button
             onClick={onClose}
             aria-label={t('clientDownload.close')}
-            className="text-neutral-400 hover:text-neutral-600 -mr-1 p-2 rounded shrink-0 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+            className="text-neutral-500 hover:text-neutral-300 -mr-1 p-2 rounded shrink-0 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
           >
             <X className="w-4 h-4" />
           </button>

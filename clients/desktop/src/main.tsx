@@ -2,10 +2,14 @@ import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import { MotionProvider } from './components/Motion.tsx';
 import { LangProvider } from './i18n';
+import { ThemeProvider } from '../../../theme';
 import './index.css';
 
-// 与 Web 端一致：MotionProvider 必须在 App 外层，context 才覆盖所有浮层。
-// LangProvider 再包一层：语言在整棵树上都可用，切换时所有文案一起更新。
+// 与 Web 端一致：ThemeProvider 在最外（设 <html data-theme>），MotionProvider
+// 包住 App（context 才覆盖所有浮层），LangProvider 让语言在整棵树上都可用。
+//
+// `index.html` 已经把 <html data-theme> 静态声明为默认主题，ThemeProvider 只负责
+// 读偏好、后续切换与持久化；首帧不会因为等它而闪一下浅色。
 
 /** `index.html` 内联守卫挂在 window 上的启动闸门；老构建里没有这个对象。 */
 interface BootGate {
@@ -15,11 +19,13 @@ interface BootGate {
 
 function mount(): void {
   createRoot(document.getElementById('root')!).render(
-    <LangProvider>
-      <MotionProvider>
-        <App />
-      </MotionProvider>
-    </LangProvider>
+    <ThemeProvider>
+      <LangProvider>
+        <MotionProvider>
+          <App />
+        </MotionProvider>
+      </LangProvider>
+    </ThemeProvider>
   );
 }
 

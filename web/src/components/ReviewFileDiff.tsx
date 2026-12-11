@@ -20,17 +20,17 @@ const FOLD_ROWS = 40;
 type ChangeKind = 'added' | 'removed' | 'modified';
 
 const ROW_STYLES: Record<ChangeKind, { tag: string; row: string }> = {
-  added: { tag: 'bg-emerald-100 text-emerald-800', row: 'text-emerald-900' },
-  removed: { tag: 'bg-rose-100 text-rose-800', row: 'text-rose-900' },
-  modified: { tag: 'bg-amber-100 text-amber-800', row: 'text-amber-900' },
+  added: { tag: 'bg-emerald-900 text-emerald-300', row: 'text-emerald-300' },
+  removed: { tag: 'bg-rose-900 text-rose-300', row: 'text-rose-300' },
+  modified: { tag: 'bg-amber-900 text-amber-300', row: 'text-amber-300' },
 };
 
 // The three line kinds, coloured the way every diff viewer colours them: a
 // reviewer reads the gutter and the tint together, not a label per line.
 const LINE_STYLES: Record<string, string> = {
-  added: 'bg-emerald-50 text-emerald-950',
-  removed: 'bg-rose-50 text-rose-950',
-  context: 'text-neutral-700',
+  added: 'bg-emerald-950 text-emerald-200',
+  removed: 'bg-rose-950 text-rose-200',
+  context: 'text-neutral-200',
 };
 
 const LINE_MARK: Record<string, string> = { added: '+', removed: '-', context: '\u00a0' };
@@ -135,26 +135,26 @@ export const ReviewFileDiffSummary: React.FC<{ diff?: ApiReviewFileDiff; submiss
   };
 
   return (
-    <div className="space-y-1.5 rounded border border-sky-200 bg-white p-2">
-      <div className="text-[11px] text-neutral-500" data-diff-state={hasBaseline ? 'baseline' : 'first-release'}>
+    <div className="space-y-1.5 rounded border border-sky-800 bg-neutral-900 p-2">
+      <div className="text-[11px] text-neutral-400" data-diff-state={hasBaseline ? 'baseline' : 'first-release'}>
         {hasBaseline ? t('reviewer.diffBaseline', { version: baseline }) : t('reviewer.diffFirstRelease')}
       </div>
       {diff.baseline_report_missing && (
-        <div className="text-[11px] font-semibold text-amber-800" data-diff-state="baseline-missing">
+        <div className="text-[11px] font-semibold text-amber-300" data-diff-state="baseline-missing">
           {t('reviewer.diffBaselineMissing', { version: baseline })}
         </div>
       )}
       {hasBaseline && !diff.baseline_report_missing && rows.length === 0 && (
-        <div className="text-[11px] text-emerald-700" data-diff-state="unchanged">
+        <div className="text-[11px] text-emerald-400" data-diff-state="unchanged">
           {t('reviewer.diffNoChanges', { version: baseline })}
         </div>
       )}
       {rows.length > 0 && (
         <>
-          <div className="text-[11px] text-neutral-700" data-diff-state="changed">
+          <div className="text-[11px] text-neutral-200" data-diff-state="changed">
             {t('reviewer.diffCounts', { added: added.length, removed: removed.length, modified: modified.length })}
           </div>
-          <ul className="max-h-40 overflow-auto border border-neutral-200 rounded divide-y divide-neutral-100">
+          <ul className="max-h-40 overflow-auto border border-neutral-800 rounded divide-y divide-neutral-800">
             {shown.map(({ kind, file }) => {
               const expandable = Boolean(submissionId) && Boolean(file.target);
               const open = expandable && openTarget === file.target;
@@ -162,7 +162,7 @@ export const ReviewFileDiffSummary: React.FC<{ diff?: ApiReviewFileDiff; submiss
               return (
                 <li key={`${kind}:${file.target}`} className="py-1">
                   <div
-                    className={`flex flex-wrap items-baseline gap-x-2 px-2 font-mono text-[10px] ${ROW_STYLES[kind].row} ${open ? 'bg-sky-50/60' : ''}`}
+                    className={`flex flex-wrap items-baseline gap-x-2 px-2 font-mono text-[10px] ${ROW_STYLES[kind].row} ${open ? 'bg-sky-950/60' : ''}`}
                   >
                     <span className={`font-sans font-semibold px-1.5 py-0.5 rounded ${ROW_STYLES[kind].tag}`}>
                       {kind === 'added'
@@ -173,22 +173,22 @@ export const ReviewFileDiffSummary: React.FC<{ diff?: ApiReviewFileDiff; submiss
                     </span>
                     <span className="break-all">{file.target || file.source || '-'}</span>
                     {kind === 'modified' ? (
-                      <span className="text-neutral-500">
+                      <span className="text-neutral-400">
                         {t('reviewer.diffSizeChange', {
                           before: formatBytes(file.previous_size ?? -1, t('common.unknown')),
                           after: formatBytes(file.size, t('common.unknown')),
                         })}
                       </span>
                     ) : (
-                      <span className="text-neutral-500">{formatBytes(file.size, t('common.unknown'))}</span>
+                      <span className="text-neutral-400">{formatBytes(file.size, t('common.unknown'))}</span>
                     )}
-                    {file.class && <span className="text-neutral-400">{file.class}</span>}
+                    {file.class && <span className="text-neutral-500">{file.class}</span>}
                     {expandable && (
                       <button
                         type="button"
                         aria-expanded={open}
                         onClick={() => toggleFile(file)}
-                        className="ml-auto shrink-0 rounded px-1.5 py-0.5 font-sans text-[10px] font-medium text-sky-800 underline decoration-dotted transition-colors hover:bg-sky-100 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                        className="ml-auto shrink-0 rounded px-1.5 py-0.5 font-sans text-[10px] font-medium text-sky-300 underline decoration-dotted transition-colors hover:bg-sky-900 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
                       >
                         {open ? t('reviewer.fileDiffHide') : t('reviewer.fileDiffShow')}
                       </button>
@@ -197,17 +197,17 @@ export const ReviewFileDiffSummary: React.FC<{ diff?: ApiReviewFileDiff; submiss
                   {open && entry && (
                     <div className="px-2 pb-1 pt-1">
                       {entry.state === 'loading' && (
-                        <p role="status" className="text-[10px] text-neutral-500">
+                        <p role="status" className="text-[10px] text-neutral-400">
                           {t('reviewer.fileDiffLoading')}
                         </p>
                       )}
                       {entry.state === 'error' && (
-                        <p role="alert" className="text-[10px] text-rose-700">
+                        <p role="alert" className="text-[10px] text-rose-400">
                           {t('reviewer.fileDiffFailed', { error: entry.error })}{' '}
                           <button
                             type="button"
                             onClick={() => toggleFile(file)}
-                            className="rounded px-1 underline transition-colors hover:bg-neutral-100 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                            className="rounded px-1 underline transition-colors hover:bg-neutral-800 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
                           >
                             {t('common.retry')}
                           </button>
@@ -221,7 +221,7 @@ export const ReviewFileDiffSummary: React.FC<{ diff?: ApiReviewFileDiff; submiss
             })}
           </ul>
           {rows.length > shown.length && (
-            <div className="text-[11px] text-neutral-500">{t('reviewer.diffMore', { count: rows.length - shown.length })}</div>
+            <div className="text-[11px] text-neutral-400">{t('reviewer.diffMore', { count: rows.length - shown.length })}</div>
           )}
         </>
       )}
@@ -250,14 +250,14 @@ const ReviewFileDiffBody: React.FC<{ diff: ApiReviewFileContentDiff }> = ({ diff
             ? t('reviewer.fileDiffTooLarge')
             : t('reviewer.fileDiffUnavailable');
     return (
-      <p className="text-[10px] text-neutral-500" data-diff-status={diff.status}>
+      <p className="text-[10px] text-neutral-400" data-diff-status={diff.status}>
         {message}
       </p>
     );
   }
   if (hunks.length === 0) {
     return (
-      <p className="text-[10px] text-neutral-500" data-diff-status="identical">
+      <p className="text-[10px] text-neutral-400" data-diff-status="identical">
         {t('reviewer.fileDiffEmpty')}
       </p>
     );
@@ -265,24 +265,24 @@ const ReviewFileDiffBody: React.FC<{ diff: ApiReviewFileContentDiff }> = ({ diff
 
   const bulky = totalRows > FOLD_ROWS || Boolean(diff.truncated) || Boolean(diff.whole_file);
   return (
-    <details className="group rounded border border-neutral-200" open={!bulky}>
-      <summary className="flex cursor-pointer select-none flex-wrap items-center gap-x-2 px-2 py-1 text-[10px] text-neutral-600 list-none hover:bg-neutral-50 [&::-webkit-details-marker]:hidden active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">
-        <span className="font-semibold text-neutral-800">{t('reviewer.fileDiffCounts', { added: diff.added, removed: diff.removed })}</span>
+    <details className="group rounded border border-neutral-800" open={!bulky}>
+      <summary className="flex cursor-pointer select-none flex-wrap items-center gap-x-2 px-2 py-1 text-[10px] text-neutral-300 list-none hover:bg-neutral-950 [&::-webkit-details-marker]:hidden active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400">
+        <span className="font-semibold text-neutral-100">{t('reviewer.fileDiffCounts', { added: diff.added, removed: diff.removed })}</span>
         <span>{t('reviewer.fileDiffHunks', { count: hunks.length })}</span>
-        <span className="ml-auto text-neutral-500">
+        <span className="ml-auto text-neutral-400">
           <span className="group-open:hidden">{t('common.expand')}</span>
           <span className="hidden group-open:inline">{t('common.collapse')}</span>
         </span>
       </summary>
-      <div className="overflow-x-auto border-t border-neutral-200">
+      <div className="overflow-x-auto border-t border-neutral-800">
         {diff.whole_file && (
-          <p className="bg-amber-50 px-2 py-1 text-[10px] text-amber-900">{t('reviewer.fileDiffWholeFile')}</p>
+          <p className="bg-amber-950 px-2 py-1 text-[10px] text-amber-300">{t('reviewer.fileDiffWholeFile')}</p>
         )}
         {hunks.map((hunk) => (
           <ReviewFileDiffHunk key={hunk.header} hunk={hunk} />
         ))}
         {diff.truncated && (
-          <p className="bg-amber-50 px-2 py-1 text-[10px] text-amber-900">{t('reviewer.fileDiffTruncated')}</p>
+          <p className="bg-amber-950 px-2 py-1 text-[10px] text-amber-300">{t('reviewer.fileDiffTruncated')}</p>
         )}
       </div>
     </details>
@@ -291,12 +291,12 @@ const ReviewFileDiffBody: React.FC<{ diff: ApiReviewFileContentDiff }> = ({ diff
 
 const ReviewFileDiffHunk: React.FC<{ hunk: ApiReviewDiffHunk }> = ({ hunk }) => (
   <div>
-    <div className="bg-sky-50 px-2 py-0.5 font-mono text-[10px] text-sky-900">{hunk.header}</div>
+    <div className="bg-sky-950 px-2 py-0.5 font-mono text-[10px] text-sky-300">{hunk.header}</div>
     {hunk.rows.map((row, index) => (
       <div key={`${hunk.header}:${index}`} className={`flex font-mono text-[10px] leading-[1.45] ${LINE_STYLES[row.kind] ?? ''}`}>
-        <span className="w-9 shrink-0 select-none px-1 text-right tabular-nums text-neutral-400">{row.old_line ?? ''}</span>
-        <span className="w-9 shrink-0 select-none px-1 text-right tabular-nums text-neutral-400">{row.new_line ?? ''}</span>
-        <span className="w-3 shrink-0 select-none text-center text-neutral-500">{LINE_MARK[row.kind] ?? ' '}</span>
+        <span className="w-9 shrink-0 select-none px-1 text-right tabular-nums text-neutral-500">{row.old_line ?? ''}</span>
+        <span className="w-9 shrink-0 select-none px-1 text-right tabular-nums text-neutral-500">{row.new_line ?? ''}</span>
+        <span className="w-3 shrink-0 select-none text-center text-neutral-400">{LINE_MARK[row.kind] ?? ' '}</span>
         <span className="whitespace-pre px-1">{row.text || '\u00a0'}</span>
       </div>
     ))}

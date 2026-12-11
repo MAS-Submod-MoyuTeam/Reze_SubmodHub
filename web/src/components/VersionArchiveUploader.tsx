@@ -24,11 +24,11 @@ interface VersionArchiveUploaderProps {
 }
 
 const uploadButtonClass =
-  'px-3 py-1.5 font-medium text-neutral-800 bg-white hover:bg-neutral-100 hover:border-neutral-400 active:bg-neutral-200 disabled:opacity-50 disabled:cursor-not-allowed rounded border border-neutral-300 flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600';
+  'px-3 py-1.5 font-medium text-neutral-100 bg-neutral-900 hover:bg-neutral-800 hover:border-neutral-600 active:bg-neutral-700 disabled:opacity-50 disabled:cursor-not-allowed rounded border border-neutral-700 flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400';
 
 // 形状二选一：选中项走统一的实心主色口径（见 selectionStyles）。
 const shapeButtonClass = (active: boolean) =>
-  `${valueSegmentClass(active, 'px-2.5 py-1 rounded')} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600`;
+  `${valueSegmentClass(active, 'px-2.5 py-1 rounded')} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400`;
 
 export const VersionArchiveUploader: React.FC<VersionArchiveUploaderProps> = ({ version, declaredPlatforms, busy, onPick }) => {
   const { t } = useI18n();
@@ -46,7 +46,7 @@ export const VersionArchiveUploader: React.FC<VersionArchiveUploaderProps> = ({ 
             const asset = version.platform_assets?.find((entry) => entry.platform === platform);
             return (
               <button key={platform} type="button" disabled={busy} onClick={() => onPick(platform)} className={uploadButtonClass}>
-                <Upload className="h-3.5 w-3.5 text-neutral-600" />
+                <Upload className="h-3.5 w-3.5 text-neutral-300" />
                 {asset
                   ? t('upload.reuploadPlatform', { platform: assetPlatformLabel(platform), size: formatBytes(asset.size_bytes, t('common.unknown')) })
                   : t('upload.uploadPlatform', { platform: assetPlatformLabel(platform) })}
@@ -54,7 +54,7 @@ export const VersionArchiveUploader: React.FC<VersionArchiveUploaderProps> = ({ 
             );
           })}
         </div>
-        <p className="text-[11px] text-neutral-500">
+        <p className="text-[11px] text-neutral-400">
           {t('upload.splitExplain')}
           {missing.length > 0
             ? t('upload.splitMissing', { platforms: missing.map(assetPlatformLabel).join(t('upload.joiner')) })
@@ -68,17 +68,17 @@ export const VersionArchiveUploader: React.FC<VersionArchiveUploaderProps> = ({ 
     return (
       <div className="space-y-1">
         <button type="button" disabled={busy} onClick={() => onPick('')} className={uploadButtonClass}>
-          <Upload className="h-3.5 w-3.5 text-neutral-600" />
+          <Upload className="h-3.5 w-3.5 text-neutral-300" />
           {t('upload.reuploadShared')}
         </button>
-        <p className="text-[11px] text-neutral-500">{t('upload.sharedExplain')}</p>
+        <p className="text-[11px] text-neutral-400">{t('upload.sharedExplain')}</p>
       </div>
     );
   }
 
   return (
     <div className="space-y-1.5">
-      <div className="flex w-fit items-center rounded bg-neutral-100 p-0.5 text-[11px] font-medium">
+      <div className="flex w-fit items-center rounded bg-neutral-800 p-0.5 text-[11px] font-medium">
         <button type="button" aria-pressed={shapeChoice === 'shared'} onClick={() => setShapeChoice('shared')} className={shapeButtonClass(shapeChoice === 'shared')}>
           {t('upload.sharedChoice')}
         </button>
@@ -90,22 +90,22 @@ export const VersionArchiveUploader: React.FC<VersionArchiveUploaderProps> = ({ 
       {shapeChoice === 'shared' ? (
         <>
           <button type="button" disabled={busy} onClick={() => onPick('')} className={uploadButtonClass}>
-            <Upload className="h-3.5 w-3.5 text-neutral-600" />
+            <Upload className="h-3.5 w-3.5 text-neutral-300" />
             {t('upload.uploadShared')}
           </button>
-          <p className="text-[11px] text-neutral-500">{t('upload.sharedLedger')}</p>
+          <p className="text-[11px] text-neutral-400">{t('upload.sharedLedger')}</p>
         </>
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-1.5">
             {declared.map((platform) => (
               <button key={platform} type="button" disabled={busy} onClick={() => onPick(platform)} className={uploadButtonClass}>
-                <Upload className="h-3.5 w-3.5 text-neutral-600" />
+                <Upload className="h-3.5 w-3.5 text-neutral-300" />
                 {t('upload.uploadPlatform', { platform: assetPlatformLabel(platform) })}
               </button>
             ))}
           </div>
-          <p className="text-[11px] text-neutral-500">
+          <p className="text-[11px] text-neutral-400">
             {declared.length > 1
               ? t('upload.splitLedger')
               : t('upload.onlyDeclared', { platform: assetPlatformLabel(declared[0] ?? '') })}

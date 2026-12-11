@@ -25,28 +25,28 @@ export const GitHubTokenUsageRow: React.FC<{ usage: GitHubTokenUsage }> = ({ usa
   const observedMinutes = usage.rate_limit ? minutesSince(usage.rate_limit.observed_at) : null;
 
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-neutral-200/70 pt-2 text-[11px] text-neutral-500">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-neutral-800/70 pt-2 text-[11px] text-neutral-400">
       <span className="inline-flex items-center gap-1">
-        <Activity className="w-3.5 h-3.5 shrink-0 text-neutral-400" />
+        <Activity className="w-3.5 h-3.5 shrink-0 text-neutral-500" />
         {t('admin.tokenUsageRequests', { count: String(usage.requests_last_hour) })}
       </span>
       {usage.rate_limit ? (
         <>
           <span className="inline-flex items-center gap-1">
-            <Gauge className="w-3.5 h-3.5 shrink-0 text-neutral-400" />
+            <Gauge className="w-3.5 h-3.5 shrink-0 text-neutral-500" />
             {t('admin.tokenUsageQuota', {
               used: String(usage.rate_limit.used),
               limit: String(usage.rate_limit.limit),
             })}
           </span>
           {observedMinutes !== null && (
-            <span className="text-neutral-400">
+            <span className="text-neutral-500">
               {t('admin.tokenUsageObserved', { minutes: String(observedMinutes) })}
             </span>
           )}
         </>
       ) : (
-        <span className="text-neutral-400">{t('admin.tokenUsageNoQuota')}</span>
+        <span className="text-neutral-500">{t('admin.tokenUsageNoQuota')}</span>
       )}
     </div>
   );

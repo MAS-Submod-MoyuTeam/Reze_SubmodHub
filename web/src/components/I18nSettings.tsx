@@ -85,10 +85,10 @@ const OverrideField: React.FC<{
   const { t } = useI18n();
   return (
     <label className="block space-y-1">
-      <span className="flex items-center justify-between gap-2 text-[11px] font-semibold text-neutral-700">
+      <span className="flex items-center justify-between gap-2 text-[11px] font-semibold text-neutral-200">
         <span>{label}</span>
         {value.trim() ? null : (
-          <span className="font-normal text-neutral-400">
+          <span className="font-normal text-neutral-500">
             {baseline ? t('admin.i18nBaselineLabel') : t('admin.i18nBaselineMissing')}
           </span>
         )}
@@ -100,14 +100,14 @@ const OverrideField: React.FC<{
         placeholder={baseline || label}
         aria-invalid={problem ? true : undefined}
         spellCheck={false}
-        className={`w-full resize-y rounded-lg border bg-neutral-50/40 px-2.5 py-2 text-xs leading-relaxed text-neutral-900 transition-all focus:bg-white focus:outline-hidden focus:ring-2 ${
+        className={`w-full resize-y rounded-lg border bg-neutral-950/40 px-2.5 py-2 text-xs leading-relaxed text-neutral-100 transition-all focus:bg-neutral-900 focus:outline-hidden focus:ring-2 ${
           problem
-            ? 'border-rose-300 focus:border-rose-500 focus:ring-rose-500/15'
-            : 'border-neutral-300 focus:border-emerald-600 focus:ring-emerald-500/15'
+            ? 'border-rose-700 focus:border-rose-500 focus:ring-rose-400/15'
+            : 'border-neutral-700 focus:border-emerald-600 focus:ring-emerald-400/15'
         }`}
       />
       {problem ? (
-        <span className="flex flex-wrap gap-x-2 text-[11px] text-rose-700">
+        <span className="flex flex-wrap gap-x-2 text-[11px] text-rose-400">
           {problem.missing.length > 0 ? (
             <span>
               {t('admin.i18nMissingPlaceholders', { names: problem.missing.map((name) => `{${name}}`).join(' ') })}
@@ -373,93 +373,93 @@ export const I18nSettings: React.FC<Props> = ({ apiBase, revision, onSaved, onCo
   const limitBytes = state?.override_limit_bytes ?? 0;
 
   return (
-    <section className="bg-white border border-neutral-200/90 rounded-xl shadow-xs hover:shadow-sm transition-shadow p-6 space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-neutral-100 pb-4">
+    <section className="bg-neutral-900 border border-neutral-800/90 rounded-xl shadow-xs hover:shadow-sm transition-shadow p-6 space-y-5">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-neutral-800 pb-4">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-100/80">
+          <div className="p-2.5 rounded-xl bg-indigo-950 text-indigo-300 border border-indigo-800/80">
             <Languages className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-sm font-semibold text-neutral-900">{t('admin.i18nTitle')}</h2>
-            <p className="text-xs text-neutral-500">{t('admin.i18nSubtitle')}</p>
+            <h2 className="text-sm font-semibold text-neutral-100">{t('admin.i18nTitle')}</h2>
+            <p className="text-xs text-neutral-400">{t('admin.i18nSubtitle')}</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-neutral-100 text-neutral-600">
+          <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-neutral-800 text-neutral-300">
             {t('admin.i18nOverrideCount', { count: stats.overridden })}
           </span>
-          <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-neutral-100 text-neutral-600">
+          <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-neutral-800 text-neutral-300">
             {t('admin.i18nBudget', { used: Math.ceil(bytes / 1024), limit: Math.ceil(limitBytes / 1024) })}
           </span>
         </div>
       </div>
 
-      <p className="text-xs text-neutral-600 leading-relaxed">{t('admin.i18nBody')}</p>
+      <p className="text-xs text-neutral-300 leading-relaxed">{t('admin.i18nBody')}</p>
 
       {loadError ? (
-        <div className="p-3.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center justify-between gap-2">
+        <div className="p-3.5 rounded-lg bg-rose-950 border border-rose-800 text-xs text-rose-400 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+            <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
             <span>{t('admin.i18nLoadFailed', { error: loadError })}</span>
           </div>
           <button
             type="button"
             onClick={() => void load()}
-            className="px-2.5 py-1 rounded bg-rose-100 text-rose-800 hover:bg-rose-200 font-medium transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+            className="px-2.5 py-1 rounded bg-rose-900 text-rose-300 hover:bg-rose-800 font-medium transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
           >
             {t('common.retry')}
           </button>
         </div>
       ) : loading && !state ? (
-        <div className="py-16 text-center text-xs text-neutral-400 flex flex-col items-center gap-2">
-          <RefreshCw className="w-5 h-5 animate-spin text-neutral-400" />
+        <div className="py-16 text-center text-xs text-neutral-500 flex flex-col items-center gap-2">
+          <RefreshCw className="w-5 h-5 animate-spin text-neutral-500" />
           <span>{t('admin.loading')}</span>
         </div>
       ) : (
         <>
           {/* 内容侧欠账：界面文案之外，服务端内容还有多少没有英文 */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-            <div className="rounded-lg border border-neutral-200/80 bg-neutral-50 px-3 py-2">
-              <div className="text-[11px] text-neutral-500">{t('admin.i18nStatKeys')}</div>
-              <div className="font-mono font-semibold text-neutral-900">{stats.total}</div>
+            <div className="rounded-lg border border-neutral-800/80 bg-neutral-950 px-3 py-2">
+              <div className="text-[11px] text-neutral-400">{t('admin.i18nStatKeys')}</div>
+              <div className="font-mono font-semibold text-neutral-100">{stats.total}</div>
             </div>
-            <div className="rounded-lg border border-neutral-200/80 bg-neutral-50 px-3 py-2">
-              <div className="text-[11px] text-neutral-500">{t('admin.i18nStatOverridden')}</div>
-              <div className="font-mono font-semibold text-emerald-800">{stats.overridden}</div>
+            <div className="rounded-lg border border-neutral-800/80 bg-neutral-950 px-3 py-2">
+              <div className="text-[11px] text-neutral-400">{t('admin.i18nStatOverridden')}</div>
+              <div className="font-mono font-semibold text-emerald-300">{stats.overridden}</div>
             </div>
-            <div className="rounded-lg border border-neutral-200/80 bg-neutral-50 px-3 py-2">
-              <div className="text-[11px] text-neutral-500">{t('admin.i18nStatMods')}</div>
-              <div className="font-mono font-semibold text-neutral-900">
+            <div className="rounded-lg border border-neutral-800/80 bg-neutral-950 px-3 py-2">
+              <div className="text-[11px] text-neutral-400">{t('admin.i18nStatMods')}</div>
+              <div className="font-mono font-semibold text-neutral-100">
                 {state ? `${state.coverage.mods_missing_english_summary}/${state.coverage.mods_total}` : '—'}
               </div>
             </div>
-            <div className="rounded-lg border border-neutral-200/80 bg-neutral-50 px-3 py-2">
-              <div className="text-[11px] text-neutral-500">{t('admin.i18nStatTags')}</div>
-              <div className="font-mono font-semibold text-neutral-900">
+            <div className="rounded-lg border border-neutral-800/80 bg-neutral-950 px-3 py-2">
+              <div className="text-[11px] text-neutral-400">{t('admin.i18nStatTags')}</div>
+              <div className="font-mono font-semibold text-neutral-100">
                 {state ? `${state.coverage.tags_missing_english_name}/${state.coverage.tags_total}` : '—'}
               </div>
             </div>
           </div>
-          <p className="text-[11px] text-neutral-500 leading-relaxed">{t('admin.i18nCoverageHint')}</p>
+          <p className="text-[11px] text-neutral-400 leading-relaxed">{t('admin.i18nCoverageHint')}</p>
 
           {/* 搜索 / 命名空间 / 状态筛选 */}
           <div className="flex flex-wrap items-center gap-2">
             <label className="relative flex-1 min-w-[14rem]">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 w-3.5 h-3.5 -translate-y-1/2 text-neutral-400" />
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 w-3.5 h-3.5 -translate-y-1/2 text-neutral-500" />
               <input
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder={t('admin.i18nSearchPlaceholder')}
                 aria-label={t('admin.i18nSearchPlaceholder')}
-                className="w-full rounded-lg border border-neutral-300 bg-neutral-50/40 pl-8 pr-3 py-2 text-xs text-neutral-900 focus:outline-hidden focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-500/15"
+                className="w-full rounded-lg border border-neutral-700 bg-neutral-950/40 pl-8 pr-3 py-2 text-xs text-neutral-100 focus:outline-hidden focus:border-emerald-600 focus:bg-neutral-900 focus:ring-2 focus:ring-emerald-400/15"
               />
             </label>
             <select
               value={namespace}
               onChange={(event) => setNamespace(event.target.value)}
               aria-label={t('admin.i18nNamespaceAria')}
-              className="rounded-lg border border-neutral-300 bg-white px-2.5 py-2 text-xs text-neutral-700"
+              className="rounded-lg border border-neutral-700 bg-neutral-900 px-2.5 py-2 text-xs text-neutral-200"
             >
               <option value="">{t('admin.i18nNamespaceAll')}</option>
               {namespaces.map((name) => (
@@ -471,15 +471,15 @@ export const I18nSettings: React.FC<Props> = ({ apiBase, revision, onSaved, onCo
             <div
               role="group"
               aria-label={t('admin.i18nFilterAria')}
-              className="flex items-center rounded-lg border border-neutral-300 bg-neutral-100/70 p-0.5 text-[11px] font-medium"
+              className="flex items-center rounded-lg border border-neutral-700 bg-neutral-800/70 p-0.5 text-[11px] font-medium"
             >
               <button
                 type="button"
                 aria-pressed={filter === 'all'}
                 onClick={() => setFilter('all')}
                 className={`rounded px-2 py-1 transition-colors ${
-                  filter === 'all' ? 'bg-white text-neutral-900 shadow-2xs' : 'text-neutral-500 hover:text-neutral-800'
-                } active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600`}
+                  filter === 'all' ? 'bg-neutral-900 text-neutral-100 shadow-2xs' : 'text-neutral-400 hover:text-neutral-100'
+                } active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400`}
               >
                 {t('admin.i18nFilterAll')}
               </button>
@@ -488,8 +488,8 @@ export const I18nSettings: React.FC<Props> = ({ apiBase, revision, onSaved, onCo
                 aria-pressed={filter === 'overridden'}
                 onClick={() => setFilter('overridden')}
                 className={`rounded px-2 py-1 transition-colors ${
-                  filter === 'overridden' ? 'bg-white text-neutral-900 shadow-2xs' : 'text-neutral-500 hover:text-neutral-800'
-                } active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600`}
+                  filter === 'overridden' ? 'bg-neutral-900 text-neutral-100 shadow-2xs' : 'text-neutral-400 hover:text-neutral-100'
+                } active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400`}
               >
                 {t('admin.i18nFilterOverridden')}
               </button>
@@ -498,8 +498,8 @@ export const I18nSettings: React.FC<Props> = ({ apiBase, revision, onSaved, onCo
                 aria-pressed={filter === 'problems'}
                 onClick={() => setFilter('problems')}
                 className={`rounded px-2 py-1 transition-colors ${
-                  filter === 'problems' ? 'bg-white text-neutral-900 shadow-2xs' : 'text-neutral-500 hover:text-neutral-800'
-                } active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600`}
+                  filter === 'problems' ? 'bg-neutral-900 text-neutral-100 shadow-2xs' : 'text-neutral-400 hover:text-neutral-100'
+                } active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400`}
               >
                 {t('admin.i18nFilterProblems')}
               </button>
@@ -507,9 +507,9 @@ export const I18nSettings: React.FC<Props> = ({ apiBase, revision, onSaved, onCo
           </div>
 
           {/* 导出 / 导入：要交给翻译的是文件，不是账号 */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-neutral-200/80 bg-neutral-50/70 px-3 py-2">
-            <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-neutral-500">
-              <Info className="mt-0.5 w-3.5 h-3.5 shrink-0 text-neutral-400" />
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-neutral-800/80 bg-neutral-950/70 px-3 py-2">
+            <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-neutral-400">
+              <Info className="mt-0.5 w-3.5 h-3.5 shrink-0 text-neutral-500" />
               <span>{t('admin.i18nExportHint')}</span>
             </p>
             <div className="flex items-center gap-2">
@@ -517,12 +517,12 @@ export const I18nSettings: React.FC<Props> = ({ apiBase, revision, onSaved, onCo
                 type="button"
                 onClick={exportFile}
                 disabled={exporting}
-                className="flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-neutral-700 transition-colors hover:bg-neutral-50 disabled:opacity-40 cursor-pointer active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                className="flex items-center gap-1.5 rounded-lg border border-neutral-700 bg-neutral-900 px-2.5 py-1.5 text-[11px] font-semibold text-neutral-200 transition-colors hover:bg-neutral-950 disabled:opacity-40 cursor-pointer active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
               >
                 {exporting ? (
-                  <RefreshCw className="w-3.5 h-3.5 animate-spin text-neutral-500" />
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin text-neutral-400" />
                 ) : (
-                  <FileJson className="w-3.5 h-3.5 text-neutral-500" />
+                  <FileJson className="w-3.5 h-3.5 text-neutral-400" />
                 )}
                 {exporting ? t('admin.i18nExporting') : t('admin.i18nExport')}
               </button>
@@ -530,9 +530,9 @@ export const I18nSettings: React.FC<Props> = ({ apiBase, revision, onSaved, onCo
                 type="button"
                 onClick={() => fileInput.current?.click()}
                 disabled={importing}
-                className="flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-neutral-700 transition-colors hover:bg-neutral-50 disabled:opacity-40 cursor-pointer active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                className="flex items-center gap-1.5 rounded-lg border border-neutral-700 bg-neutral-900 px-2.5 py-1.5 text-[11px] font-semibold text-neutral-200 transition-colors hover:bg-neutral-950 disabled:opacity-40 cursor-pointer active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
               >
-                <FileUp className="w-3.5 h-3.5 text-neutral-500" />
+                <FileUp className="w-3.5 h-3.5 text-neutral-400" />
                 {t('admin.i18nImport')}
               </button>
               {/* 真正可点的是上面两个按钮；hidden 的 input 不进无障碍树，同一个文件连选两次也能触发。 */}
@@ -555,8 +555,8 @@ export const I18nSettings: React.FC<Props> = ({ apiBase, revision, onSaved, onCo
               role="alert"
               className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-[11px] leading-relaxed ${
                 fileNotice.kind === 'error'
-                  ? 'border-rose-200 bg-rose-50 text-rose-700'
-                  : 'border-sky-200 bg-sky-50 text-sky-800'
+                  ? 'border-rose-800 bg-rose-950 text-rose-400'
+                  : 'border-sky-800 bg-sky-950 text-sky-300'
               }`}
             >
               <AlertCircle className="mt-0.5 w-3.5 h-3.5 shrink-0" />
@@ -565,37 +565,37 @@ export const I18nSettings: React.FC<Props> = ({ apiBase, revision, onSaved, onCo
           ) : null}
 
           {pendingImport ? (
-            <div role="alert" className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/80 p-4 text-xs text-amber-950">
+            <div role="alert" className="space-y-3 rounded-xl border border-amber-800 bg-amber-950/80 p-4 text-xs text-amber-200">
               <div className="flex items-start gap-2.5">
-                <TriangleAlert className="mt-0.5 w-5 h-5 shrink-0 text-amber-600" />
+                <TriangleAlert className="mt-0.5 w-5 h-5 shrink-0 text-amber-400" />
                 <div className="min-w-0 space-y-1">
-                  <h3 className="text-sm font-bold text-amber-900">{t('admin.i18nImportTitle')}</h3>
-                  <p className="leading-relaxed text-neutral-600">{t('admin.i18nImportBody')}</p>
-                  <p className="break-all font-mono text-[11px] text-neutral-500">{pendingImport.filename}</p>
+                  <h3 className="text-sm font-bold text-amber-300">{t('admin.i18nImportTitle')}</h3>
+                  <p className="leading-relaxed text-neutral-300">{t('admin.i18nImportBody')}</p>
+                  <p className="break-all font-mono text-[11px] text-neutral-400">{pendingImport.filename}</p>
                 </div>
               </div>
 
               <dl className="grid grid-cols-1 gap-x-4 gap-y-1.5 pl-7 text-[11px] sm:grid-cols-2">
                 <div className="flex justify-between gap-2">
-                  <dt className="text-neutral-500">{t('admin.i18nImportAdded')}</dt>
-                  <dd className="font-mono font-medium text-neutral-900">{pendingImport.diff.added}</dd>
+                  <dt className="text-neutral-400">{t('admin.i18nImportAdded')}</dt>
+                  <dd className="font-mono font-medium text-neutral-100">{pendingImport.diff.added}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-neutral-500">{t('admin.i18nImportUpdated')}</dt>
-                  <dd className="font-mono font-medium text-neutral-900">{pendingImport.diff.updated}</dd>
+                  <dt className="text-neutral-400">{t('admin.i18nImportUpdated')}</dt>
+                  <dd className="font-mono font-medium text-neutral-100">{pendingImport.diff.updated}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-neutral-500">{t('admin.i18nImportRemoved')}</dt>
-                  <dd className="font-mono font-medium text-neutral-900">{pendingImport.diff.removed}</dd>
+                  <dt className="text-neutral-400">{t('admin.i18nImportRemoved')}</dt>
+                  <dd className="font-mono font-medium text-neutral-100">{pendingImport.diff.removed}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-neutral-500">{t('admin.i18nImportUnchanged')}</dt>
-                  <dd className="font-mono font-medium text-neutral-500">{pendingImport.diff.unchanged}</dd>
+                  <dt className="text-neutral-400">{t('admin.i18nImportUnchanged')}</dt>
+                  <dd className="font-mono font-medium text-neutral-400">{pendingImport.diff.unchanged}</dd>
                 </div>
                 {pendingImport.unknownKeys.length > 0 ? (
                   <div className="flex justify-between gap-2">
-                    <dt className="text-neutral-500">{t('admin.i18nImportSkipped')}</dt>
-                    <dd className="font-mono font-medium text-neutral-900">{pendingImport.unknownKeys.length}</dd>
+                    <dt className="text-neutral-400">{t('admin.i18nImportSkipped')}</dt>
+                    <dd className="font-mono font-medium text-neutral-100">{pendingImport.unknownKeys.length}</dd>
                   </div>
                 ) : null}
               </dl>
@@ -605,7 +605,7 @@ export const I18nSettings: React.FC<Props> = ({ apiBase, revision, onSaved, onCo
                   type="button"
                   onClick={() => void confirmImport()}
                   disabled={importing}
-                  className="flex items-center gap-1.5 rounded-lg bg-amber-700 px-4 py-2 font-semibold text-white shadow-2xs transition-colors hover:bg-amber-800 disabled:opacity-40 cursor-pointer active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                  className="flex items-center gap-1.5 rounded-lg bg-amber-600 px-4 py-2 font-semibold text-white shadow-2xs transition-colors hover:bg-amber-500 disabled:opacity-40 cursor-pointer active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
                 >
                   {importing ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
                   {importing ? t('admin.i18nImporting') : t('admin.i18nImportConfirm')}
@@ -614,7 +614,7 @@ export const I18nSettings: React.FC<Props> = ({ apiBase, revision, onSaved, onCo
                   type="button"
                   onClick={() => setPendingImport(null)}
                   disabled={importing}
-                  className="rounded-lg border border-neutral-300 bg-white px-4 py-2 font-medium text-neutral-700 transition-colors hover:bg-neutral-50 disabled:opacity-40 cursor-pointer active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                  className="rounded-lg border border-neutral-700 bg-neutral-900 px-4 py-2 font-medium text-neutral-200 transition-colors hover:bg-neutral-950 disabled:opacity-40 cursor-pointer active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
                 >
                   {t('common.cancel')}
                 </button>
@@ -624,7 +624,7 @@ export const I18nSettings: React.FC<Props> = ({ apiBase, revision, onSaved, onCo
 
 
           {visibleRows.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-neutral-300 bg-neutral-50/60 px-4 py-10 text-center text-xs text-neutral-500">
+            <div className="rounded-lg border border-dashed border-neutral-700 bg-neutral-950/60 px-4 py-10 text-center text-xs text-neutral-400">
               {t('admin.i18nEmpty')}
             </div>
           ) : (
@@ -633,12 +633,12 @@ export const I18nSettings: React.FC<Props> = ({ apiBase, revision, onSaved, onCo
                 const draftValues: OverrideValues = drafts[row.key] ?? serverOverrides[row.key] ?? {};
                 const problems = rowProblems(row.baseline, draftValues);
                 return (
-                  <li key={row.key} className="rounded-lg border border-neutral-200/90 bg-white p-3 space-y-2">
+                  <li key={row.key} className="rounded-lg border border-neutral-800/90 bg-neutral-900 p-3 space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <code className="break-all font-mono text-[11px] text-neutral-700">{row.key}</code>
+                      <code className="break-all font-mono text-[11px] text-neutral-200">{row.key}</code>
                       <div className="flex items-center gap-1.5">
                         {Object.keys(problems).length > 0 ? (
-                          <span className="inline-flex items-center gap-1 rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-medium text-rose-800 border border-rose-200">
+                          <span className="inline-flex items-center gap-1 rounded bg-rose-950 px-1.5 py-0.5 text-[10px] font-medium text-rose-300 border border-rose-800">
                             <ShieldAlert className="w-3 h-3" />
                             {t('admin.i18nRowProblem')}
                           </span>
@@ -647,13 +647,13 @@ export const I18nSettings: React.FC<Props> = ({ apiBase, revision, onSaved, onCo
                           <button
                             type="button"
                             onClick={() => resetRow(row.key)}
-                            className="inline-flex items-center gap-1 rounded border border-neutral-200 px-1.5 py-0.5 text-[10px] font-medium text-neutral-600 hover:text-rose-700 hover:border-rose-200 hover:bg-rose-50/50 transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                            className="inline-flex items-center gap-1 rounded border border-neutral-800 px-1.5 py-0.5 text-[10px] font-medium text-neutral-300 hover:text-rose-400 hover:border-rose-800 hover:bg-rose-950/50 transition-colors active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
                           >
                             <RotateCcw className="w-3 h-3" />
                             {t('admin.i18nUseBaseline')}
                           </button>
                         ) : (
-                          <span className="text-[10px] text-neutral-400">{t('admin.i18nUsingBaseline')}</span>
+                          <span className="text-[10px] text-neutral-500">{t('admin.i18nUsingBaseline')}</span>
                         )}
                       </div>
                     </div>
@@ -693,9 +693,9 @@ export const I18nSettings: React.FC<Props> = ({ apiBase, revision, onSaved, onCo
           ) : null}
 
           {/* 保存栏：冲突处理与其他卡片一致，先让管理员重新加载 */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 pt-4">
-            <div className="text-[11px] text-neutral-500 flex items-center gap-1.5">
-              <Wand2 className="w-3.5 h-3.5 text-neutral-400" />
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-800 pt-4">
+            <div className="text-[11px] text-neutral-400 flex items-center gap-1.5">
+              <Wand2 className="w-3.5 h-3.5 text-neutral-500" />
               {edits.length === 0 ? t('admin.i18nNoChanges') : t('admin.i18nPendingEdits', { count: edits.length })}
             </div>
             <div className="flex items-center gap-2">
@@ -703,7 +703,7 @@ export const I18nSettings: React.FC<Props> = ({ apiBase, revision, onSaved, onCo
                 type="button"
                 onClick={() => setDrafts({})}
                 disabled={saving || edits.length === 0}
-                className="px-3 py-2 rounded-lg border border-neutral-200 text-neutral-600 hover:bg-neutral-50 disabled:opacity-40 text-xs font-medium transition-colors cursor-pointer active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                className="px-3 py-2 rounded-lg border border-neutral-800 text-neutral-300 hover:bg-neutral-950 disabled:opacity-40 text-xs font-medium transition-colors cursor-pointer active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
               >
                 {t('admin.i18nDiscard')}
               </button>
@@ -711,7 +711,7 @@ export const I18nSettings: React.FC<Props> = ({ apiBase, revision, onSaved, onCo
                 type="button"
                 onClick={() => void save()}
                 disabled={saving || edits.length === 0}
-                className="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-40 text-white text-xs font-semibold transition-colors shadow-xs flex items-center gap-1.5 cursor-pointer active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white text-xs font-semibold transition-colors shadow-xs flex items-center gap-1.5 cursor-pointer active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
               >
                 {saving ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
                 {saving ? t('admin.saving') : t('admin.i18nSave', { count: edits.length })}
@@ -719,7 +719,7 @@ export const I18nSettings: React.FC<Props> = ({ apiBase, revision, onSaved, onCo
             </div>
           </div>
           {draftProblems.length > 0 ? (
-            <p className="text-[11px] text-rose-700 flex items-start gap-1.5">
+            <p className="text-[11px] text-rose-400 flex items-start gap-1.5">
               <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
               <span>{t('admin.i18nPlaceholderHint')}</span>
             </p>

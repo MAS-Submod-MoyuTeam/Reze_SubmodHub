@@ -235,10 +235,6 @@ export const enAuthor: Record<string, string> = {
   // ── Admin panel ───────────────────────────────────────────────────
   'admin.noAccessTitle': 'Restricted',
   'admin.noAccessBody': 'The settings panel is limited to accounts with the administrator role.',
-  'admin.heroBadge': 'Admin',
-  'admin.heroTitle': 'Site settings',
-  'admin.heroBody': 'Set up download nodes, the GitHub proxy and user roles.',
-  'admin.revision': 'Settings revision #{revision}',
   'admin.tagCatalogConflict': 'The tag catalog was updated by another administrator. Reload before saving.',
   'admin.reload': 'Reload',
   'admin.proxyTitle': 'GitHub proxy',

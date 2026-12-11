@@ -53,11 +53,11 @@ export const TagPicker: React.FC<Props> = ({ groups, value, onChange, max = MAX_
         onClick={() => onChange(toggleTagSelection(groups, value, name, max))}
         className={[
           'w-full text-left rounded border px-2 py-1.5 transition-colors',
-          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600',
+          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400',
           main ? 'font-medium' : '',
           selected
-            ? 'border-emerald-700 bg-emerald-700 text-white hover:bg-emerald-800 active:bg-emerald-900'
-            : 'border-neutral-200 bg-white text-neutral-800 hover:border-emerald-600 hover:bg-emerald-50 active:bg-emerald-100',
+            ? 'border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-500 active:bg-emerald-400'
+            : 'border-neutral-800 bg-neutral-900 text-neutral-100 hover:border-emerald-600 hover:bg-emerald-950 active:bg-emerald-900',
           blocked || disabled ? 'cursor-not-allowed opacity-40' : 'cursor-pointer active:brightness-95',
         ].join(' ').trim()}
       >
@@ -66,7 +66,7 @@ export const TagPicker: React.FC<Props> = ({ groups, value, onChange, max = MAX_
           <span className="truncate">#{label}</span>
         </span>
         {description ? (
-          <span className={`block text-[10px] leading-snug mt-0.5 ${selected ? 'text-emerald-100' : 'text-neutral-500'}`}>
+          <span className={`block text-[10px] leading-snug mt-0.5 ${selected ? 'text-emerald-200' : 'text-neutral-500'}`}>
             {description}
           </span>
         ) : null}
@@ -77,19 +77,19 @@ export const TagPicker: React.FC<Props> = ({ groups, value, onChange, max = MAX_
   return (
     <div data-testid="tag-picker" className="space-y-1.5">
       <div className="flex items-baseline justify-between">
-        <label className="block font-medium text-neutral-700">{t('tagPicker.label')}</label>
-        <span className={`text-[11px] tabular-nums ${atCap ? 'text-amber-600' : 'text-neutral-500'}`}>
+        <label className="block font-medium text-neutral-200">{t('tagPicker.label')}</label>
+        <span className={`text-[11px] tabular-nums ${atCap ? 'text-amber-400' : 'text-neutral-400'}`}>
           {t('tagPicker.selectedOfMax', { count: value.length, max })}
         </span>
       </div>
       {loading ? (
-        <p className="text-[11px] text-neutral-500">{t('tagPicker.loading')}</p>
+        <p className="text-[11px] text-neutral-400">{t('tagPicker.loading')}</p>
       ) : error ? (
-        <p role="alert" className="text-[11px] text-rose-600">{error}</p>
+        <p role="alert" className="text-[11px] text-rose-400">{error}</p>
       ) : groups.length === 0 ? (
-        <p role="alert" className="text-[11px] text-rose-600">{t('tagPicker.empty')}</p>
+        <p role="alert" className="text-[11px] text-rose-400">{t('tagPicker.empty')}</p>
       ) : (
-        <div className="space-y-1 rounded border border-neutral-200 bg-neutral-50/60 p-1.5 max-h-64 overflow-y-auto">
+        <div className="space-y-1 rounded border border-neutral-800 bg-neutral-950/60 p-1.5 max-h-64 overflow-y-auto">
           {groups.map((group) => {
             const children = tagChildNames(group);
             const isOpen = expanded[group.name] === true;
@@ -107,7 +107,7 @@ export const TagPicker: React.FC<Props> = ({ groups, value, onChange, max = MAX_
                         ? t('tagPicker.collapseChildren', { name: mainLabel, count: children.length })
                         : t('tagPicker.expandChildren', { name: mainLabel, count: children.length })}
                       data-testid={`tag-picker-toggle-${group.name}`}
-                      className="mt-1 p-0.5 rounded text-neutral-400 hover:bg-neutral-200/60 hover:text-neutral-700 cursor-pointer active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                      className="mt-1 p-0.5 rounded text-neutral-500 hover:bg-neutral-700/60 hover:text-neutral-200 cursor-pointer active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
                     >
                       {isOpen ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
                     </button>
@@ -120,7 +120,7 @@ export const TagPicker: React.FC<Props> = ({ groups, value, onChange, max = MAX_
                 </div>
                 {hasChildren && isOpen ? (
                   <div
-                    className="ml-4 mt-1 pl-2 border-l border-neutral-200 space-y-1"
+                    className="ml-4 mt-1 pl-2 border-l border-neutral-800 space-y-1"
                     data-testid={`tag-picker-children-${group.name}`}
                   >
                     {(group.children ?? []).map((child) => row(child.name, false))}

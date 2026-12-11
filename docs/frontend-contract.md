@@ -43,8 +43,15 @@
 - **整屏浮层**：详情、标签抽屉在窄屏用整屏而不是居中卡片——`max-sm:h-[100dvh]`、去圆角、让状态栏与手势条；宽屏仍是居中卡片（`sm:max-h-[calc(100dvh-2rem)]` + 圆角）。面板内部只有正文区滚动（`min-h-0 flex-1 overflow-y-auto overscroll-y-contain`），标题与底栏固定，否则滚到一半就看不见关闭键。
 - **背景冻结**：任何模态浮层打开时都必须锁住文档滚动（`web/src/components/useBodyScrollLock.ts`）。Android 上手指在浮层内滚到底会把滚动链传给文档，关掉浮层后用户会站在目录的另一个位置。锁用**引用计数**，因为详情页可以再叠「下载客户端」弹窗，先关外层不能解锁内层。
 - **触控目标**：窄屏上的可点元素按 36–40px 起步（`max-sm:min-h-9` / `max-sm:min-h-10`），主操作按钮整行铺满。目录卡片的主操作在右下角，因此窄屏悬浮组改为贴左下并只留「返回顶部」，避免常驻圆钮压住下一张卡片。
-- **字体**：`index.html` 加载 Plus Jakarta Sans / JetBrains Mono，`web/src/index.css` 的 `@theme` 把它接到 `--font-sans` / `--font-mono`；兜底链显式列出 CJK 系统字面，避免不同 ROM 落到杂牌黑体。
+- **字体**：`index.html` 加载 Plus Jakarta Sans / JetBrains Mono，字体 token 由共享主题包 `theme/theme.css` 的 `@theme` 接到 `--font-sans` / `--font-mono`；兜底链显式列出 CJK 系统字面，避免不同 ROM 落到杂牌黑体。
 - **滚动条**：`scrollbar-gutter: stable` + 固定 10px 宽，弹层锁滚动时不产生横向位移。
+
+### 共享主题与主题功能（两端统一）
+
+- **唯一样式来源**：Web（`web/`）与客户端（`clients/desktop/`）不再各写一份样式。两者的 `src/index.css` 都只 `@import "tailwindcss"` + `@import "<相对路径>/theme/theme.css"`，调色板/滚动条/字体/安全区全部来自仓库根的 `theme/` 共享包（与 `ui/` 同级的逻辑共享层）。
+- **视觉口径**：统一为客户端一直以来的设计语言——近黑表面（`neutral-950/900/800`）+ emerald 主色 + 低对比中性文字。语义分配见 `theme/themes/reze-dark.css` 顶部注释（`neutral-950` 页面底、`neutral-900` 面板/卡片、`neutral-800` 浮起控件、`emerald-600` 主操作、`*-950/40` 语义提示条底色……）。两端组件用同一套颜色词汇，改色只需改主题文件。
+- **主题框架（预留）**：`theme/themes.ts` 是主题注册表（id/展示名/明暗），`theme/ThemeProvider.tsx` 在运行期把 `<html data-theme="<id>">` 设好并持久化到 `localStorage["rezehub.theme"]`，`useTheme()` 暴露当前主题与 `setTheme`。新增主题只需加一个 `theme/themes/<id>.css`（`html[data-theme="<id>"]` 下调色板覆盖）+ 在 `theme.css` 里 `@import` + 在注册表加一条，组件无需改动。目前只注册 `reze-dark` 一个正式主题，两端的设置面板可遍历 `useTheme().themes` 渲染选项。
+- **首屏骨架与强制更新窗口**：`web/index.html` 的 `#boot-splash` 与客户端 `index.html` 的强制更新守卫在 JS/CSS 打包产物到达前就要画出来，无法引用主题变量，因此硬编码为与 `reze-dark` 对齐的深色值；`<html data-theme="reze-dark">` 也在这两个入口静态声明，保证首帧不闪浅色。
 
 ## 2. 公共数据约定
 

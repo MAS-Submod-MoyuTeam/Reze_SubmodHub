@@ -20,7 +20,7 @@ test('MobileNavBar: renders mobile tabs and highlights active tab', () => {
   assert.match(html, /任务/);
   assert.match(html, /实例/);
   assert.match(html, /grid-cols-5/);
-  assert.match(html, /text-primary/); // active tab highlight
+  assert.match(html, /text-emerald-400/); // active tab highlight
   assert.match(html, />2</); // updates badge
 });
 
@@ -33,7 +33,7 @@ test('MobileNavBar: highlights priority tab when active', () => {
   );
 
   assert.match(html, /优先级/);
-  assert.match(html, /text-primary/);
+  assert.match(html, /text-emerald-400/);
 });
 
 test('MobileNavBar: 每个页签都有悬停、按下与键盘焦点反馈', () => {

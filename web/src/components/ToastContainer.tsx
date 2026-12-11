@@ -16,17 +16,17 @@ interface VisibleToast {
 }
 
 const ICONS: Record<ToastTone, React.ReactNode> = {
-  success: <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />,
-  error: <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />,
-  warning: <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />,
-  info: <Info className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />,
+  success: <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />,
+  error: <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />,
+  warning: <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />,
+  info: <Info className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />,
 };
 
 const BORDERS: Record<ToastTone, string> = {
-  success: 'border-emerald-200 bg-white shadow-sm',
-  error: 'border-rose-200 bg-white shadow-sm',
-  warning: 'border-amber-200 bg-white shadow-sm',
-  info: 'border-sky-200 bg-white shadow-sm',
+  success: 'border-emerald-800 bg-neutral-900 shadow-sm',
+  error: 'border-rose-800 bg-neutral-900 shadow-sm',
+  warning: 'border-amber-800 bg-neutral-900 shadow-sm',
+  info: 'border-sky-800 bg-neutral-900 shadow-sm',
 };
 
 /**
@@ -63,18 +63,18 @@ export const ToastContainer: React.FC = () => {
               {ICONS[toast.type]}
               <div>
                 {toast.code && (
-                  <span className="block text-[11px] font-mono font-medium text-neutral-500 uppercase tracking-wider mb-0.5">
+                  <span className="block text-[11px] font-mono font-medium text-neutral-400 uppercase tracking-wider mb-0.5">
                     {toast.code}
                   </span>
                 )}
-                <p className="text-xs text-neutral-800 leading-relaxed">{toast.message}</p>
+                <p className="text-xs text-neutral-100 leading-relaxed">{toast.message}</p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => removeToast(toast.id)}
               aria-label={t('toast.dismiss')}
-              className="text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 active:bg-neutral-200 p-1 -m-0.5 rounded transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+              className="text-neutral-500 hover:text-neutral-200 hover:bg-neutral-800 active:bg-neutral-700 p-1 -m-0.5 rounded transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
             >
               <X className="w-3.5 h-3.5" aria-hidden="true" />
             </button>

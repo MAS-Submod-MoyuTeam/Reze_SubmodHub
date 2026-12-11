@@ -48,7 +48,7 @@ export const MobileNavBar: React.FC<MobileNavBarProps> = ({
   ];
 
   return (
-    <nav className="md:hidden shrink-0 z-40 bg-zinc-950/95 backdrop-blur border-t border-zinc-800 pb-[env(safe-area-inset-bottom,0px)]">
+    <nav className="md:hidden shrink-0 z-40 bg-neutral-950/95 backdrop-blur border-t border-neutral-800 pb-[env(safe-area-inset-bottom,0px)]">
       <div className="grid grid-cols-5 h-14">
         {tabs.map((tab) => {
           const isActive = activeTab === tab.id;
@@ -59,7 +59,7 @@ export const MobileNavBar: React.FC<MobileNavBarProps> = ({
               onClick={() => onTabChange(tab.id)}
               aria-current={isActive ? 'page' : undefined}
               className={`flex flex-col items-center justify-center gap-1 relative transition-colors ${
-                isActive ? 'text-primary font-medium' : 'text-zinc-400 hover:text-zinc-200 active:text-zinc-100 active:bg-neutral-800/40'
+                isActive ? 'text-emerald-400 font-medium' : 'text-neutral-400 hover:text-neutral-200 active:text-neutral-100 active:bg-neutral-800/40'
               } active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400`}
             >
               <div className="relative">
