@@ -33,7 +33,52 @@ import {
   EyeOff,
   Share2,
   MonitorSmartphone,
+  MoreHorizontal,
+  RotateCcw,
+  Trash2,
 } from 'lucide-react';
+
+/**
+ * 多功能操作菜单的展开状态，以及「点外面 / 按 Esc 收起」的行为。
+ *
+ * 单独成 Hook：它被完整数据分支里的组件主体调用，绝不能放到 `ModDetailModal`
+ * 那个提前返回之前。分享链接直开时弹层会先渲染「目录里没有它」的缺失态、拿到
+ * 目录后再渲染完整态，两边 Hook 数量不一致，React 会抛 #310 并让整页白屏。
+ */
+function useDetailActionsMenu() {
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const actionsRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!actionsOpen) return;
+    const onPointerDown = (event: MouseEvent | TouchEvent) => {
+      const node = actionsRef.current;
+      const target = event.target as Node | null;
+      // `target` 可能是 window/document（不是节点），那种情况就当「点在外面」。
+      if (node && target && typeof node.contains === 'function' && node.contains(target)) return;
+      setActionsOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setActionsOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('touchstart', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('touchstart', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [actionsOpen]);
+
+  /** 选中一项后菜单立即收起：确认框/输入框不该浮在一个还开着的菜单上面。 */
+  const runAction = (action: () => void) => {
+    setActionsOpen(false);
+    action();
+  };
+
+  return { actionsOpen, setActionsOpen, actionsRef, runAction };
+}
 
 interface ModDetailModalProps {
   modId: string | null;
@@ -89,6 +134,12 @@ export const ModDetailModal: React.FC<ModDetailModalProps> = ({
   const [detailImages, setDetailImages] = useState<string[]>([]);
 
   const isAdmin = Boolean(currentUser?.roles.includes('admin'));
+
+  // 多功能操作菜单的状态必须在这一层取：`ModDetailModal` 下面有一个
+  // `if (!currentMod) return ...` 的提前返回，Hook 一旦写在它后面，分享链接直开
+  // （先渲染缺失态、再渲染完整态）就会让两次渲染的 Hook 数量对不上，React 抛
+  // #310 直接白屏。
+  const { actionsOpen, setActionsOpen, actionsRef, runAction } = useDetailActionsMenu();
 
   const isMountedRef = useRef(false);
   const currentModIdRef = useRef(effectiveModId);
@@ -297,6 +348,30 @@ export const ModDetailModal: React.FC<ModDetailModalProps> = ({
     setTimeout(() => setShareState('idle'), 2000);
   };
 
+  /**
+   * 多功能按钮：菜单开着的时候点别处、按 Esc 都要能收起来。
+   *
+   * 用 `mousedown` 而不是 `click`：菜单项的 click 先于 document 的 click 到达时，
+   * 选中项会在「先关菜单」这一步被卸载，紧接着的 click 落到已经消失的节点上。
+   * 按下就判断，菜单项的 click 才来得及触发。
+   *
+   * 这个 effect 与它消费的 `actionsOpen` 一起留在 `DetailActions` 里：它们是
+   * 菜单自己的状态，不该出现在 `ModDetailModal` 的提前返回之前——分享链接直开时
+   * 弹层先渲染「目录里没有它」的缺失态、拿到目录后再渲染完整态，Hook 写在提前
+   * 返回下面会让两次渲染的 Hook 数量对不上，React 抛 #310 直接白屏。
+   */
+  // 每一项都在「当前状态」下才出现，所以菜单里不会有按下去必然报错的动作。
+  const canUnpublishMod = isAdmin && currentMod.is_published;
+  const isModAuthor = Boolean(currentUser) && currentUser?.id === currentMod.author.id;
+  const canManageVersions = Boolean(currentVersion)
+    && currentMod.category !== 'spritepack'
+    && (isAdmin || isModAuthor);
+  const canUnpublishVersion = canManageVersions && currentVersion!.state === 'published';
+  const canDeprecateVersion = canManageVersions && !currentVersion!.deprecated && currentVersion!.state !== 'draft';
+  const canUndeprecateVersion = canManageVersions && Boolean(currentVersion!.deprecated);
+  const canDeleteVersion = canManageVersions && currentVersion!.state !== 'published';
+  const hasActions = canUnpublishMod || canUnpublishVersion || canDeprecateVersion || canUndeprecateVersion || canDeleteVersion;
+
   return (
     <m.div
       variants={overlayVariants}
@@ -345,8 +420,11 @@ export const ModDetailModal: React.FC<ModDetailModalProps> = ({
             </button>
           </div>
 
-          {/* 分享与「在客户端打开」只属于详情页：列表里既没有稳定上下文，
-              也没有分享的必要。窄屏上两者等分一行，按压区域才够手指用。 */}
+          {/* 分享、「在客户端打开」与「操作」只属于详情页：列表里既没有稳定上下文，
+              也没有这些动作。窄屏上三者等分一行，按压区域才够手指用。
+              「操作」是管理动作的唯一入口：能做什么由当前用户与当前版本状态决定；
+              一项都做不了的人（普通访客、纯读者）不显示这个入口，点开一个空菜单
+              比看不到按钮更让人困惑。 */}
           <div className="mt-2.5 flex items-center gap-2 sm:mt-3 sm:justify-end">
             <button
               type="button"
@@ -371,6 +449,104 @@ export const ModDetailModal: React.FC<ModDetailModalProps> = ({
               <MonitorSmartphone className="w-3.5 h-3.5" />
               <span className="truncate">{t('detail.openInClient')}</span>
             </button>
+            {hasActions && (
+              <div ref={actionsRef} className="relative flex-1 sm:flex-none">
+                <button
+                  type="button"
+                  onClick={() => setActionsOpen((open) => !open)}
+                  aria-expanded={actionsOpen}
+                  aria-haspopup="menu"
+                  aria-label={t('detail.actionsAria')}
+                  title={t('detail.actionsTitle')}
+                  disabled={isUnpublishingMod}
+                  data-testid="detail-actions"
+                  className={`inline-flex w-full items-center justify-center gap-1.5 rounded-md border px-2.5 py-2 text-xs font-medium transition-colors active:bg-neutral-800 disabled:opacity-60 sm:w-auto sm:py-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 ${
+                    actionsOpen
+                      ? 'border-emerald-600 bg-emerald-600 text-white'
+                      : 'border-neutral-800 bg-neutral-900 text-neutral-200 hover:border-neutral-700 hover:text-neutral-100'
+                  }`}
+                >
+                  {isUnpublishingMod ? <EyeOff className="w-3.5 h-3.5" /> : <MoreHorizontal className="w-3.5 h-3.5" />}
+                  <span className="truncate">{isUnpublishingMod ? t('detail.unpublishing') : t('detail.actions')}</span>
+                </button>
+                {actionsOpen && (
+                  // 窄屏菜单贴右边缘展开，避免从半屏按钮上弹出一个左右都撑到屏幕外的浮层。
+                  <div
+                    role="menu"
+                    aria-label={t('detail.actionsAria')}
+                    data-testid="detail-actions-menu"
+                    className="absolute right-0 z-20 mt-1 w-56 max-w-[calc(100vw-2rem)] overflow-hidden rounded-md border border-neutral-700 bg-neutral-900 py-1 shadow-xl"
+                  >
+                    {canUnpublishMod && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => runAction(handleUnpublishMod)}
+                        disabled={isUnpublishingMod}
+                        className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-amber-400 transition-colors hover:bg-neutral-800 active:brightness-95 disabled:opacity-50"
+                      >
+                        <EyeOff className="w-3.5 h-3.5 shrink-0" />
+                        {isUnpublishingMod ? t('detail.unpublishing') : t('detail.unpublishMod')}
+                      </button>
+                    )}
+                    {canUnpublishVersion && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => runAction(() => {
+                          const reason = window.prompt(t('detail.unpublishReasonPrompt'));
+                          if (reason?.trim()) void unpublishVersion(currentVersion!.id, reason);
+                        })}
+                        className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-amber-400 transition-colors hover:bg-neutral-800 active:brightness-95"
+                      >
+                        <EyeOff className="w-3.5 h-3.5 shrink-0" />
+                        {t('detail.unpublishVersion')}
+                      </button>
+                    )}
+                    {canDeprecateVersion && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => runAction(() => {
+                          const reason = window.prompt(t('detail.deprecateReasonPrompt'));
+                          if (reason?.trim()) void markVersionDeprecated(currentVersion!.id, reason);
+                        })}
+                        className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-orange-300 transition-colors hover:bg-neutral-800 active:brightness-95"
+                      >
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                        {t('detail.markDeprecated')}
+                      </button>
+                    )}
+                    {canUndeprecateVersion && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => runAction(() => {
+                          if (window.confirm(t('detail.confirmUndeprecate'))) void clearVersionDeprecation(currentVersion!.id);
+                        })}
+                        className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-emerald-400 transition-colors hover:bg-neutral-800 active:brightness-95"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                        {t('detail.undeprecate')}
+                      </button>
+                    )}
+                    {canDeleteVersion && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => runAction(() => {
+                          if (window.confirm(t('detail.confirmDeleteVersion'))) void deleteVersion(currentVersion!.id);
+                        })}
+                        className="flex w-full items-center gap-2 border-t border-neutral-800 px-3 py-2 text-left text-xs text-rose-400 transition-colors hover:bg-neutral-800 active:brightness-95"
+                      >
+                        <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                        {t('detail.deleteVersion')}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
@@ -429,16 +605,7 @@ export const ModDetailModal: React.FC<ModDetailModalProps> = ({
                 );
               })}
             </div>
-            {currentVersion && (currentUser?.roles.includes('admin') || currentUser?.id === currentMod.author.id) && (
-              <div className="flex flex-wrap gap-2 border-t border-neutral-800 pt-3">
-                {currentVersion.state === 'published' && <button onClick={() => { const reason = window.prompt(t('detail.unpublishReasonPrompt')); if (reason?.trim()) void unpublishVersion(currentVersion.id, reason); }} className="text-xs text-amber-400 border border-amber-800 rounded px-2.5 py-1.5 max-sm:min-h-9">{t('detail.unpublishVersion')}</button>}
-                {!currentVersion.deprecated && currentVersion.state !== 'draft' && <button onClick={() => { const reason = window.prompt(t('detail.deprecateReasonPrompt')); if (reason?.trim()) void markVersionDeprecated(currentVersion.id, reason); }} className="text-xs text-orange-300 border border-orange-800 rounded px-2.5 py-1.5 max-sm:min-h-9">{t('detail.markDeprecated')}</button>}
-                {currentVersion.deprecated && <button onClick={() => { if (window.confirm(t('detail.confirmUndeprecate'))) void clearVersionDeprecation(currentVersion.id); }} className="text-xs text-emerald-400 border border-emerald-800 rounded px-2.5 py-1.5 max-sm:min-h-9">{t('detail.undeprecate')}</button>}
-                {currentVersion.state !== 'published' && <button onClick={() => { if (window.confirm(t('detail.confirmDeleteVersion'))) void deleteVersion(currentVersion.id); }} className="text-xs text-rose-400 border border-rose-800 rounded px-2.5 py-1.5 max-sm:min-h-9">{t('detail.deleteVersion')}</button>}
-              </div>
-            )}
-
-            <DeprecationNotice deprecated={currentVersion?.deprecated} reason={currentVersion?.deprecation_reason} />
+            {currentVersion && <DeprecationNotice deprecated={currentVersion.deprecated} reason={currentVersion.deprecation_reason} />}
 
             {/* Selected Version Detail Card */}
             {currentVersion && (
@@ -706,17 +873,6 @@ export const ModDetailModal: React.FC<ModDetailModalProps> = ({
         {/* Modal Footer */}
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-neutral-800 bg-neutral-950/70 px-4 py-2.5 text-[11px] text-neutral-400 sm:px-6 sm:py-3 sm:text-xs">
           <div className="ml-auto flex items-center gap-2">
-            {isAdmin && currentMod.is_published && (
-              <button
-                type="button"
-                onClick={handleUnpublishMod}
-                disabled={isUnpublishingMod}
-                className="flex min-h-9 items-center gap-1.5 rounded border border-amber-800 px-3 text-xs font-medium text-amber-400 transition-colors hover:bg-amber-950 disabled:opacity-50 sm:min-h-0 sm:py-1.5"
-              >
-                <EyeOff className="w-3.5 h-3.5" />
-                {isUnpublishingMod ? t('detail.unpublishing') : t('detail.unpublishMod')}
-              </button>
-            )}
             <button
               onClick={onClose}
               className="min-h-9 rounded px-4 text-xs font-medium text-neutral-200 transition-colors hover:bg-neutral-700/80 sm:min-h-0 sm:py-1.5"

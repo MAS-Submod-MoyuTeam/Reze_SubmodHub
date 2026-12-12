@@ -146,8 +146,21 @@ function setupMockDom() {
     },
     createComment(text: string) { return { nodeType: 8, nodeName: '#comment', textContent: text, ownerDocument: doc }; },
     documentElement: new MockElement(),
-    addEventListener() {},
-    removeEventListener() {},
+    eventListeners: {} as Record<string, Function[]>,
+    addEventListener(event: string, handler: Function) {
+      if (!this.eventListeners[event]) this.eventListeners[event] = [];
+      this.eventListeners[event].push(handler);
+    },
+    removeEventListener(event: string, handler: Function) {
+      if (this.eventListeners[event]) {
+        this.eventListeners[event] = (this.eventListeners[event] as Function[]).filter((h: any) => h !== handler);
+      }
+    },
+    // 冒泡收尾阶段的监听（点菜单外收起、Esc 关闭）挂在 document 上，
+    // 假 document 也得像真的一样把事件送到这些监听里。
+    dispatchEvent(event: any) {
+      for (const handler of this.eventListeners[event.type] || []) handler.call(this, event);
+    },
   };
   (globalThis as any).HTMLIFrameElement = class {};
   (globalThis as any).Element = MockElement;
@@ -162,6 +175,9 @@ function setupMockDom() {
     clearTimeout: (id: any) => globalThis.clearTimeout(id),
     setInterval: (fn: any, ms: any) => globalThis.setInterval(fn, ms),
     clearInterval: (id: any) => globalThis.clearInterval(id),
+    // 默认「取消」：忘了给用例设预期时，动作不会真的往下走。
+    confirm: () => false,
+    prompt: () => null,
   };
   doc.defaultView = (globalThis as any).window;
   (globalThis as any).document = doc;
@@ -187,6 +203,20 @@ function findNodeByText(root: any, pattern: RegExp | string): any | null {
   return null;
 }
 
+function findNodeByTestId(root: any, testId: string): any | null {
+  if (root.nodeType === 1 && root.attributes?.['data-testid'] === testId) return root;
+  for (const child of root.childNodes || []) {
+    const found = findNodeByTestId(child, testId);
+    if (found) return found;
+  }
+  return null;
+}
+
+function findButtonByTestId(root: any, testId: string): any | null {
+  const node = findNodeByTestId(root, testId);
+  return node && node.tagName === 'BUTTON' ? node : null;
+}
+
 function findButtonByText(root: any, pattern: RegExp | string): any | null {
   if (root.tagName === 'BUTTON') {
     const text = root.textContent || '';
@@ -203,7 +233,32 @@ function findButtonByText(root: any, pattern: RegExp | string): any | null {
 
 // ---------------- Tests ----------------
 
-test('admin sees "下架项目" button on published mod, separate from "下架此版本"', () => {
+/** 「操作」是入口而不是动作：它的内容要展开才看得见。 */
+async function openActionsMenu(container: any): Promise<any> {
+  const trigger = findButtonByTestId(container, 'detail-actions');
+  assert.ok(trigger, 'detail header must expose the actions trigger');
+  await act(async () => {
+    trigger.click();
+  });
+  return findNodeByTestId(container, 'detail-actions-menu');
+}
+
+async function mountDetailModal(ctx: any, modId: string) {
+  const { doc } = setupMockDom();
+  const container = doc.createElement('div');
+  doc.documentElement.appendChild(container);
+  const root = createRoot(container as any);
+  await act(async () => {
+    root.render(
+      <AppContext.Provider value={ctx}>
+        <ModDetailModal modId={modId} downloadVersionId={null} onClose={() => {}} />
+      </AppContext.Provider>,
+    );
+  });
+  return { container, root };
+}
+
+test('admin 的操作菜单里同时有「下架项目」与「下架此版本」', async () => {
   const ctx = createMockContext({
     currentUser: { id: 'admin_1', username: 'admin', display_name: '管理员', roles: ['admin'] },
     mods: [sampleMod],
@@ -216,34 +271,45 @@ test('admin sees "下架项目" button on published mod, separate from "下架�
     </AppContext.Provider>
   );
 
-  // Both project-level "下架项目" and version-level "下架此版本" are present
-  assert.match(markup, /下架项目/);
-  assert.match(markup, /下架此版本/);
+  // 收起时只有入口：三个按钮不再各占一行挤在页脚和版本区。
+  assert.match(markup, /操作/);
+  assert.doesNotMatch(markup, /下架项目/);
+  assert.doesNotMatch(markup, /下架此版本/);
+
+  const { container, root } = await mountDetailModal(ctx, sampleMod.id);
+  try {
+    const menu = await openActionsMenu(container);
+    assert.ok(menu, 'menu must open on click');
+    assert.ok(findButtonByText(menu, /下架项目/), 'project-level takedown must be in the menu');
+    assert.ok(findButtonByText(menu, /下架此版本/), 'version-level takedown must be in the menu');
+  } finally {
+    await act(async () => {
+      root.unmount();
+    });
+  }
 });
 
-test('non-admin user and anonymous user do not see "下架项目" button', () => {
-  // Author user without admin role
+test('作者的操作菜单里有版本动作，但没有管理员限定的「下架项目」', async () => {
   const authorCtx = createMockContext({
     currentUser: { id: 'author_1', username: 'author', display_name: '原作者', roles: ['author'] },
     mods: [sampleMod],
     versions: [sampleVersion],
   });
 
-  const authorMarkup = renderToStaticMarkup(
-    <AppContext.Provider value={authorCtx}>
-      <ModDetailModal modId={sampleMod.id} downloadVersionId={null} onClose={() => {}} />
-    </AppContext.Provider>
-  );
-  assert.doesNotMatch(authorMarkup, /下架项目/);
-  // Author can still see "下架此版本"
-  assert.match(authorMarkup, /下架此版本/);
+  const authorView = await mountDetailModal(authorCtx, sampleMod.id);
+  try {
+    const menu = await openActionsMenu(authorView.container);
+    assert.ok(menu, '作者同样需要这个入口');
+    assert.equal(findButtonByText(menu, /下架项目/), null, '「下架项目」是管理员专属');
+    assert.ok(findButtonByText(menu, /下架此版本/), '作者可以下架自己的版本');
+  } finally {
+    await act(async () => {
+      authorView.root.unmount();
+    });
+  }
 
-  // Anonymous visitor
-  const visitorCtx = createMockContext({
-    currentUser: null,
-    mods: [sampleMod],
-    versions: [sampleVersion],
-  });
+  // 匿名访客：一个动作都做不了，入口本身就不该出现。
+  const visitorCtx = createMockContext({ currentUser: null, mods: [sampleMod], versions: [sampleVersion] });
 
   const visitorMarkup = renderToStaticMarkup(
     <AppContext.Provider value={visitorCtx}>
@@ -252,9 +318,43 @@ test('non-admin user and anonymous user do not see "下架项目" button', () =>
   );
   assert.doesNotMatch(visitorMarkup, /下架项目/);
   assert.doesNotMatch(visitorMarkup, /下架此版本/);
+  assert.doesNotMatch(visitorMarkup, /detail-actions/, '访客没有可做的动作，入口本身就不出现');
 });
 
-test('admin does not see "下架项目" button if mod is already unpublished', () => {
+test('别人的模组：普通作者没有入口；管理员保留「下架项目」', async () => {
+  const otherMod = { ...sampleMod, author: { id: 'author_other', display_name: '别人' } };
+  const plainAuthorCtx = createMockContext({
+    currentUser: { id: 'author_1', username: 'author', display_name: '原作者', roles: ['author'] },
+    mods: [otherMod],
+    versions: [{ ...sampleVersion, mod_id: otherMod.id }],
+  });
+
+  const plainMarkup = renderToStaticMarkup(
+    <AppContext.Provider value={plainAuthorCtx}>
+      <ModDetailModal modId={otherMod.id} downloadVersionId={null} onClose={() => {}} />
+    </AppContext.Provider>
+  );
+  assert.doesNotMatch(plainMarkup, /操作/);
+
+  const adminCtx = createMockContext({
+    currentUser: { id: 'admin_1', username: 'admin', display_name: '管理员', roles: ['admin'] },
+    mods: [otherMod],
+    versions: [{ ...sampleVersion, mod_id: otherMod.id }],
+  });
+
+  const view = await mountDetailModal(adminCtx, otherMod.id);
+  try {
+    const menu = await openActionsMenu(view.container);
+    assert.ok(findButtonByText(menu, /下架项目/), '管理员可以下架别人的项目');
+    assert.ok(findButtonByText(menu, /下架此版本/), '管理员也可以下架别人的版本');
+  } finally {
+    await act(async () => {
+      view.root.unmount();
+    });
+  }
+});
+
+test('已是下架状态的模组：菜单不再提供「下架项目」', async () => {
   const unpublishedMod = { ...sampleMod, is_published: false };
   const ctx = createMockContext({
     currentUser: { id: 'admin_1', username: 'admin', display_name: '管理员', roles: ['admin'] },
@@ -262,30 +362,37 @@ test('admin does not see "下架项目" button if mod is already unpublished', (
     versions: [sampleVersion],
   });
 
-  const markup = renderToStaticMarkup(
-    <AppContext.Provider value={ctx}>
-      <ModDetailModal modId={unpublishedMod.id} downloadVersionId={null} onClose={() => {}} />
-    </AppContext.Provider>
-  );
-  assert.doesNotMatch(markup, /下架项目/);
+  const view = await mountDetailModal(ctx, unpublishedMod.id);
+  try {
+    const menu = await openActionsMenu(view.container);
+    assert.equal(findButtonByText(menu, /下架项目/), null, '已下架的项目不该再出现这个动作');
+    assert.ok(findButtonByText(menu, /下架此版本/), '版本动作仍然可用');
+  } finally {
+    await act(async () => {
+      view.root.unmount();
+    });
+  }
 });
 
-test('admin sees "下架项目" button even when mod has no versions or is a spritepack', () => {
-  // Mod with no published versions
+test('没有版本的模组：管理员仍能从菜单下架项目', async () => {
   const noVersionsCtx = createMockContext({
     currentUser: { id: 'admin_1', username: 'admin', display_name: '管理员', roles: ['admin'] },
     mods: [sampleMod],
     versions: [],
   });
 
-  const markupNoVersions = renderToStaticMarkup(
-    <AppContext.Provider value={noVersionsCtx}>
-      <ModDetailModal modId={sampleMod.id} downloadVersionId={null} onClose={() => {}} />
-    </AppContext.Provider>
-  );
-  assert.match(markupNoVersions, /下架项目/);
+  const view = await mountDetailModal(noVersionsCtx, sampleMod.id);
+  try {
+    const menu = await openActionsMenu(view.container);
+    assert.ok(findButtonByText(menu, /下架项目/), '项目级动作不依赖版本');
+    assert.equal(findButtonByText(menu, /下架此版本/), null, '没有版本就没有版本动作');
+  } finally {
+    await act(async () => {
+      view.root.unmount();
+    });
+  }
 
-  // Spritepack category
+  // Spritepack 没有版本历史，只有项目级动作。
   const spritepackMod = { ...sampleMod, category: 'spritepack' as const };
   const spritepackCtx = createMockContext({
     currentUser: { id: 'admin_1', username: 'admin', display_name: '管理员', roles: ['admin'] },
@@ -293,17 +400,55 @@ test('admin sees "下架项目" button even when mod has no versions or is a spr
     versions: [],
   });
 
-  const markupSpritepack = renderToStaticMarkup(
-    <AppContext.Provider value={spritepackCtx}>
-      <ModDetailModal modId={spritepackMod.id} downloadVersionId={null} onClose={() => {}} />
-    </AppContext.Provider>
-  );
-  assert.match(markupSpritepack, /下架项目/);
+  const view2 = await mountDetailModal(spritepackCtx, spritepackMod.id);
+  try {
+    const menu = await openActionsMenu(view2.container);
+    assert.ok(findButtonByText(menu, /下架项目/));
+    assert.equal(findButtonByText(menu, /下架此版本/), null);
+  } finally {
+    await act(async () => {
+      view2.root.unmount();
+    });
+  }
 });
 
-test('clicking "下架项目" and cancelling confirmation does not send request or close modal', async () => {
-  const { doc } = setupMockDom();
+test('菜单展开后：按 Esc、点菜单外、再点一次入口都会收起', async () => {
+  const ctx = createMockContext({
+    currentUser: { id: 'admin_1', username: 'admin', display_name: '管理员', roles: ['admin'] },
+    mods: [sampleMod],
+    versions: [sampleVersion],
+  });
 
+  const { container, root } = await mountDetailModal(ctx, sampleMod.id);
+  try {
+    assert.ok(await openActionsMenu(container), 'menu must open');
+    assert.equal(findButtonByTestId(container, 'detail-actions').getAttribute('aria-expanded'), 'true');
+
+    await act(async () => {
+      (globalThis as any).document.dispatchEvent({ type: 'keydown', key: 'Escape', bubbles: true });
+    });
+    assert.equal(findNodeByTestId(container, 'detail-actions-menu'), null, 'Esc must close the menu');
+
+    await openActionsMenu(container);
+    await act(async () => {
+      (globalThis as any).document.dispatchEvent({ type: 'mousedown', bubbles: true });
+    });
+    assert.equal(findNodeByTestId(container, 'detail-actions-menu'), null, '点菜单外必须收起');
+
+    await openActionsMenu(container);
+    await act(async () => {
+      findButtonByTestId(container, 'detail-actions').click();
+    });
+    assert.equal(findNodeByTestId(container, 'detail-actions-menu'), null, '再点一次入口必须收起');
+  } finally {
+    await act(async () => {
+      root.unmount();
+    });
+  }
+});
+
+test('点击菜单里的「下架项目」并取消确认：不发请求也不关弹层', async () => {
+  const { doc } = setupMockDom();
   let unpublishCalled = false;
   let closeCalled = false;
   let confirmMessage = '';
@@ -339,8 +484,9 @@ test('clicking "下架项目" and cancelling confirmation does not send request 
     );
   });
 
-  const btn = findButtonByText(container, /下架项目/);
-  assert.ok(btn, 'unpublish mod button should be found');
+  const menu = await openActionsMenu(container);
+  const btn = findButtonByText(menu, /下架项目/);
+  assert.ok(btn, 'unpublish mod item should be found in the menu');
 
   await act(async () => {
     btn.click();
@@ -352,18 +498,17 @@ test('clicking "下架项目" and cancelling confirmation does not send request 
   assert.match(confirmMessage, /保留/);
   assert.equal(unpublishCalled, false, 'unpublishMod should not be called when user cancels confirm');
   assert.equal(closeCalled, false, 'onClose should not be called when user cancels confirm');
+  assert.equal(findNodeByTestId(container, 'detail-actions-menu'), null, '选中一项后菜单必须收起');
 
   await act(async () => {
     root.unmount();
   });
 });
 
-test('clicking "下架项目" and confirming: success closes modal; failure preserves modal and restores button', async () => {
+test('确认下架：进行中入口不可再点，成功关弹层、失败保留弹层并恢复入口', async () => {
   const { doc } = setupMockDom();
-
   let unpublishCallCount = 0;
   let closeCalled = false;
-  let shouldSucceed = true;
   let resolveUnpublish: ((val: boolean) => void) | null = null;
 
   (globalThis as any).window.confirm = () => true;
@@ -397,39 +542,45 @@ test('clicking "下架项目" and confirming: success closes modal; failure pres
     );
   });
 
-  const btn = findButtonByText(container, /下架项目/);
-  assert.ok(btn, 'unpublish mod button should be found');
+  const menu = await openActionsMenu(container);
+  const item = findButtonByText(menu, /下架项目/);
+  assert.ok(item);
 
-  // 1. Trigger unpublish: in-flight state verification
   await act(async () => {
-    btn.click();
+    item.click();
     await Promise.resolve();
   });
 
-  // Verify in-flight: button is disabled and text shows processing
-  assert.equal(btn.disabled, true, 'button must be disabled during unpublish in-flight');
-  assert.match(btn.textContent, /正在下架|处理中/);
+  // 进行中：入口就是进度唯一可见的地方（菜单已经收起）。
+  const trigger = findButtonByTestId(container, 'detail-actions');
+  assert.ok(trigger);
+  assert.equal(trigger.disabled, true, 'entry must be disabled while the request is in flight');
+  assert.match(trigger.textContent, /正在下架|处理中/);
+  assert.equal(findNodeByTestId(container, 'detail-actions-menu'), null, 'in-flight must not allow reopening the menu');
 
-  // Attempt duplicate click while in-flight
-  btn.click();
+  await act(async () => {
+    trigger.click();
+  });
   assert.equal(unpublishCallCount, 1, 'must not trigger duplicate request while in-flight');
+  assert.equal(findNodeByTestId(container, 'detail-actions-menu'), null);
 
-  // Resolve with FAILURE first
+  // 失败：入口恢复可用，菜单可以重新打开重试。
   await act(async () => {
     resolveUnpublish!(false);
   });
 
   assert.equal(closeCalled, false, 'modal should NOT close on failure');
-  assert.equal(btn.disabled, false, 'button must be re-enabled after failure');
-  assert.match(btn.textContent, /下架项目/);
+  assert.equal(findButtonByTestId(container, 'detail-actions').disabled, false, 'entry must be re-enabled after failure');
+  assert.match(findButtonByTestId(container, 'detail-actions').textContent, /操作/);
 
-  // 2. Trigger again, resolve with SUCCESS
+  const retryMenu = await openActionsMenu(container);
+  assert.ok(findButtonByText(retryMenu, /下架项目/), 'failure must leave the action retryable');
+
+  // 成功：弹层关闭。
   await act(async () => {
-    btn.click();
+    findButtonByText(retryMenu, /下架项目/).click();
     await Promise.resolve();
   });
-
-  assert.equal(btn.disabled, true);
   await act(async () => {
     resolveUnpublish!(true);
   });
@@ -443,7 +594,6 @@ test('clicking "下架项目" and confirming: success closes modal; failure pres
 
 test('stale unpublish request of mod A does not close modal when user switches to mod B', async () => {
   const { doc } = setupMockDom();
-
   const modA: ModSummary = { ...sampleMod, id: 'mod_a', title: '模组 A' };
   const modB: ModSummary = { ...sampleMod, id: 'mod_b', title: '模组 B' };
 
@@ -486,11 +636,12 @@ test('stale unpublish request of mod A does not close modal when user switches t
     );
   });
 
-  // 2. Admin clicks "下架项目" on Mod A (in-flight)
-  const btnA = findButtonByText(container, /下架项目/);
-  assert.ok(btnA);
+  // 2. Admin takes Mod A down (in-flight)
+  const menuA = await openActionsMenu(container);
+  const itemA = findButtonByText(menuA, /下架项目/);
+  assert.ok(itemA);
   await act(async () => {
-    btnA.click();
+    itemA.click();
     await Promise.resolve();
   });
   assert.ok(resolveUnpublishA, 'unpublishMod for A should have been called');
@@ -519,11 +670,12 @@ test('stale unpublish request of mod A does not close modal when user switches t
   // 5. Assert that onClose was NOT called (Mod B remains open!)
   assert.equal(closeCallCount, 0, 'stale request of mod A must not call onClose for mod B');
 
-  // 6. Mod B's own unpublish button must not stay stuck in A's in-flight state.
-  const btnB = findButtonByText(container, /下架项目/);
-  assert.ok(btnB, 'mod B unpublish button should still be rendered');
-  assert.equal(btnB.disabled, false, 'mod B button must not inherit mod A in-flight state');
-  assert.match(btnB.textContent, /下架项目/);
+  // 6. Mod B's entry must not inherit A's in-flight state.
+  const triggerB = findButtonByTestId(container, 'detail-actions');
+  assert.ok(triggerB, 'mod B must still expose the actions entry');
+  assert.equal(triggerB.disabled, false, 'mod B entry must not inherit mod A in-flight state');
+  const menuB = await openActionsMenu(container);
+  assert.ok(findButtonByText(menuB, /下架项目/), 'mod B keeps its own project-level action');
 
   await act(async () => {
     root.unmount();
@@ -532,7 +684,6 @@ test('stale unpublish request of mod A does not close modal when user switches t
 
 test('stale unpublish request does not invoke onClose after modal unmounts', async () => {
   const { doc } = setupMockDom();
-
   let resolveUnpublish: ((ok: boolean) => void) | null = null;
   let closeCallCount = 0;
 
@@ -565,10 +716,11 @@ test('stale unpublish request does not invoke onClose after modal unmounts', asy
     );
   });
 
-  const btn = findButtonByText(container, /下架项目/);
-  assert.ok(btn);
+  const menu = await openActionsMenu(container);
+  const item = findButtonByText(menu, /下架项目/);
+  assert.ok(item);
   await act(async () => {
-    btn.click();
+    item.click();
     await Promise.resolve();
   });
 
@@ -733,9 +885,11 @@ test('integration: real AppProvider unpublishMod updates mods state, closes moda
       await Promise.resolve();
     });
 
-    // ModDetailModal is now visible with "下架项目" button
-    const unpublishBtn = findButtonByText(container, /下架项目/);
-    assert.ok(unpublishBtn, 'admin must see "下架项目" button in the opened detail modal');
+    // ModDetailModal 打开后，「下架项目」在「操作」菜单里
+    const actionsMenu = await openActionsMenu(container);
+    assert.ok(actionsMenu, 'admin must be able to open the actions menu in the detail modal');
+    const unpublishBtn = findButtonByText(actionsMenu, /下架项目/);
+    assert.ok(unpublishBtn, 'admin must see "下架项目" inside the actions menu');
 
     // Click "下架项目" and execute real AppProvider.unpublishMod flow
     await act(async () => {
@@ -755,7 +909,7 @@ test('integration: real AppProvider unpublishMod updates mods state, closes moda
     );
 
     // 3. Verify modal closed
-    assert.equal(findButtonByText(container, /下架项目/), null, 'detail modal must be closed after successful unpublish');
+    assert.equal(findButtonByTestId(container, 'detail-actions'), null, 'detail modal must be closed after successful unpublish');
 
     // 4. Verify success toast was displayed by real AppProvider
     assert.ok(
@@ -808,7 +962,8 @@ test('integration: real AppProvider unpublishMod preserves is_published, keeps m
       await Promise.resolve();
     });
 
-    const unpublishBtn = findButtonByText(container, /下架项目/);
+    const actionsMenu = await openActionsMenu(container);
+    const unpublishBtn = findButtonByText(actionsMenu, /下架项目/);
     assert.ok(unpublishBtn);
 
     // Click "下架项目", trigger API error 500
@@ -832,16 +987,18 @@ test('integration: real AppProvider unpublishMod preserves is_published, keeps m
     );
     assert.equal(findNodeByText(container, 'mod_test_1:unpublished'), null);
 
-    // 3. Verify modal is NOT closed and the button is usable again
-    const unpublishBtnAfter = findButtonByText(container, /下架项目/);
-    assert.ok(unpublishBtnAfter, 'detail modal must remain open on failure');
+    // 3. Verify modal is NOT closed and the entry is usable again
+    const actionsEntry = findButtonByTestId(container, 'detail-actions');
+    assert.ok(actionsEntry, 'detail modal must remain open on failure');
     await waitForCondition(
       () => {
-        const current = findButtonByText(container, /下架项目/);
+        const current = findButtonByTestId(container, 'detail-actions');
         return Boolean(current) && current.disabled === false;
       },
-      'button must be re-enabled after failure',
+      'entry must be re-enabled after failure',
     );
+    const retryMenu = await openActionsMenu(container);
+    assert.ok(findButtonByText(retryMenu, /下架项目/), 'the action must stay retryable after a failure');
 
     // 4. Verify CatalogView still displays the card (state is_published was NOT changed to false)
     assert.ok(findNodeByText(container, '测试模组标题'), 'card must still be present in catalog when unpublish fails');
@@ -1017,6 +1174,49 @@ test('目录加载完仍找不到该 mod 时说明原因，而不是给一个空
   assert.match(markup, /这个模组不在当前目录里/);
   assert.match(markup, /mod_missing/);
   assert.match(markup, /返回目录/);
+});
+
+test('分享链接直开：从「目录里没有它」过渡到完整详情不能改变 Hook 数量', async () => {
+  // 直开 /mod/<id> 时弹层先渲染缺失态，目录到手后再渲染完整态。两次渲染的 Hook
+  // 数量一旦不同，React 会抛 #310 让整页白屏——菜单状态曾经写在提前返回之后，
+  // 线上就是这样崩的。
+  const ctx = createMockContext({
+    currentUser: { id: 'admin_1', username: 'admin', display_name: '管理员', roles: ['admin'] },
+    mods: [],
+    versions: [],
+    catalogLoading: false,
+  });
+
+  const { doc } = setupMockDom();
+  const container = doc.createElement('div');
+  doc.documentElement.appendChild(container);
+  const root = createRoot(container as any);
+
+  const renderWith = (nextCtx: any) =>
+    act(async () => {
+      root.render(
+        <AppContext.Provider value={nextCtx}>
+          <ModDetailModal modId={sampleMod.id} downloadVersionId={null} onClose={() => {}} />
+        </AppContext.Provider>,
+      );
+    });
+
+  try {
+    // 1. 缺失态：目录里还没有这个模组。
+    await renderWith(ctx);
+    assert.ok(findNodeByText(container, /这个模组不在当前目录里/), '第一次渲染应显示缺失态');
+
+    // 2. 目录到手：同一个弹层换成完整详情，这里不能因为 Hook 数量变化而抛错。
+    await renderWith({ ...ctx, mods: [sampleMod], versions: [sampleVersion] });
+    assert.ok(findButtonByTestId(container, 'detail-actions'), '完整详情的「操作」入口必须渲染出来');
+
+    const menu = await openActionsMenu(container);
+    assert.ok(findButtonByText(menu, /下架项目/), '菜单内容仍然可用');
+  } finally {
+    await act(async () => {
+      root.unmount();
+    });
+  }
 });
 
 test('目录还在加载时不提前宣告「不在目录里」', () => {
