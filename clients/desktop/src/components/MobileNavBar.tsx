@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShoppingBag, PackageCheck, Layers, ListTodo, Settings2 } from 'lucide-react';
+import { ShoppingBag, PackageCheck, Layers, ListTodo, Wrench } from 'lucide-react';
 import type { ActiveTab } from './Sidebar';
 import { useI18n } from '../i18n';
 
@@ -41,9 +41,11 @@ export const MobileNavBar: React.FC<MobileNavBarProps> = ({
       badge: activeOperationsCount > 0 ? activeOperationsCount : undefined,
     },
     {
-      id: 'instances',
-      label: t('nav.instances'),
-      icon: <Settings2 className="w-5 h-5" />,
+      // 手机端底部只有五个位置：工具箱取代「实例」占最后一格。实例本身仍可从
+      // 标题栏的实例下拉里「添加或重新授权」进入，不会因此不可达。
+      id: 'toolbox',
+      label: t('nav.toolbox'),
+      icon: <Wrench className="w-5 h-5" />,
     },
   ];
 

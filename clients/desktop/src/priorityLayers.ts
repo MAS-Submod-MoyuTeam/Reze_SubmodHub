@@ -10,7 +10,7 @@ export const DEFAULT_MOD_PRIORITY = 20;
  * Determines whether a navigation tab is supported and enabled in the desktop client.
  */
 export function isAllowedNavTab(tab: string): boolean {
-  return tab === 'catalog' || tab === 'instances' || tab === 'installed' || tab === 'priority' || tab === 'operations';
+  return tab === 'catalog' || tab === 'instances' || tab === 'installed' || tab === 'priority' || tab === 'operations' || tab === 'toolbox';
 }
 
 export interface PriorityValidationResult {

@@ -5,13 +5,15 @@ import {
   Layers,
   History,
   FolderCog,
+  Wrench,
   HardDrive,
 } from 'lucide-react';
 import { Installation } from '../types/client';
 import { computeDiskUsage } from '../diskUsage';
 import { useI18n } from '../i18n';
 
-export type ActiveTab = 'catalog' | 'installed' | 'priority' | 'operations' | 'instances';
+// `toolbox` 只在 PC 侧栏出现：窄屏底栏把它换掉了「实例」，见 MobileNavBar。
+export type ActiveTab = 'catalog' | 'installed' | 'priority' | 'operations' | 'instances' | 'toolbox';
 
 interface SidebarProps {
   activeTab: ActiveTab;
@@ -73,6 +75,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: t('sidebar.instancesLabel'),
       icon: FolderCog,
       hint: t('sidebar.instancesHint'),
+    },
+    {
+      // PC 侧栏保留「实例」并额外给出工具箱；窄屏是把实例换成工具箱，不并存。
+      id: 'toolbox' as ActiveTab,
+      label: t('sidebar.toolboxLabel'),
+      icon: Wrench,
+      hint: t('sidebar.toolboxHint'),
     },
   ];
 

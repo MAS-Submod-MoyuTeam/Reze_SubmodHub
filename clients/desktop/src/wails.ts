@@ -216,6 +216,55 @@ export const isAndroid = (): boolean => {
 };
 
 /**
+ * 工具箱后端契约。
+ *
+ * 这几个方法用 `Call.ByName` 而不是生成的 `bridge.X`：生成的 TS 绑定是
+ * `wails3 generate bindings` 的产物，新增导出方法后要重新生成才能出现在 bridge 上；
+ * `Call.ByName` 由 Wails 运行时按名字解析（`PreviewAdopt` / `PreviewRepair` 已经这么用），
+ * 因此新增工具不需要动生成物，也不会因为忘了重新生成而静默失效。
+ */
+export type ToolboxInfo = {
+  platform: string;
+  can_pick_local_archive: boolean;
+  max_archive_bytes: number;
+  zip_as_submod: { id: string; reserved: boolean; reason?: string };
+};
+
+export type ToolboxZipRequest = {
+  path?: string;
+  archive_base64?: string;
+  operation_id?: string;
+  mod_id?: string;
+  title?: string;
+  author?: string;
+  version?: string;
+  priority?: number;
+};
+
+export const GetToolboxInfo = () =>
+  invoke<ToolboxInfo>('GetToolboxInfo', () => Call.ByName('main.DesktopService.GetToolboxInfo'));
+
+/** 打开系统文件选择器（桌面是对话框，Android 是 SAF 并把文档复制进缓存）。 */
+export const PickLocalArchive = () =>
+  invoke<string>('PickLocalArchive', () => Call.ByName('main.DesktopService.PickLocalArchive'));
+
+/** 只扫描 ZIP，不生成计划：给工具界面的「先看清楚」用。 */
+export const InspectZipAsSubmod = (request: ToolboxZipRequest) =>
+  invoke<import('./toolbox/registry').ZipSubmodDetection>(
+    'InspectZipAsSubmod',
+    () => Call.ByName('main.DesktopService.InspectZipAsSubmod', request),
+    [request],
+  );
+
+/** 把本地 ZIP 规划成一次子模组安装（与商店安装共用计划与事务）。 */
+export const PreviewZipAsSubmod = (request: ToolboxZipRequest) =>
+  invoke<import('./toolbox/registry').ZipSubmodPreview>(
+    'PreviewZipAsSubmod',
+    () => Call.ByName('main.DesktopService.PreviewZipAsSubmod', request),
+    [request],
+  );
+
+/**
  * 当前页面是否跑在 Wails 运行时里。
  *
  * 桌面端由运行时挂 `window._wails`，Android 走 `window.wails`（JS 桥），两个都算。

@@ -34,5 +34,11 @@ export type {
     StageProgress,
     StagedArchiveInfo,
     StorageAccessProvider,
-    SubmodRegistration
+    SubmodRegistration,
+    ToolAvailability,
+    ToolboxInfo,
+    ZipArchiveInfo,
+    ZipSubmodDetection,
+    ZipSubmodPreview,
+    ZipSubmodRequest
 } from "./models.js";

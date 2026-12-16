@@ -34,6 +34,11 @@ export default defineConfig({
   resolve: {
     dedupe: ['@wailsio/runtime'],
     alias: {
+      // `theme/`（仓库根共享包）也在打包依赖图里，但根目录没有 node_modules/react。
+      // 精确映射到本应用自己的依赖，避免从 theme/ 向上解析失败或装进第二份 React。
+      // 与 `clients/desktop/vite.config.ts` 保持同一份映射。
+      "react": path.join(desktopRoot, "node_modules/react"),
+      "react-dom": path.join(desktopRoot, "node_modules/react-dom"),
       "@": desktopRoot,
       "@wails-bindings": path.resolve(currentDir, "bindings/github.com/reze/submodhub/cmd/client"),
     },

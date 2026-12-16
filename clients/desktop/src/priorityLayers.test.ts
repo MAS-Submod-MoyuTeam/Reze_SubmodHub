@@ -402,6 +402,7 @@ test('isAllowedNavTab allows supported navigation tabs including operations', ()
   assert.equal(isAllowedNavTab('installed'), true);
   assert.equal(isAllowedNavTab('priority'), true);
   assert.equal(isAllowedNavTab('operations'), true);
+  assert.equal(isAllowedNavTab('toolbox'), true);
   assert.equal(isAllowedNavTab('unknown'), false);
 });
 

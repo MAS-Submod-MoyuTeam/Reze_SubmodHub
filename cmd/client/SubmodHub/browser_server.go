@@ -131,6 +131,24 @@ func browserServiceHandler(service *DesktopService) http.Handler {
 			if err == nil {
 				result, err = service.PreviewArchive(value)
 			}
+		case "GetToolboxInfo":
+			result, err = service.GetToolboxInfo()
+		case "PickLocalArchive":
+			// 浏览器调试模式没有系统对话框，服务端会返回
+			// browser_mode_no_file_picker；前端据此把工具显示成不可用。
+			result, err = service.PickLocalArchive()
+		case "InspectZipAsSubmod":
+			var value ZipSubmodRequest
+			err = arg(0, &value)
+			if err == nil {
+				result, err = service.InspectZipAsSubmod(value)
+			}
+		case "PreviewZipAsSubmod":
+			var value ZipSubmodRequest
+			err = arg(0, &value)
+			if err == nil {
+				result, err = service.PreviewZipAsSubmod(value)
+			}
 		case "PreviewPriority":
 			var priorities map[string]int
 			if err = arg(0, &priorities); err == nil {

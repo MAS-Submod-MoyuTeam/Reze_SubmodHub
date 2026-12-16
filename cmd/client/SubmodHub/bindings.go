@@ -48,6 +48,9 @@ type ArchiveInstallRequest struct {
 	OperationID         string   `json:"operation_id"`
 	ArchiveBase64       string   `json:"archive_base64,omitempty"`
 	ArchiveID           string   `json:"archive_id,omitempty"`
+	// ArchivePath 是工具箱那条链路用的来源：本地 ZIP 直接给路径，后端自己读。
+	// 商店下载走 ArchiveID（暂存句柄），这里因此只接受一个真实存在的文件路径。
+	ArchivePath         string   `json:"archive_path,omitempty"`
 	ExpectedSHA         string   `json:"expected_sha256"`
 	ModID               string   `json:"mod_id"`
 	VersionID           string   `json:"version_id"`
@@ -816,6 +819,13 @@ func (s *DesktopService) PreviewArchive(request ArchiveInstallRequest) (PlanResu
 			return PlanResult{}, errors.New("invalid_archive_base64")
 		}
 		data = decoded
+	} else if request.ArchivePath != "" {
+		// 工具箱链路：本地 ZIP 由这里读入，预览与执行都只认这一份字节。
+		localData, readErr := readLocalArchive(request.ArchivePath)
+		if readErr != nil {
+			return PlanResult{}, readErr
+		}
+		data = localData
 	} else {
 		return PlanResult{}, errors.New("archive_source_required")
 	}

@@ -41,6 +41,12 @@ export interface ArchiveInstallRequest {
     "operation_id": string;
     "archive_base64"?: string;
     "archive_id"?: string;
+
+    /**
+     * ArchivePath 是工具箱那条链路用的来源：本地 ZIP 直接给路径，后端自己读。
+     * 商店下载走 ArchiveID（暂存句柄），这里因此只接受一个真实存在的文件路径。
+     */
+    "archive_path"?: string;
     "expected_sha256": string;
     "mod_id": string;
     "version_id": string;
@@ -333,4 +339,118 @@ export interface SubmodRegistration {
     "unknown": boolean;
     "dependencies"?: packagezip$0.SubmodDependency[] | null;
     "dependencies_unknown"?: boolean;
+}
+
+/**
+ * ToolAvailability 是单个工具的可用性。Reserved 为 true 的条目是「接口已预留、
+ * 实现还没做」，界面应把它们显示成占位而不是可点的工具。
+ */
+export interface ToolAvailability {
+    "id": string;
+    "reserved": boolean;
+
+    /**
+     * Reason 只在不可用时说明原因（例如缺少本地文件选择能力）。
+     */
+    "reason"?: string;
+}
+
+/**
+ * ToolboxInfo 是前端渲染工具箱所需的、只有后端知道的事实。
+ */
+export interface ToolboxInfo {
+    /**
+     * Platform 是运行平台（windows / android / linux / darwin）。
+     */
+    "platform": string;
+
+    /**
+     * CanPickLocalArchive 为 false 时界面不给「选择文件」按钮留可点位置。
+     */
+    "can_pick_local_archive": boolean;
+
+    /**
+     * MaxArchiveBytes 是单次归档的上限，0 表示不设限。
+     */
+    "max_archive_bytes": number;
+
+    /**
+     * ZipAsSubmod 说明「把 ZIP 装成子模组」这个工具的可用性。
+     */
+    "zip_as_submod": ToolAvailability;
+}
+
+/**
+ * ZipArchiveInfo 描述被选中的那个文件，界面上要能说清“装的是哪一份”。
+ */
+export interface ZipArchiveInfo {
+    "path"?: string;
+    "file_name": string;
+    "sha256": string;
+    "size_bytes": number;
+}
+
+/**
+ * ZipSubmodDetection 是扫描结论：ZIP 里到底声明了什么。
+ */
+export interface ZipSubmodDetection {
+    /**
+     * Submods 是脚本里找到的 Submod(...) 注册，Unknown 表示解析不全。
+     */
+    "submods": packagezip$0.Registration[] | null;
+
+    /**
+     * Name / Author / Version 是选中的主注册（没有注册时为空）。
+     */
+    "name"?: string;
+    "author"?: string;
+    "version"?: string;
+
+    /**
+     * NameFromArchive 为 false 表示 ZIP 里没有可用的注册名，界面应说明名字来自文件名。
+     */
+    "name_from_archive": boolean;
+
+    /**
+     * Files 是可安装文件数；Unsupported 是不会写入磁盘的条目。
+     */
+    "files": number;
+    "unsupported"?: string[] | null;
+    "warnings"?: string[] | null;
+}
+
+/**
+ * ZipSubmodPreview 是工具箱预览的返回值：计划 + 身份 + 扫描结论都在里面，
+ * 前端据此生成与商店安装同形的 Plan（复用同一个预览弹窗与执行路径）。
+ */
+export interface ZipSubmodPreview {
+    "plan": PlanResult;
+    "archive": ZipArchiveInfo;
+    "detection": ZipSubmodDetection;
+    "mod_id": string;
+    "version_id": string;
+    "title": string;
+    "version": string;
+    "author"?: string;
+    "priority": number;
+
+    /**
+     * IsUpdate 为 true 表示账本里已经有同名的本地安装，这次是覆盖更新。
+     */
+    "is_update": boolean;
+}
+
+/**
+ * ZipSubmodRequest 是工具箱 ZIP 安装的入参。Path 与 ArchiveBase64 二选一；
+ * 其余字段为空时由归档内容推断（见 resolveZipIdentity）。
+ */
+export interface ZipSubmodRequest {
+    "path"?: string;
+    "archive_base64"?: string;
+    "operation_id"?: string;
+    "mod_id"?: string;
+    "title"?: string;
+    "author"?: string;
+    "version"?: string;
+    "priority"?: number;
 }

@@ -61,6 +61,14 @@ test('Sidebar: the storage block carries no root-verification caption', () => {
   assert.doesNotMatch(html, /已校验根目录/);
 });
 
+test('Sidebar: the desktop rail keeps 实例 and adds 工具箱 side by side', () => {
+  const html = render(installation());
+
+  // PC 侧栏不替换任何入口：实例仍然在，工具箱是新增的第六项。
+  assert.match(html, /实例/);
+  assert.match(html, /工具箱/);
+});
+
 test('Sidebar: the build footer is gone because the title bar already shows the app identity', () => {
   const html = render(installation());
 

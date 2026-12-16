@@ -15,6 +15,8 @@ import { InstalledView } from './components/InstalledView';
 import { PriorityLayersView } from './components/PriorityLayersView';
 import { OperationsView } from './components/OperationsView';
 import { InstancesView } from './components/InstancesView';
+import { ToolboxView } from './components/ToolboxView';
+import type { ZipSubmodPreview } from './toolbox/registry';
 import { AdoptModal } from './components/AdoptModal';
 import { FileInspectModal } from './components/FileInspectModal';
 import { AppUpdateModal } from './components/AppUpdateModal';
@@ -1378,6 +1380,36 @@ export default function App() {
     }
   };
 
+  // Handler: 工具箱把本地 ZIP 规划成安装（Toolbox → 子模组安装）
+  //
+  // 工具箱不自己执行、也不自己画确认框：它只把后端生成的计划交回这里，后面与
+  // 商店安装走同一条路（同一个 PlanPreviewModal、同一个 handleApplyPlan）。
+  // 这样“本地 ZIP”与“商店下载”在备份、回滚、账本上的差别为零。
+  const handleToolboxPlanReady = (preview: ZipSubmodPreview) => {
+    const targetInstId = activeInstallationIdRef.current;
+    setCurrentPlan(mapPlanPreview(preview.plan, {
+      plan_id: preview.plan.plan_id,
+      backend_operation_id: preview.plan.operation_id,
+      kind: preview.is_update ? 'update' : 'install',
+      installation_id: targetInstId,
+      mod_id: preview.mod_id,
+      mod_title: preview.title,
+      author_name: preview.author || t('app.unknownAuthorLocal'),
+      category: 'submod',
+      version_id: preview.version_id,
+      version_str: preview.version,
+      priority: preview.priority,
+      expires_at: new Date(Date.now() + 300000).toISOString(),
+      dependency_blockers: [],
+      semantic_blockers: [],
+      changes: [],
+      backups_required: 0,
+      bytes_required: preview.archive.size_bytes,
+      warnings: [],
+      archive_sha256: preview.archive.sha256,
+    }));
+  };
+
   // Handler: Apply Plan (Atomic write transaction)
   const handleApplyPlan = async (plan: Plan) => {
     if (installingRef.current) return;
@@ -1900,6 +1932,14 @@ export default function App() {
                 isAndroid={isAndroidDevice}
                 onOpenAppUpdate={() => setIsAppUpdateOpen(true)}
                 hasAppUpdate={appUpdateState.status === 'available' || appUpdateState.status === 'ready'}
+              />
+            )}
+
+            {activeTab === 'toolbox' && (
+              <ToolboxView
+                activeInstallation={activeInstallation}
+                isGameRunning={isGameRunning}
+                onPlanReady={handleToolboxPlanReady}
               />
             )}
 

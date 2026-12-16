@@ -119,6 +119,18 @@ export function GetStageProgress(operationID: string): $CancellablePromise<$mode
     return $Call.ByID(546730124, operationID);
 }
 
+export function GetToolboxInfo(): $CancellablePromise<$models.ToolboxInfo> {
+    return $Call.ByID(3584704366);
+}
+
+/**
+ * InspectZipAsSubmod 只扫描、不生成计划：给「先看清楚里面是什么」的场景用，
+ * 也是给后续工具预留的读取入口（预览会重复调用同一套扫描逻辑）。
+ */
+export function InspectZipAsSubmod(request: $models.ZipSubmodRequest): $CancellablePromise<$models.ZipSubmodDetection> {
+    return $Call.ByID(2786016156, request);
+}
+
 /**
  * InstallAppUpdate executes the platform update (independent updater on Windows, PackageInstaller on Android).
  */
@@ -182,6 +194,16 @@ export function OpenExternalURL(rawURL: string): $CancellablePromise<void> {
     return $Call.ByID(3945332087, rawURL);
 }
 
+/**
+ * PickLocalArchive 让用户选一个 ZIP，返回可读的本地路径；用户取消时返回空串。
+ * 
+ * 两个平台都走 Wails 的 OpenFile：Android 侧由 MainActivity.launchFilePicker 用
+ * SAF 选文档、把内容复制进 cache 后回调真实路径，因此调用方拿到的永远是可读文件。
+ */
+export function PickLocalArchive(): $CancellablePromise<string> {
+    return $Call.ByID(137465419);
+}
+
 export function PreviewAdopt(request: $models.AdoptRequest): $CancellablePromise<$models.PlanResult> {
     return $Call.ByID(2529938515, request);
 }
@@ -204,6 +226,14 @@ export function PreviewUninstall(targetID: string): $CancellablePromise<$models.
 
 export function PreviewUninstallWithOpID(targetID: string, uninstallOpID: string): $CancellablePromise<$models.PlanResult> {
     return $Call.ByID(2695786689, targetID, uninstallOpID);
+}
+
+/**
+ * PreviewZipAsSubmod 把本地 ZIP 当成商店安装来规划：识别身份 → 生成安装计划。
+ * 计划与商店安装共用 core.PlanInstall，所以确认弹窗里的覆盖/跳过/风险提示一致。
+ */
+export function PreviewZipAsSubmod(request: $models.ZipSubmodRequest): $CancellablePromise<$models.ZipSubmodPreview> {
+    return $Call.ByID(260699868, request);
 }
 
 export function Recover(operationID: string): $CancellablePromise<void> {
