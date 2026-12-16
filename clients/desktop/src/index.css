@@ -6,3 +6,13 @@
  */
 @import "tailwindcss";
 @import "../../../theme/theme.css";
+
+/*
+ * 桌面/安卓客户端的文档层永远不滚动（滚动都发生在内层视图容器里），
+ * 主题为「整页滚动」预留的 `scrollbar-gutter: stable` 在这里变成窗口右缘一条
+ * 恒定的 10px 死列——无边框窗口上就是用户看到的「右侧黑边」。这里关掉；
+ * `::-webkit-scrollbar` 那套内层滚动条样式不受影响。
+ */
+html {
+  scrollbar-gutter: auto;
+}
