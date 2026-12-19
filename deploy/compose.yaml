@@ -4,7 +4,7 @@ services:
     image: nginx:1.27-alpine
     restart: unless-stopped
     ports:
-      - "100.72.137.92:${SUBMODHUB_WEB_PORT:-18083}:80"
+      - "${SUBMODHUB_BIND_IP:-100.72.137.92}:${SUBMODHUB_WEB_PORT:-18083}:80"
     volumes:
       - ../web/dist:/usr/share/nginx/html:ro
       - ./web.nginx.conf:/etc/nginx/conf.d/default.conf:ro
@@ -38,7 +38,7 @@ services:
       SUBMODHUB_MAX_ARCHIVE_SIZE: ${SUBMODHUB_MAX_ARCHIVE_SIZE:-1073741824}
       SUBMODHUB_DELIVERY_MASTER_KEY: ${SUBMODHUB_DELIVERY_MASTER_KEY:-}
     ports:
-      - "100.72.137.92:${SUBMODHUB_PORT:-18082}:8080"
+      - "${SUBMODHUB_BIND_IP:-100.72.137.92}:${SUBMODHUB_PORT:-18082}:8080"
     volumes:
       - ./data:/data
     tmpfs:

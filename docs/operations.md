@@ -10,7 +10,7 @@ docker compose --env-file deploy/.env -f deploy/compose.yaml up -d --build
 Invoke-WebRequest http://100.72.137.92:18082/healthz
 ```
 
-当前 Compose 把 API 绑定到 `100.72.137.92:18082`，仅适用于该 Tailnet 地址。其他主机应先修改 `deploy/compose.yaml` 的绑定地址。服务端使用 PostgreSQL 存目录和版本元数据，归档写入 `deploy/data` 目录。MinIO 适配尚未实现。上传默认关闭，直到身份认证实现并配置。部署前将 `deploy/data` 创建并授予容器 UID 65532 写入权限。
+Compose 通过 `SUBMODHUB_BIND_IP` 决定端口绑定的 Tailnet 地址，未设置时回退到 `100.72.137.92`（旧的开发/测试实例）。换主机时在 `deploy/.env` 里改这一个变量即可，不需要改 `deploy/compose.yaml`。服务端使用 PostgreSQL 存目录和版本元数据，归档写入 `deploy/data` 目录。MinIO 适配尚未实现。上传默认关闭，直到身份认证实现并配置。部署前将 `deploy/data` 创建并授予容器 UID 65532 写入权限。
 
 Flarum 配置沿用 MAS_UniSync 的论坛地址，`ADMIN_FLARUM_GROUP_IDS=1,16,17,21`（后台组、管理员组、通用版主组、站长）；其他 Flarum 组暂不自动授予作者或审核员权限。会话只缓存登录时看到的论坛组 ID，`admin` 在每次请求时按当前白名单重新判定，因此调整该变量并重建 `api` 容器后对已登录会话立即生效（升权与降权都是），不需要用户重新登录；论坛侧组变动仍需用户重新登录才会反映。Web 端不提供 GitHub OAuth 登录入口，只有 Flarum 一种登录方式。生产登录必须使用 HTTPS；公开入口已启用 HTTPS，直接访问 Tailnet HTTP 源站时仍依赖前后端的临时不安全认证开关，且不可用于公网。不要将 MAS_UniSync 的会话密钥复制到本项目。
 
@@ -22,9 +22,9 @@ Flarum 配置沿用 MAS_UniSync 的论坛地址，`ADMIN_FLARUM_GROUP_IDS=1,16,1
 
 修改后运行 `docker compose --env-file deploy/.env -f deploy/compose.yaml up -d api`，重建 API 容器使环境变量生效；无需重建镜像。
 
-公开入口为 `https://rezehub.0721play.icu`，由 1Panel OpenResty 反向代理至测试服务器的 `100.72.137.92:18083`。HTTPS 入口不需要 `VITE_ALLOW_INSECURE_AUTH`；该开关仅保留给直接通过 HTTP 测试源站的场景，不要用于公开构建。
+公开入口为 `https://rezehub.0721play.icu`，由 1Panel OpenResty（`100.83.43.36`，即 `49.235.170.190`）反向代理到当前在线的实例——自 2026-12-19 起为内部测试实例 `100.125.24.107:18083`，此前是开发实例 `100.72.137.92:18083`。HTTPS 入口不需要 `VITE_ALLOW_INSECURE_AUTH`；该开关仅保留给直接通过 HTTP 测试源站的场景，不要用于公开构建。
 
-部署目录：`/home/sirp/submodhub`。默认 API 端口：`18082`。部署前保存远端目录快照和 Compose 状态；更新只重建 `api`，不删除数据卷。
+开发实例的部署目录：`/home/sirp/submodhub`（内部测试实例见下一节，目录是 `/srv/submodhub`）。默认 API 端口：`18082`。部署前保存远端目录快照和 Compose 状态；更新只重建 `api`，不删除数据卷。
 
 ```bash
 docker compose --env-file deploy/.env -f deploy/compose.yaml up -d --build api
@@ -34,7 +34,7 @@ curl https://rezehub.0721play.icu/healthz
 
 回滚：恢复上一版源码/Compose 文件后重新执行同一 `up -d --build api` 命令；`deploy/data` 保留。
 
-### 从本机更新测试服
+### 从本机更新开发实例（100.72.137.92）
 
 测试服 `/home/sirp/submodhub` 不是 git 工作区，产物是直接上传的。`api` 镜像只把 `deploy/build/submodhub-linux-amd64` 复制进 `scratch`，`web` 容器用 nginx 挂载 `web/dist`，所以「更新」= 上传二进制 + 上传前端产物 + 重建 `api`。
 
@@ -66,6 +66,65 @@ curl -s http://100.72.137.92:18083/ | grep -o 'assets/index-[^"]*' # 与本地 d
 ```
 
 前端 bundle 哈希一致是「前端确实换了」最省事的证据，`release_url` 出现则证明 `api` 二进制被替换。`VERSION` 只影响服务端 `/api/v1/version`、`/healthz` 与前端构建产物；桌面与 Android 客户端由 CI 在推送 `main` 后构建并发布 Release。
+
+## 内部测试实例（2026-12-19 迁移）
+
+从快速开发阶段转入内部测试时，新实例落在 `100.125.24.107`（`edge-server`，root），部署目录 `/srv/submodhub`，端口沿用 `18082`（API）与 `18083`（Web）。原开发实例 `100.72.137.92` 上的三容器仍在运行，只是公网域名不再指向它，可通过 Tailnet 地址直连。
+
+更新方式与开发实例完全一样（本机构建 → 上传二进制与 `web/dist` → 重建 `api`），只是路径换成 `/srv/submodhub`，`ssh` 目标换成 `edge-server`。
+
+### 数据范围
+
+迁移以 `catalog_snapshot`（单文档）为单位做选择性导入，**源实例只读，未删除或改动任何数据**：
+
+| 处理 | 区段 |
+| --- | --- |
+| 保留 | `settings`（含 `tag_catalog`、`i18n_overrides`、GitHub 代理模板与检查窗口、`revision`）、`archive_mirrors`、`app_asset_mirrors`、`delivery_nodes`、`role_grants` |
+| 丢弃 | `mods`、`versions`、`submissions`（草稿与审核队列）、`scan_reports`、`review_audit`（审核历史）、`settings_audit`、`role_audit` |
+
+- `mods` 写成 `[]`、`versions` 写成 `{}`，两个字段在 API 侧没有 `omitempty`，留 `null` 只会让下游多一种无意义的状态。
+- `deploy/data/{archives,images,uploads}` **不迁移**：归档、模组图片与上传临时件都只属于被丢弃的模组、草稿内容，新实例从空目录开始。
+- `auth_sessions` 表为空，所有用户需重新登录。
+- `delivery_nodes` 里的节点密码是用源部署的 `SUBMODHUB_DELIVERY_MASTER_KEY` 加密的，所以新 `.env` 必须沿用同一把主密钥，否则凭据无法解密；`POSTGRES_PASSWORD` 是新生成的，没有复用。
+
+### 导入顺序
+
+快照必须在 **API 第一次启动之前**落到数据库：`NewPostgresStore` 在查不到 `id=1` 时会立刻写入一份空目录，晚导入只会覆盖它，白跑一轮。
+
+```bash
+# 只起 postgres，建表后导入过滤过的快照
+docker compose --env-file deploy/.env -f deploy/compose.yaml up -d postgres
+docker exec -i submodhub-postgres-1 psql -U submodhub -d submodhub < .seed/seed.sql
+# 再起 api 与 web
+docker compose --env-file deploy/.env -f deploy/compose.yaml up -d --build api web
+```
+
+### 反向代理
+
+入口不在实例上，而在 `100.83.43.36` 的 1Panel OpenResty 容器 `1Panel-openresty-AfJq` 里：
+
+```bash
+D=/opt/1panel/www/sites/rezehub.0721play.icu/proxy
+sudo cp -p $D/root.conf $D/root.conf.bak-$(date +%Y%m%d-%H%M%S)
+sudo sed -i 's#proxy_pass http://100\.72\.137\.92:18083;#proxy_pass http://100.125.24.107:18083;#' $D/root.conf
+sudo docker exec 1Panel-openresty-AfJq nginx -t && sudo docker exec 1Panel-openresty-AfJq nginx -s reload
+```
+
+改完 `root.conf` 里的 `proxy_pass` 就生效，不必动 1Panel 面板。回滚就是把备份文件盖回去再 reload。
+
+验收（公网入口必须与新实例一致）：
+
+```bash
+curl -s https://rezehub.0721play.icu/api/v1/version      # 0.10.18
+curl -s https://rezehub.0721play.icu/api/v1/i18n         # revision 58、31 条 override
+curl -s "https://rezehub.0721play.icu/api/v1/mods?page_size=3"   # items 为空
+curl -s https://rezehub.0721play.icu/ | grep -o 'assets/index-[^"]*'  # 与本地 dist 哈希一致
+```
+
+> [!NOTE]
+> 单包上限是一条链，三处必须同向、一起改：入口 `root.conf` 的 `client_max_body_size`（现为 `1100m`）、`deploy/web.nginx.conf` 里 `/api/` 的 `client_max_body_size`（`1100m`）、实例的 `SUBMODHUB_MAX_ARCHIVE_SIZE`（`1GiB`）。三者里最小的一处就是实际天花板，所以调大归档上限时不要只改环境变量。
+>
+> 浏览器上传本身是分片的（`ui/archive-upload.ts` 按服务端 `chunk_size` 切片，默认 `uploadChunkSize = 8 << 20`），单个请求只有 8 MiB，因此代理这一层从来不是上传的实际瓶颈；把入口对齐是为了让「归档大小」这个唯一权威真正说了算，而不是让某个 160m 的默认值在暗处先拦住。
 
 ## 2026-10-04 远端阻断
 
