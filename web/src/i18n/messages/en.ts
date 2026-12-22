@@ -228,7 +228,7 @@ export const en: Record<string, string> = {
   'detail.versionLabel': 'Version {version}',
   'detail.publishedOn': 'Published {date}',
   'detail.sizeAllPlatforms': 'Size: {size} ({bytes} bytes) · all platforms',
-  'detail.platformChoiceTitle': 'This version ships different packages for Windows and Android — pick a platform first',
+  'detail.platformChoiceTitle': 'This version ships different packages per platform — pick a platform first',
   'detail.choosePlatformFirst': 'Pick a platform first',
   'detail.changelogLabel': 'Release notes:',
   'detail.noChangelog': 'No release notes yet',

@@ -199,7 +199,7 @@ export const enAuthor: Record<string, string> = {
   'upload.sharedChoice': 'One archive for all platforms',
   'upload.splitChoice': 'Upload per platform',
   'upload.uploadShared': 'Upload the ZIP (shared by all platforms)',
-  'upload.sharedLedger': 'One ZIP serves every platform: Windows and Android install the same file.',
+  'upload.sharedLedger': 'One ZIP serves every platform: Windows, Android, and macOS install the same file.',
   'upload.splitLedger': 'Each platform gets its own package. Once a version ships per platform, it cannot go back to a shared package.',
   'upload.onlyDeclared': 'This mod only declares {platform}. To publish another platform, tick it in "Edit mod" first.',
   'upload.joiner': ', ',

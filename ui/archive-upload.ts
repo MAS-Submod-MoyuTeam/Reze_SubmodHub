@@ -33,7 +33,7 @@ export interface ArchiveUploadProgress {
 }
 
 export interface ArchiveUploadOptions {
-  platform?: 'windows' | 'android';
+  platform?: 'windows' | 'android' | 'macos';
   filename?: string;
   onProgress?: (progress: ArchiveUploadProgress) => void;
   signal?: AbortSignal;

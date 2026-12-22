@@ -106,15 +106,23 @@ test('per-platform rules accept one or both platforms', () => {
   assert.deepEqual(configuredPlatformsForRules({
     windows: { regex: '', sourceCode: false },
     android: { regex: 'a\\.zip$', sourceCode: false },
+    macos: { regex: '', sourceCode: false },
   }), ['android']);
   assert.deepEqual(configuredPlatformsForRules({
     windows: { regex: 'w\\.zip$', sourceCode: false },
     android: { regex: '', sourceCode: true },
+    macos: { regex: '', sourceCode: false },
   }), ['windows', 'android']);
   assert.deepEqual(configuredPlatformsForRules({
     windows: { regex: '', sourceCode: false },
     android: { regex: '', sourceCode: false },
+    macos: { regex: '', sourceCode: false },
   }), []);
+  assert.deepEqual(configuredPlatformsForRules({
+    windows: { regex: '', sourceCode: false },
+    android: { regex: '', sourceCode: false },
+    macos: { regex: 'm\\.zip$', sourceCode: false },
+  }), ['macos']);
 });
 
 test('shared regex stays optional when per-platform rules exist', () => {
@@ -144,6 +152,8 @@ test('guesses a file name platform only when the tag is unambiguous', () => {
   assert.equal(guessPlatformFromFileName('MyMod_1.2.0_Android.zip'), 'android');
   assert.equal(guessPlatformFromFileName('setup.exe'), 'windows');
   assert.equal(guessPlatformFromFileName('MyMod.apk'), 'android');
+  assert.equal(guessPlatformFromFileName('MyMod-mac.zip'), 'macos');
+  assert.equal(guessPlatformFromFileName('MyMod.dmg'), 'macos');
   // Names carrying both tags, or neither, stay unresolved rather than guessing.
   assert.equal(guessPlatformFromFileName('MyMod-windows-android.zip'), null);
   assert.equal(guessPlatformFromFileName('MyMod-1.2.0.zip'), null);
@@ -160,7 +170,7 @@ test('the submitted platform set is derived from the source configuration', () =
   // shared file would hide installable mods from a platform filter.
   assert.deepEqual(
     supportedPlatformsForSource({ sourceType: 'github_releases', splitPlatforms: false, configuredPlatforms: [], declaredPlatforms: ['android'] }),
-    ['windows', 'android'],
+    ['windows', 'android', 'macos'],
   );
   // Local sources keep the author's declared set.
   assert.deepEqual(
@@ -176,5 +186,5 @@ test('platform tradeoff copy says a blank platform means incompatible', () => {
   assert.ok(copy.benefit.includes('适配文件'));
   // A blank platform is "incompatible", not "published without a download".
   assert.ok(copy.cost.includes('不兼容'));
-  assert.match(copy.cost, /android/i);
+  assert.match(copy.cost, /其他平台/);
 });

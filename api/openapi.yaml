@@ -328,7 +328,7 @@ components:
         summary: {type: string}
         category: {type: string, enum: [submod, spritepack]}
         tags: {type: array, items: {type: string}}
-        supported_platforms: {type: array, items: {type: string, enum: [windows, android]}}
+        supported_platforms: {type: array, items: {type: string, enum: [windows, android, macos]}}
         mas_version_range: {type: string}
         latest_version_id: {type: string}
         created_at: {type: string, format: date-time, description: When the mod itself was created; the sort key of the author workspace. Mods stored before the field existed are filled by the one-off `cmd/backfill-mod-created-at` migration and sort after the dated ones until then.}

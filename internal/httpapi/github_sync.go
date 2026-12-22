@@ -728,6 +728,7 @@ func validateWorkflowRuleSet(rules workflowPlatformRules) error {
 		"shared":  rules.Shared,
 		"windows": rules.Windows,
 		"android": rules.Android,
+		"macos":   rules.MacOS,
 	} {
 		pattern = strings.TrimSpace(pattern)
 		if pattern == "" {

@@ -116,7 +116,7 @@ export const ReviewerWorkbench: React.FC = () => {
   // its submission only, so the page must not offer a download that cannot work.
   // The download follows the platform whose report is on screen, so the ZIP a
   // reviewer opens is the build the platform report above describes.
-  const archivePlatform = shippedPlatforms?.length && (chosenPlatform === 'windows' || chosenPlatform === 'android') ? chosenPlatform : undefined;
+  const archivePlatform = shippedPlatforms?.length && (chosenPlatform === 'windows' || chosenPlatform === 'android' || chosenPlatform === 'macos') ? chosenPlatform : undefined;
   const archiveAvailability = reviewDetail?.archive_availability;
   const archiveReady = Boolean(reviewDetail) && (archivePlatform
     ? (archiveAvailability?.platforms || []).some((platform) => platform === archivePlatform)

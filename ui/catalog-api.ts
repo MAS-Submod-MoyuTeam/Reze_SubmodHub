@@ -12,7 +12,7 @@ export interface CatalogMod {
   author?: { id: string; display_name: string };
   category?: 'submod' | 'spritepack';
   tags?: string[];
-  supported_platforms?: Array<'windows' | 'android'>;
+  supported_platforms?: Array<'windows' | 'android' | 'macos'>;
   mas_version_range?: string;
   latest_version_id: string;
   downloads_count?: number;
@@ -32,7 +32,7 @@ export async function fetchModImages(modID: string, base = '/api/v1', fetcher: t
 // One platform's file of a version. Servers that ship a single archive for every
 // platform omit this list entirely.
 export interface CatalogPlatformAsset {
-  platform: 'windows' | 'android';
+  platform: 'windows' | 'android' | 'macos';
   asset_name?: string;
   size_bytes: number;
   sha256?: string;
@@ -76,7 +76,7 @@ export interface ArchiveDescriptor {
   size_bytes: number;
   // The platform this descriptor resolved to. Absent for versions that ship one
   // archive for every platform.
-  platform?: 'windows' | 'android';
+  platform?: 'windows' | 'android' | 'macos';
 }
 
 export interface SpriteSet {
@@ -246,7 +246,7 @@ export async function fetchPublishedVersions(modID: string, base = '/api/v1', fe
   return result.items;
 }
 
-export async function fetchDownloadDescriptor(versionID: string, base = '/api/v1', fetcher: typeof fetch = fetch, platform?: 'windows' | 'android'): Promise<ArchiveDescriptor> {
+export async function fetchDownloadDescriptor(versionID: string, base = '/api/v1', fetcher: typeof fetch = fetch, platform?: 'windows' | 'android' | 'macos'): Promise<ArchiveDescriptor> {
   const root = base.replace(/\/$/, '');
   const suffix = platform ? `?platform=${encodeURIComponent(platform)}` : '';
   const path = `${root}/versions/${encodeURIComponent(versionID)}/download${suffix}`;
@@ -290,8 +290,8 @@ export async function fetchVerifiedArchive(
   fetcher: typeof fetch = fetch,
   onProgress?: DownloadProgressCallback,
   signal?: AbortSignal,
-  platform?: 'windows' | 'android',
-): Promise<{ blob: Blob; sha256: string; size_bytes: number; platform?: 'windows' | 'android' }> {
+  platform?: 'windows' | 'android' | 'macos',
+): Promise<{ blob: Blob; sha256: string; size_bytes: number; platform?: 'windows' | 'android' | 'macos' }> {
   onProgress?.({ received: 0, total: 0, stage: 'connecting' });
   const descriptor = await fetchDownloadDescriptor(versionID, base, fetcher, platform);
   // A per-platform version only serves the platform that was asked for. The

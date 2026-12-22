@@ -2,7 +2,7 @@
  * GitHub Releases 源配置辅助函数与校验逻辑
  */
 
-import { ASSET_PLATFORMS, type AssetPlatform, type GitHubPlatformRule, type Platform } from '../types/submodhub';
+import { ASSET_PLATFORMS, assetPlatformLabel, type AssetPlatform, type GitHubPlatformRule, type Platform } from '../types/submodhub';
 
 export interface GitHubSourceInput {
   owner?: string;
@@ -106,13 +106,13 @@ export function validatePlatformRule(platform: AssetPlatform, regex: string, sou
   const pattern = regex.trim();
   if (!pattern) {
     if (sourceCode) return { valid: true };
-    const label = platform === 'windows' ? 'Windows' : 'Android';
+    const label = assetPlatformLabel(platform);
     return { valid: false, error: `${label} 需要填文件名正则，或允许使用源码包 ZIP` };
   }
   try {
     new RegExp(pattern);
   } catch {
-    return { valid: false, error: `${platform === 'windows' ? 'Windows' : 'Android'} 的文件名正则写错了` };
+    return { valid: false, error: `${assetPlatformLabel(platform)} 的文件名正则写错了` };
   }
   return { valid: true };
 }
@@ -163,7 +163,7 @@ export function supportedPlatformsForSource(input: {
 export function validatePlatformRules(rules: GitHubPlatformRule[]): { valid: boolean; error?: string } {
   const configured = rules.filter(isPlatformRuleConfigured);
   if (configured.length === 0) {
-    return { valid: false, error: '按平台适配时至少要填一个平台（Windows 或 Android）' };
+    return { valid: false, error: '按平台适配时至少要填一个平台（Windows、Android 或 macOS）' };
   }
   for (const rule of configured) {
     const result = validatePlatformRule(rule.platform, rule.regex || '', Boolean(rule.source_code));
@@ -179,14 +179,14 @@ export function guessPlatformFromFileName(fileName: string): AssetPlatform | nul
   const tags = lower.split(/[-_.\s/\\]+/);
   const windows = tags.includes('windows') || tags.includes('win') || lower.endsWith('.exe');
   const android = tags.includes('android') || lower.endsWith('.apk');
-  if (windows && !android) return 'windows';
-  if (android && !windows) return 'android';
-  return null;
+  const macos = tags.includes('macos') || tags.includes('mac') || tags.includes('osx') || tags.includes('darwin') || lower.endsWith('.dmg');
+  const hits = [windows && 'windows', android && 'android', macos && 'macos'].filter(Boolean) as AssetPlatform[];
+  return hits.length === 1 ? hits[0] : null;
 }
 
 /** 由平台给出一条宽松的示例正则，作者仍可自行收紧。 */
 export function suggestPlatformRegex(platform: AssetPlatform): string {
-  return platform === 'windows' ? 'windows' : 'android';
+  return platform;
 }
 
 /**
@@ -197,7 +197,7 @@ export function suggestPlatformRegex(platform: AssetPlatform): string {
 export function platformModeTradeoff(): DiscoveryModeTradeoff {
   return {
     benefit: '可为不同平台分别上传适配文件。',
-    cost: '没勾的平台算不兼容：只勾了 Windows，Android 用户就看不到这个模组。',
+    cost: '没勾的平台算不兼容：只勾了 Windows，其他平台的用户就看不到这个模组。',
   };
 }
 

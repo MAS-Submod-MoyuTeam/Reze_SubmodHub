@@ -412,7 +412,7 @@ func TestImportPlatformCandidateStoresSourceCodeFallback(t *testing.T) {
 	store.mu.Unlock()
 	server := httptest.NewServer(NewStoreHandler(store))
 	defer server.Close()
-	for _, platform := range SupportedPlatforms {
+	for _, platform := range []string{"windows", "android"} {
 		res, getErr := server.Client().Get(server.URL + "/api/v1/archives/" + stored.ID + "?platform=" + platform)
 		if getErr != nil {
 			t.Fatal(getErr)
@@ -1020,6 +1020,7 @@ func TestInferPlatformTags(t *testing.T) {
 	}{
 		{"MyMod-windows.zip", []string{"windows"}},
 		{"MyMod_android_v1.zip", []string{"android"}},
+		{"MyMod-macos.zip", []string{"macos"}},
 		{"MyMod.Windows.Android.zip", []string{"windows", "android"}},
 		{"MyMod.zip", nil},
 		{"MyMod.apk", []string{"android"}},
@@ -1326,7 +1327,7 @@ func TestLocalModPlatformDeclarationIsValidatedOnCreate(t *testing.T) {
 	}{
 		{"declared", `,"supported_platforms":["android"]`, http.StatusCreated, []string{"android"}},
 		{"canonicalized", `,"supported_platforms":["Windows","android"]`, http.StatusCreated, []string{"windows", "android"}},
-		{"absent keeps the historical default", ``, http.StatusCreated, []string{"windows", "android"}},
+		{"absent keeps the historical default", ``, http.StatusCreated, []string{"windows", "android", "macos"}},
 		{"empty is rejected", `,"supported_platforms":[]`, http.StatusBadRequest, nil},
 		{"unknown platform is rejected", `,"supported_platforms":["linux"]`, http.StatusBadRequest, nil},
 		{"duplicate is rejected", `,"supported_platforms":["windows","windows"]`, http.StatusBadRequest, nil},

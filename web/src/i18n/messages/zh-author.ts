@@ -202,7 +202,7 @@ export const zhAuthor: Record<string, string> = {
   'upload.sharedChoice': '全平台共用一个包',
   'upload.splitChoice': '按平台分别上传',
   'upload.uploadShared': '上传 ZIP（全平台共用）',
-  'upload.sharedLedger': '一个 ZIP 供所有平台使用，Windows 和 Android 装的是同一个文件。',
+  'upload.sharedLedger': '一个 ZIP 供所有平台使用，所有平台装的是同一个文件。',
   'upload.splitLedger': '每个平台各传一个包。一旦按平台传了，这个版本就不能换回全平台共用。',
   'upload.onlyDeclared': '模组只声明了 {platform} 平台。要同时发另一个平台，请先在「编辑模组」里勾上它。',
   'upload.joiner': '、',

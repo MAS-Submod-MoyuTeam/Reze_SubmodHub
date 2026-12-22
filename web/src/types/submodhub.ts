@@ -28,14 +28,15 @@ export type ModSourceType = 'local' | 'github_releases';
 export type Platform = 'windows' | 'android' | 'linux' | 'macos';
 
 // Platforms a version can ship a separate archive for. Filters accept more, but
-// only these two ever select a file.
-export type AssetPlatform = 'windows' | 'android';
+// only these three ever select a file.
+export type AssetPlatform = 'windows' | 'android' | 'macos';
 
-export const ASSET_PLATFORMS: AssetPlatform[] = ['windows', 'android'];
+export const ASSET_PLATFORMS: AssetPlatform[] = ['windows', 'android', 'macos'];
 
 export const ASSET_PLATFORM_LABELS: Record<AssetPlatform, string> = {
   windows: 'Windows',
   android: 'Android',
+  macos: 'macOS',
 };
 
 // Same label for every reader (catalog, workbench, downloads) so a platform is

@@ -5,10 +5,10 @@ import { bytesToHex } from '@noble/hashes/utils.js';
 
 // A platform rule mirrors the server's per-platform discovery: one regex (or the
 // source-code fallback) per platform, matched against every release.
-export interface ApiGitHubPlatformRule { platform: 'windows' | 'android'; regex?: string; source_code?: boolean }
+export interface ApiGitHubPlatformRule { platform: 'windows' | 'android' | 'macos'; regex?: string; source_code?: boolean }
 // One platform's file of a version. asset_name/download_url are only set for
 // GitHub-sourced versions; uploaded files carry the hash and size instead.
-export interface ApiPlatformAsset { platform: 'windows' | 'android'; asset_name?: string; size_bytes: number; sha256?: string }
+export interface ApiPlatformAsset { platform: 'windows' | 'android' | 'macos'; asset_name?: string; size_bytes: number; sha256?: string }
 export interface ApiMod { id: string; title: string; summary: LocalizedText; description?: LocalizedText; category: 'submod' | 'spritepack'; author: { id: string; display_name: string }; tags?: string[]; supported_platforms?: string[]; mas_version_range?: string; latest_version_id?: string; created_at?: string; unpublished?: boolean; source_type?: 'local' | 'github_releases'; github_owner?: string; github_repo?: string; github_asset_regex?: string; github_source_code?: boolean; github_platform_assets?: ApiGitHubPlatformRule[]; github_last_sync_at?: string; github_last_sync_error?: string; github_last_release_id?: number; github_backoff_until?: string }
 export interface ApiVersion { id: string; mod_id: string; version: string; state: string; release_notes: string; size_bytes: number; sha256: string; platform_assets?: ApiPlatformAsset[]; dependencies: unknown[]; created_at?: string; scan_report_id?: string; deprecated?: boolean; deprecation_reason?: string; image_paths?: string[] }
 export interface ApiSubmission { id: string; mod_id: string; version_id: string; author_id: string; state: string; mark_latest?: boolean; reason?: string; reviewer_id?: string; created_at?: string; decided_at?: string; published_at?: string; version_snapshot?: ApiVersion; scan_report_snapshot?: ServerScanReport }
@@ -45,7 +45,7 @@ export interface ApiReviewDetail { submission: ApiSubmission; mod: ApiMod; versi
 // version keeps its submission but no bytes, and a rejection freezes the reviewed
 // build into a path-less snapshot, so `shared` and `platforms` are both derived
 // from files the server still stores.
-export interface ReviewArchiveAvailability { shared: boolean; platforms: Array<'windows' | 'android'> }
+export interface ReviewArchiveAvailability { shared: boolean; platforms: Array<'windows' | 'android' | 'macos'> }
 export interface ApiReviewAudit { id: string; timestamp: string; actor_id: string; actor_name: string; actor_role: string; action: string; target_type: string; target_id: string; target_label: string; reason: string; details?: Record<string, unknown> }
 
 // The report a version owns is keyed by which file it describes: `scan_<version>`
@@ -76,10 +76,10 @@ export async function listAuthorVersions(base: string, modId: string, query: Rev
 export async function createAuthorVersion(base: string, modID: string, version: string, releaseNotes: string, dependencies: unknown[] = [], fetcher: typeof fetch = fetch): Promise<ApiVersion> { return json(await fetcher(endpoint(base, `/author/mods/${encodeURIComponent(modID)}/versions`), { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version, release_notes: releaseNotes, dependencies }) })); }
 export async function submitAuthorVersion(base: string, versionID: string, markLatest = true, fetcher: typeof fetch = fetch): Promise<ApiSubmission> { return json(await fetcher(endpoint(base, `/author/versions/${encodeURIComponent(versionID)}/submit`), { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mark_latest: markLatest }) })); }
 export async function markPublishedVersionLatest(base: string, versionID: string, fetcher: typeof fetch = fetch): Promise<ApiMod> { return json(await fetcher(endpoint(base, `/versions/${encodeURIComponent(versionID)}/mark-latest`), { method: 'POST', credentials: 'same-origin' })); }
-export interface AuthorArchiveUploadResult { version_id: string; version: string; state: string; platform?: 'windows' | 'android' | ''; platform_assets?: ApiPlatformAsset[]; size_bytes: number; sha256: string; dependencies?: unknown[]; scan_report?: ServerScanReport }
+export interface AuthorArchiveUploadResult { version_id: string; version: string; state: string; platform?: 'windows' | 'android' | 'macos' | ''; platform_assets?: ApiPlatformAsset[]; size_bytes: number; sha256: string; dependencies?: unknown[]; scan_report?: ServerScanReport }
 // `platform` uploads one platform's archive; omit it for a single archive that
 // serves every platform. A version is one shape or the other, never both.
-export async function uploadAuthorArchive(base: string, versionID: string, file: File | Blob, filename = 'archive.zip', platform?: 'windows' | 'android', fetcher: typeof fetch = fetch): Promise<AuthorArchiveUploadResult> { const body = new FormData(); body.append('archive', file, filename); const suffix = platform ? `?platform=${encodeURIComponent(platform)}` : ''; return json(await fetcher(endpoint(base, `/author/versions/${encodeURIComponent(versionID)}/archive${suffix}`), { method: 'POST', credentials: 'same-origin', body })); }
+export async function uploadAuthorArchive(base: string, versionID: string, file: File | Blob, filename = 'archive.zip', platform?: 'windows' | 'android' | 'macos', fetcher: typeof fetch = fetch): Promise<AuthorArchiveUploadResult> { const body = new FormData(); body.append('archive', file, filename); const suffix = platform ? `?platform=${encodeURIComponent(platform)}` : ''; return json(await fetcher(endpoint(base, `/author/versions/${encodeURIComponent(versionID)}/archive${suffix}`), { method: 'POST', credentials: 'same-origin', body })); }
 export async function uploadModImages(base: string, modID: string, files: File[], append = false, fetcher: typeof fetch = fetch): Promise<{ mod_id: string; count: number; items?: Array<{ url: string }> }> { const body = new FormData(); files.forEach((file) => body.append('images', file, file.name)); const suffix = append ? '?append=true' : ''; return json(await fetcher(endpoint(base, `/author/mods/${encodeURIComponent(modID)}/images${suffix}`), { method: 'POST', credentials: 'same-origin', body })); }
 export async function unpublishAuthorMod(base: string, modID: string, fetcher: typeof fetch = fetch): Promise<ApiMod> { return json(await fetcher(endpoint(base, `/author/mods/${encodeURIComponent(modID)}/unpublish`), { method: 'POST', credentials: 'same-origin' })); }
 export async function deleteAuthorMod(base: string, modID: string, fetcher: typeof fetch = fetch): Promise<void> { const response = await fetcher(endpoint(base, `/author/mods/${encodeURIComponent(modID)}`), { method: 'DELETE', credentials: 'same-origin' }); if (!response.ok) { const body = await response.json().catch(() => null) as { code?: string } | null; throw new Error(body?.code || `http_${response.status}`); } }
@@ -117,7 +117,7 @@ export interface ReviewArchiveDownload { blob: Blob; filename: string; sha256: s
 // bytes of a pending build. The response is checked against the size and hash the
 // server recorded, because a byte-level inspection that silently accepted other
 // bytes would be worse than no download at all.
-export async function fetchReviewArchive(base: string, submissionID: string, platform?: 'windows' | 'android', fetcher: typeof fetch = fetch, signal?: AbortSignal): Promise<ReviewArchiveDownload> {
+export async function fetchReviewArchive(base: string, submissionID: string, platform?: 'windows' | 'android' | 'macos', fetcher: typeof fetch = fetch, signal?: AbortSignal): Promise<ReviewArchiveDownload> {
   const suffix = platform ? `?platform=${encodeURIComponent(platform)}` : '';
   const response = await fetcher(endpoint(base, `/review/submissions/${encodeURIComponent(submissionID)}/archive${suffix}`), { credentials: 'same-origin', signal });
   if (!response.ok) {
@@ -209,6 +209,7 @@ export type GitHubWorkflowRules = {
   shared?: string;
   windows?: string;
   android?: string;
+  macos?: string;
   /**
    * A scope that may publish the Release source archive (zipball) instead of an
    * uploaded asset. A repository that only ships source has no file name to
@@ -218,6 +219,7 @@ export type GitHubWorkflowRules = {
   shared_source_code?: boolean;
   windows_source_code?: boolean;
   android_source_code?: boolean;
+  macos_source_code?: boolean;
 };
 
 export type GitHubWorkflowTemplate = {
@@ -237,13 +239,13 @@ export async function fetchAuthorWorkflowTemplate(
   fetcher: typeof fetch = fetch
 ): Promise<GitHubWorkflowTemplate> {
   const params = new URLSearchParams();
-  for (const key of ['shared', 'windows', 'android'] as const) {
+  for (const key of ['shared', 'windows', 'android', 'macos'] as const) {
     const value = rules[key]?.trim();
     if (value) params.set(key, value);
   }
   // The flags are sent as "1" because the template route reads them from the
   // query string; a source-only repository has no pattern to send instead.
-  for (const key of ['shared_source_code', 'windows_source_code', 'android_source_code'] as const) {
+  for (const key of ['shared_source_code', 'windows_source_code', 'android_source_code', 'macos_source_code'] as const) {
     if (rules[key]) params.set(key, '1');
   }
   const query = params.toString();

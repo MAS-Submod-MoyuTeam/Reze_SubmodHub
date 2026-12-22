@@ -228,7 +228,7 @@ export const zh: Record<string, string> = {
   'detail.versionLabel': '版本 {version}',
   'detail.publishedOn': '发布于 {date}',
   'detail.sizeAllPlatforms': '大小：{size}（{bytes} 字节）· 全平台通用',
-  'detail.platformChoiceTitle': '这个版本 Windows 和 Android 的包不一样，请先选平台',
+  'detail.platformChoiceTitle': '这个版本不同平台的包不一样，请先选平台',
   'detail.choosePlatformFirst': '请先选择平台',
   'detail.changelogLabel': '更新说明：',
   'detail.noChangelog': '暂无更新日志',

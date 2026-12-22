@@ -116,7 +116,7 @@ export const AuthorWorkbench: React.FC = () => {
   const [tagGroups, setTagGroups] = useState<TagGroup[]>([]);
   const [tagCatalogLoading, setTagCatalogLoading] = useState(false);
   const [tagCatalogError, setTagCatalogError] = useState<string | null>(null);
-  const [newPlatforms, setNewPlatforms] = useState<Platform[]>(['windows', 'android']);
+  const [newPlatforms, setNewPlatforms] = useState<Platform[]>([...ASSET_PLATFORMS]);
   const [pendingDetailImages, setPendingDetailImages] = useState<File[]>([]);
   const [pendingDetailImageKeys, setPendingDetailImageKeys] = useState<string[]>([]);
   const [existingDetailImages, setExistingDetailImages] = useState<string[]>([]);
@@ -148,6 +148,7 @@ export const AuthorWorkbench: React.FC = () => {
   const [newPlatformRules, setNewPlatformRules] = useState<Record<AssetPlatform, { regex: string; sourceCode: boolean }>>({
     windows: { regex: '', sourceCode: false },
     android: { regex: '', sourceCode: false },
+    macos: { regex: '', sourceCode: false },
   });
   // 分平台适配的取舍必须如实展示给作者：留空的平台就是不兼容该平台。
   const splitPlatformTradeoff = platformModeTradeoff();
@@ -261,9 +262,11 @@ export const AuthorWorkbench: React.FC = () => {
     shared: newGitHubSplitPlatforms ? '' : newGitHubAssetRegex.trim(),
     windows: newGitHubSplitPlatforms ? newPlatformRules.windows.regex.trim() : '',
     android: newGitHubSplitPlatforms ? newPlatformRules.android.regex.trim() : '',
+    macos: newGitHubSplitPlatforms ? newPlatformRules.macos.regex.trim() : '',
     shared_source_code: !newGitHubSplitPlatforms && newGitHubSourceCode,
     windows_source_code: newGitHubSplitPlatforms && newPlatformRules.windows.sourceCode,
     android_source_code: newGitHubSplitPlatforms && newPlatformRules.android.sourceCode,
+    macos_source_code: newGitHubSplitPlatforms && newPlatformRules.macos.sourceCode,
   };
   // 一条规则都没有（既没正则、也没勾源码包兜底）时生成的文件毫无意义，按钮据此
   // 禁用而不是发一个空规则出去。源码包模式没有文件名可填，但通知照样成立。
@@ -436,6 +439,10 @@ export const AuthorWorkbench: React.FC = () => {
         regex: existingRules.find((rule) => rule.platform === 'android')?.regex || '',
         sourceCode: Boolean(existingRules.find((rule) => rule.platform === 'android')?.source_code),
       },
+      macos: {
+        regex: existingRules.find((rule) => rule.platform === 'macos')?.regex || '',
+        sourceCode: Boolean(existingRules.find((rule) => rule.platform === 'macos')?.source_code),
+      },
     });
     setPendingDetailImages([]);
     setPendingDetailImageKeys([]);
@@ -456,7 +463,7 @@ export const AuthorWorkbench: React.FC = () => {
     setNewCategory('submod');
     setNewMasRange('>=0.12.14');
     setNewTags([]);
-    setNewPlatforms(['windows', 'android']);
+    setNewPlatforms([...ASSET_PLATFORMS]);
     setNewLocalSplitPlatforms(false);
     setShowLocalSplitTradeoff(false);
     setNewSourceType('local');
@@ -466,7 +473,7 @@ export const AuthorWorkbench: React.FC = () => {
     setNewGitHubSourceCode(false);
     setNewGitHubAction(true);
     setNewGitHubSplitPlatforms(false);
-    setNewPlatformRules({ windows: { regex: '', sourceCode: false }, android: { regex: '', sourceCode: false } });
+    setNewPlatformRules({ windows: { regex: '', sourceCode: false }, android: { regex: '', sourceCode: false }, macos: { regex: '', sourceCode: false } });
     setPendingDetailImages([]);
     setPendingDetailImageKeys([]);
     setExistingDetailImages([]);
@@ -1627,7 +1634,7 @@ export const AuthorWorkbench: React.FC = () => {
                   ))}
                   {newLocalSplitPlatforms && (
                     <>
-                      <div className="mt-2 grid grid-cols-2 gap-2 p-1 bg-neutral-900 rounded border border-neutral-800">
+                      <div className="mt-2 grid grid-cols-3 gap-2 p-1 bg-neutral-900 rounded border border-neutral-800">
                         {ASSET_PLATFORMS.map((platform) => {
                           const selected = newPlatforms.includes(platform);
                           return (
@@ -1823,7 +1830,7 @@ export const AuthorWorkbench: React.FC = () => {
                             </div>
                             <input
                               type="text"
-                              placeholder={platform === 'windows' ? t('author.ruleWindowsPlaceholder') : t('author.ruleAndroidPlaceholder')}
+                              placeholder={platform === 'windows' ? t('author.ruleWindowsPlaceholder') : platform === 'android' ? t('author.ruleAndroidPlaceholder') : t('author.ruleMacosPlaceholder')}
                               value={rule.regex}
                               onChange={(e) => setNewPlatformRules((prev) => ({ ...prev, [platform]: { ...prev[platform], regex: e.target.value } }))}
                               className="w-full text-xs px-2.5 py-1.5 rounded border border-neutral-700 focus:outline-none focus:border-emerald-600 bg-neutral-900 font-mono"

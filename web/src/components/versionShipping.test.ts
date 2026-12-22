@@ -39,8 +39,8 @@ test('upload platforms come from the mod declaration and fall back to both', () 
   // Platforms that can never ship their own archive do not produce a button.
   assert.deepEqual(uploadPlatforms(['windows', 'linux']), ['windows']);
   // A declaration that carries no build platform must not hide every button.
-  assert.deepEqual(uploadPlatforms([]), ['windows', 'android']);
-  assert.deepEqual(uploadPlatforms(undefined), ['windows', 'android']);
+  assert.deepEqual(uploadPlatforms([]), ['windows', 'android', 'macos']);
+  assert.deepEqual(uploadPlatforms(undefined), ['windows', 'android', 'macos']);
 });
 
 test('a version can always re-upload the platforms it already shipped', () => {
@@ -60,7 +60,7 @@ test('missing platform archives only applies to the split shape', () => {
 
 test('the declaration round-trips and toggles without hidden platforms', () => {
   assert.deepEqual(localPlatformDeclaration(['windows', 'linux']), ['windows']);
-  assert.deepEqual(localPlatformDeclaration([]), ['windows', 'android']);
+  assert.deepEqual(localPlatformDeclaration([]), ['windows', 'android', 'macos']);
   assert.deepEqual(toggleLocalPlatform(['windows', 'android'], 'android'), ['windows']);
   assert.deepEqual(toggleLocalPlatform(['android'], 'windows'), ['windows', 'android']);
   assert.deepEqual(toggleLocalPlatform(['windows'], 'windows'), []);

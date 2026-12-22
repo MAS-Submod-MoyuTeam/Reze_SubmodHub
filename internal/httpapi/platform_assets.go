@@ -15,7 +15,7 @@ import (
 
 // SupportedPlatforms are the only platforms a version may ship per-platform
 // files for. The order is also the order authors and clients see.
-var SupportedPlatforms = []string{"windows", "android"}
+var SupportedPlatforms = []string{"windows", "android", "macos"}
 
 // ErrPlatformRulesRequired reports a GitHub source that switched to per-platform
 // discovery without declaring a single platform rule.
@@ -30,6 +30,10 @@ var platformAliases = map[string]string{
 	"win64":   "windows",
 	"android": "android",
 	"安卓":      "android",
+	"macos":   "macos",
+	"mac":     "macos",
+	"osx":     "macos",
+	"darwin":  "macos",
 }
 
 // normalizePlatform returns the canonical platform name for input, or "" when
@@ -79,7 +83,7 @@ func normalizePlatformRules(rules []GitHubPlatformRule) ([]GitHubPlatformRule, e
 	for _, rule := range rules {
 		platform := normalizePlatform(rule.Platform)
 		if platform == "" {
-			return nil, fmt.Errorf("unsupported platform %q: only windows and android can be configured", rule.Platform)
+			return nil, fmt.Errorf("unsupported platform %q: only windows, android and macos can be configured", rule.Platform)
 		}
 		if seen[platform] {
 			return nil, fmt.Errorf("platform %s is configured twice", platform)
@@ -279,14 +283,14 @@ func (s *Store) requirePublishablePlatformCoverage(v Version) error {
 // applies the historical all-platforms default at creation time.
 func normalizeDeclaredPlatforms(raw []string) ([]string, error) {
 	if len(raw) == 0 {
-		return nil, errors.New("declare at least one platform (windows or android)")
+		return nil, errors.New("declare at least one platform (windows, android or macos)")
 	}
 	out := make([]string, 0, len(raw))
 	seen := map[string]bool{}
 	for _, value := range raw {
 		platform := normalizePlatform(value)
 		if platform == "" {
-			return nil, fmt.Errorf("unsupported platform %q: only windows and android can be declared", value)
+			return nil, fmt.Errorf("unsupported platform %q: only windows, android and macos can be declared", value)
 		}
 		if seen[platform] {
 			return nil, fmt.Errorf("platform %s is declared twice", platform)

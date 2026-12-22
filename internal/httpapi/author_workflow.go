@@ -30,6 +30,7 @@ type workflowPlatformRules struct {
 	// Windows and Android match per-platform archives when split delivery is on.
 	Windows string `json:"windows,omitempty"`
 	Android string `json:"android,omitempty"`
+	MacOS   string `json:"macos,omitempty"`
 	// The *_source_code flags record that the scope may publish the release's
 	// auto-generated source archive (zipball) instead of an uploaded asset.
 	// They belong in the file for the same reason the patterns do: a repository
@@ -39,16 +40,17 @@ type workflowPlatformRules struct {
 	SharedSourceCode  bool `json:"shared_source_code,omitempty"`
 	WindowsSourceCode bool `json:"windows_source_code,omitempty"`
 	AndroidSourceCode bool `json:"android_source_code,omitempty"`
+	MacOSSourceCode   bool `json:"macos_source_code,omitempty"`
 }
 
 // hasMatcher reports whether any scope restricts the release to a file name.
 func (r workflowPlatformRules) hasMatcher() bool {
-	return strings.TrimSpace(r.Shared) != "" || strings.TrimSpace(r.Windows) != "" || strings.TrimSpace(r.Android) != ""
+	return strings.TrimSpace(r.Shared) != "" || strings.TrimSpace(r.Windows) != "" || strings.TrimSpace(r.Android) != "" || strings.TrimSpace(r.MacOS) != ""
 }
 
 // usesSourceArchive reports whether any scope allows the release zipball.
 func (r workflowPlatformRules) usesSourceArchive() bool {
-	return r.SharedSourceCode || r.WindowsSourceCode || r.AndroidSourceCode
+	return r.SharedSourceCode || r.WindowsSourceCode || r.AndroidSourceCode || r.MacOSSourceCode
 }
 
 // workflowRuleSet builds the matcher set a mod's current configuration implies.
@@ -63,6 +65,8 @@ func workflowRuleSet(mod Mod) workflowPlatformRules {
 			rules.Windows, rules.WindowsSourceCode = rule.Regex, rule.SourceCode
 		case "android":
 			rules.Android, rules.AndroidSourceCode = rule.Regex, rule.SourceCode
+		case "macos":
+			rules.MacOS, rules.MacOSSourceCode = rule.Regex, rule.SourceCode
 		}
 	}
 	return rules
@@ -90,7 +94,7 @@ func renderAuthorWorkflow(hubURL string, rules workflowPlatformRules) string {
 	// The env comment is generated from the same rules, so a source-only
 	// repository is not told to look for patterns it does not have.
 	rulesNote := `# Which file names count as this repository's build. "shared" serves
-          # every platform; windows/android apply when the platforms ship apart.`
+          # every platform; windows/android/macos apply when the platforms ship apart.`
 	switch {
 	case !rules.hasMatcher() && rules.usesSourceArchive():
 		rulesNote = `# No file name pattern is set: this repository takes the Release
@@ -234,9 +238,11 @@ func (s *Store) authorWorkflowTemplate(w http.ResponseWriter, r *http.Request) {
 		Shared:            strings.TrimSpace(query.Get("shared")),
 		Windows:           strings.TrimSpace(query.Get("windows")),
 		Android:           strings.TrimSpace(query.Get("android")),
+		MacOS:             strings.TrimSpace(query.Get("macos")),
 		SharedSourceCode:  queryFlag(query.Get("shared_source_code")),
 		WindowsSourceCode: queryFlag(query.Get("windows_source_code")),
 		AndroidSourceCode: queryFlag(query.Get("android_source_code")),
+		MacOSSourceCode:   queryFlag(query.Get("macos_source_code")),
 	}
 	hubURL := hubURLForRequest(r)
 	writeJSON(w, http.StatusOK, map[string]any{
